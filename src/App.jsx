@@ -77,9 +77,9 @@ function PianoRecordsPage() {
     {error && <p className="error">{error}</p>}
     {!loading && !error && !pianos.length && <p>No piano records found.</p>}
     {!loading && !error && pianos.length > 0 && <div className="table-container"><table className="piano-table">
-      <thead><tr><th>Reference</th><th>Make</th><th>Model</th><th>Serial Number</th><th>Type</th><th>Year</th><th>Location</th><th>Status</th></tr></thead>
+      <thead><tr><th>Make</th><th>Model</th><th>Serial Number</th><th>Location</th></tr></thead>
       <tbody>{pianos.map((piano) => <tr key={piano.id}>
-        <td>{piano.referenceId || '—'}</td><td>{piano.make || '—'}</td><td>{piano.model || '—'}</td><td>{piano.serialNumber || '—'}</td><td>{piano.type || '—'}</td><td>{piano.year || '—'}</td><td>{piano.location || '—'}</td><td>{piano.status || '—'}</td>
+        <td>{piano.make || '—'}</td><td>{piano.model || '—'}</td><td>{piano.serialNumber || '—'}</td><td>{piano.location || '—'}</td>
       </tr>)}</tbody>
     </table></div>}
   </main>;
