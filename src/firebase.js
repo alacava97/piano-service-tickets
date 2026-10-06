@@ -1,12 +1,12 @@
 import { initializeApp } from 'firebase/app';
 
 const firebaseConfig = {
-  apiKey: 'AIzaSyB_HJctWpo34SeaZSa-cR6z2O6eDtFgP8w',
-  authDomain: 'piano-service-ticketing.firebaseapp.com',
-  projectId: 'piano-service-ticketing',
-  storageBucket: 'piano-service-ticketing.firebasestorage.app',
-  messagingSenderId: '434934827288',
-  appId: '1:434934827288:web:0bb4b41727a4fb7f1d366d',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 const app = initializeApp(firebaseConfig);
