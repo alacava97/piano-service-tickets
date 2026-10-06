@@ -15,6 +15,16 @@
   --danger: #b42318;
   --success: #16794a;
   --radius: 6px;
+  --radius-small: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --control-height: 44px;
+  --shadow-dropdown: 0 4px 12px rgb(0 0 0 / 12%);
 }
 
 * {
@@ -93,7 +103,7 @@ a {
   flex: 0 0 44px;
   padding: 9px;
   border: 1px solid #ccc;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface);
   cursor: pointer;
 }
@@ -186,7 +196,7 @@ a {
 .piano-search input {
   width: 100%;
   border: 1px solid var(--input-border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: var(--surface);
   padding: 10px 12px;
 }
@@ -194,7 +204,7 @@ a {
 .form-field input,
 .form-field select,
 .piano-search input {
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 
 .form-field textarea {
@@ -224,7 +234,7 @@ a {
 .submit-button,
 .clear-request-button {
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   font: inherit;
   cursor: pointer;
 }
@@ -300,7 +310,7 @@ textarea:focus-visible {
   gap: 16px;
   padding: 10px 12px;
   border: 1px solid var(--input-border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: var(--surface-muted);
 }
 
@@ -314,7 +324,7 @@ textarea:focus-visible {
   border: 1px solid var(--input-border);
   border-radius: 4px;
   background: var(--surface);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+  box-shadow: var(--shadow-dropdown);
 }
 
 .piano-search-option {
@@ -522,7 +532,7 @@ textarea:focus-visible {
   gap: 24px;
   padding: 18px;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface);
 }
 
@@ -558,7 +568,7 @@ textarea:focus-visible {
 .request-detail {
   padding: 12px 14px;
   border: 1px solid #d5d5d5;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface-subtle);
 }
 
@@ -651,7 +661,7 @@ textarea:focus-visible {
   gap: 16px;
   padding: 12px 14px;
   border: 1px solid #d5d5d5;
-  border-radius: 5px;
+  border-radius: var(--radius-small);
   background: var(--surface-subtle);
   color: #444;
   font-size: 14px;
