@@ -115,3 +115,106 @@ body { margin: 0; }
 @media (max-width: 640px) {
   .request-time-log-entry { grid-template-columns: 1fr; gap: 3px; }
 }
+
+
+/* Piano records */
+.piano-record-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.piano-record-actions .piano-search {
+  flex: 1;
+  max-width: 560px;
+}
+.piano-record-actions .piano-search input {
+  height: 44px;
+  border-color: #ccc;
+  border-radius: 6px;
+  background: #fff;
+}
+.piano-record-actions .submit-button {
+  height: 44px;
+  white-space: nowrap;
+}
+.piano-form {
+  max-width: 900px;
+  margin-bottom: 24px;
+}
+.piano-form h2 {
+  margin: 0 0 22px;
+  font-size: 22px;
+}
+.piano-form .form-row {
+  margin-bottom: 4px;
+}
+.piano-form .form-field {
+  margin-bottom: 16px;
+}
+.piano-form .request-card-actions {
+  flex-direction: row;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+.piano-table {
+  table-layout: fixed;
+}
+.piano-table th,
+.piano-table td {
+  padding: 14px 16px;
+}
+.piano-table th:nth-child(1),
+.piano-table td:nth-child(1) {
+  width: 20%;
+}
+.piano-table th:nth-child(2),
+.piano-table td:nth-child(2) {
+  width: 20%;
+}
+.piano-table th:nth-child(3),
+.piano-table td:nth-child(3) {
+  width: 24%;
+}
+.piano-table th:nth-child(4),
+.piano-table td:nth-child(4) {
+  width: 22%;
+}
+.piano-table th:last-child,
+.piano-table td:last-child {
+  width: 14%;
+}
+.piano-table td:last-child {
+  white-space: nowrap;
+}
+.piano-table td:last-child .clear-request-button {
+  margin-right: 6px;
+}
+.piano-table td:last-child .clear-request-button:last-child {
+  margin-right: 0;
+}
+@media (max-width: 700px) {
+  .piano-record-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .piano-record-actions .piano-search {
+    max-width: none;
+  }
+  .piano-record-actions .submit-button {
+    width: 100%;
+  }
+  .piano-table {
+    table-layout: auto;
+  }
+  .piano-table th,
+  .piano-table td {
+    padding: 11px 12px;
+  }
+  .piano-form .request-card-actions {
+    flex-direction: column;
+  }
+  .piano-form .request-card-actions button {
+    width: 100%;
+  }
+}
