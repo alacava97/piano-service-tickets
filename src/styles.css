@@ -127,7 +127,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .piano-form .form-field { margin-bottom: 16px; }
 .piano-form .request-card-actions { flex-direction: row; justify-content: flex-start; margin-top: 8px; }
 
-.settings-section { width: 100%; margin-bottom: 40px; }
+.settings-section { width: 100%; max-width: 760px; margin-bottom: 40px; }
 .settings-actions { margin-bottom: 16px; }
 .settings-form { width: 100%; max-width: none; margin-bottom: 16px; }
 .settings-form-actions { flex-direction: row; margin-top: 8px; }
