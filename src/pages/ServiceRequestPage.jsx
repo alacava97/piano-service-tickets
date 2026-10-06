@@ -82,6 +82,7 @@ export default function ServiceRequestPage() {
         setError(`An active ${form.serviceType.toLowerCase()} request has already created the initial service requests for this piano. Please add information to the existing requests from the Active Requests page.`);
         return;
       }
+    }
 
     if (!hasExistingRequest && form.serviceType === 'Other' && !form.otherServiceType.trim()) {
       setError('Please specify the service type.');
