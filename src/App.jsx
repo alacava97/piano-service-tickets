@@ -248,27 +248,11 @@ function PianoRecordsPage({ locations }) {
   </main>;
 }
 
-function SettingsPage() {
-  const [locations, setLocations] = useState([]);
-  const [loading, setLoading] = useState(true);
+function SettingsPage({ locations, setLocations, loading }) {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState('');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    getDocs(collection(db, 'locations'))
-      .then((snapshot) => {
-        setLocations(
-          snapshot.docs
-            .map((item) => ({ id: item.id, ...item.data() }))
-            .filter((location) => location.name)
-            .sort((a, b) => a.name.localeCompare(b.name))
-        );
-      })
-      .catch((requestError) => setError(requestError.message || 'Unable to load locations.'))
-      .finally(() => setLoading(false));
-  }, []);
 
   function startAdd() {
     setEditingId('new');
@@ -1207,7 +1191,7 @@ function App() {
         : path === '/technicians'
           ? <TechniciansPage />
           : path === '/settings'
-            ? <SettingsPage />
+            ? <SettingsPage locations={locations} setLocations={setLocations} loading={locationsLoading} />
             : <PianoRecordsPage locations={locations} />}
   </>;
 }
