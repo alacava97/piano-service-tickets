@@ -226,6 +226,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   align-items: center;
   gap: 32px;
 }
+.form-notice {
+  color: red;
+}
 @media (max-width: 640px) {
   .navigation-inner {
     position: relative;
