@@ -87,3 +87,16 @@ body { margin: 0; }
   .technician-card { align-items: flex-start; flex-direction: column; }
   .technician-card .clear-request-button { width: 100%; }
 }
+
+.request-card-actions { display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.request-edit-form { width: 100%; }
+.request-edit-form .form-field { margin-bottom: 16px; }
+.request-edit-form .form-row { margin-bottom: 0; }
+.request-edit-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.request-edit-actions .submit-button { border: 0; }
+@media (max-width: 640px) {
+  .request-card-actions { width: 100%; }
+  .request-card-actions .clear-request-button { width: 100%; }
+  .request-edit-actions { flex-direction: column-reverse; }
+  .request-edit-actions button { width: 100%; }
+}
