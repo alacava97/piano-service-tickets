@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import RequestEditForm from './RequestEditForm';
+import TicketForm from './TicketForm';
 import TimeEntryForm from './TimeEntryForm';
 
 function formatRequestType(request) {
@@ -65,11 +65,21 @@ function RequestCard({
 
   if (editingRequestId === request.id) {
     return (
-      <RequestEditForm
-        request={request}
-        onSave={onUpdate}
-        onCancel={() => setEditingRequestId('')}
+      <TicketForm
+        ticket={request}
+        pianos={pianos}
+        mode="edit"
         saving={updatingId === request.id}
+        onSubmit={(form) => onUpdate(request.id, {
+          pianoId: form.pianoId,
+          serviceType: form.serviceType,
+          otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
+          dueDate: form.dueDate,
+          priority: Number(form.priority),
+          notes: form.notes.trim(),
+          requestConfirmationEmail: form.requestConfirmationEmail,
+        })}
+        onCancel={() => setEditingRequestId('')}
       />
     );
   }
@@ -215,6 +225,7 @@ export default function RequestGroup({
   onLogTime,
   loggingId,
   onReopen,
+  pianos,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
