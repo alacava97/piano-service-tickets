@@ -48,7 +48,7 @@ export default function PianoSearch({ pianos, value, onChange }) {
       <input
         type="text"
         value={query}
-        placeholder="Search by reference, make, model, serial number, or location"
+        placeholder="Search by make, model, serial number, or location"
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
