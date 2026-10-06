@@ -100,3 +100,7 @@ body { margin: 0; }
   .request-edit-actions { flex-direction: column-reverse; }
   .request-edit-actions button { width: 100%; }
 }
+
+.clear-request-form { width: 100%; }
+.clear-request-form .form-field { margin-bottom: 16px; }
+.clear-request-form .form-row { margin-bottom: 0; }
