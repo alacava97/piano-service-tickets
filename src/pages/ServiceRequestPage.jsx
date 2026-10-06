@@ -115,7 +115,7 @@ export default function ServiceRequestPage() {
       })();
 
       if (existingTicket) {
-        await addRequestUpdate(existingRequest.id, {
+        await addTicketUpdate(existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
         });
@@ -227,7 +227,7 @@ export default function ServiceRequestPage() {
           </label>
         )}
 
-        {hasExistingRequest && !success && !existingGeneratedRequest && (
+        {hasExistingRequest && !success && !existingGeneratedTicket && (
           <p className="form-notice">An active {form.serviceType.toLowerCase()} request already exists for this piano. You can add a note or additional due date without changing the existing request.</p>
         )}
         {error && <p className="error">{error}</p>}
