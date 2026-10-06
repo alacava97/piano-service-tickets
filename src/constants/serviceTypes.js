@@ -11,5 +11,8 @@ export const serviceTypes = [
   'Selection Prep',
   'Case Repair',
   'Case Cleaning',
+  'Initial Tuning',
+  'Initial Prep',
+  'Initial Case Prep',
   'Other',
 ];

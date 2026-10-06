@@ -8,7 +8,7 @@ export default function RequestEditForm({ request, pianos, onSave, onCancel, sav
     serviceType: request.serviceType || '',
     otherServiceType: request.otherServiceType || '',
     dueDate: request.dueDate || '',
-    priority: String(request.priority ?? 3),
+    priority: String(request.priority ?? 5),
     notes: request.notes || '',
     requestConfirmationEmail: request.requestConfirmationEmail !== false,
   });
@@ -23,10 +23,6 @@ export default function RequestEditForm({ request, pianos, onSave, onCancel, sav
   async function submit(event) {
     event.preventDefault();
 
-    if (!form.pianoId || !form.serviceType || !form.dueDate || !form.notes.trim()) {
-      setError('Please complete the piano, service type, due date, and notes/description fields.');
-      return;
-    }
 
     if (form.serviceType === 'Other' && !form.otherServiceType.trim()) {
       setError('Please specify the service type.');

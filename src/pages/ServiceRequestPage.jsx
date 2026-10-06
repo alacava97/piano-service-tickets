@@ -9,9 +9,14 @@ const emptyForm = {
   serviceType: '',
   otherServiceType: '',
   dueDate: '',
-  priority: '3',
+  priority: '5',
   notes: '',
   requestConfirmationEmail: true,
+};
+
+const generatedRequestTypes = {
+  'Newly Unboxed': ['Initial Tuning', 'Initial Prep'],
+  'Newly Received': ['Initial Tuning', 'Initial Prep', 'Initial Case Prep'],
 };
 
 function loadPianoRecords(setPianos, setError, setLoading) {
@@ -37,9 +42,19 @@ export default function ServiceRequestPage() {
       .catch((requestError) => setError(requestError.message || 'Unable to load existing service requests.'));
   }, []);
 
+  const generatedTypes = generatedRequestTypes[form.serviceType] || [];
   const existingRequest = requests.find(
     (request) => request.status === 'open' && request.pianoId === form.pianoId && request.serviceType === form.serviceType
   );
+  const existingGeneratedRequest = form.serviceType in generatedRequestTypes
+    ? requests.find(
+        (request) =>
+          request.status === 'open' &&
+          request.pianoId === form.pianoId &&
+          generatedTypes.includes(request.serviceType)
+      )
+    : null;
+  const hasExistingRequest = Boolean(existingRequest || existingGeneratedRequest);
 
   function updateField(event) {
     const { name, value, type, checked } = event.target;
@@ -57,17 +72,18 @@ export default function ServiceRequestPage() {
       return;
     }
 
-    if (existingRequest) {
+    if (hasExistingRequest) {
       if (!form.dueDate && !form.notes.trim()) {
         setError('Please provide an additional due date, a note, or both.');
         return;
       }
-    } else if (!form.dueDate || !form.notes.trim()) {
-      setError('Please complete the due date and notes/description fields.');
-      return;
-    }
 
-    if (!existingRequest && form.serviceType === 'Other' && !form.otherServiceType.trim()) {
+      if (existingGeneratedRequest) {
+        setError(`An active ${form.serviceType.toLowerCase()} request has already created the initial service requests for this piano. Please add information to the existing requests from the Active Requests page.`);
+        return;
+      }
+
+    if (!hasExistingRequest && form.serviceType === 'Other' && !form.otherServiceType.trim()) {
       setError('Please specify the service type.');
       return;
     }
@@ -85,40 +101,52 @@ export default function ServiceRequestPage() {
         return;
       }
 
-      const requestRef = doc(collection(db, 'serviceRequests'));
-      const lockRef = doc(db, 'activeServiceRequests', `${form.pianoId}__${form.serviceType}`);
+      const requestTypes = generatedTypes.length ? generatedTypes : [form.serviceType];
+      const requestRefs = requestTypes.map(() => doc(collection(db, 'serviceRequests')));
+      const lockRefs = requestTypes.map((serviceType) =>
+        doc(db, 'activeServiceRequests', `${form.pianoId}__${serviceType}`)
+      );
+
       await runTransaction(db, async (transaction) => {
-        const lockSnapshot = await transaction.get(lockRef);
-        if (lockSnapshot.exists()) {
-          throw new Error('An active service request already exists for this piano and service type. Please add a note or additional due date instead.');
+        const lockSnapshots = await Promise.all(lockRefs.map((lockRef) => transaction.get(lockRef)));
+        if (lockSnapshots.some((lockSnapshot) => lockSnapshot.exists())) {
+          throw new Error('An active initial service request already exists for this piano. Please add a note or additional due date to the existing request instead.');
         }
 
-        transaction.set(requestRef, {
-        pianoId: form.pianoId,
-        serviceType: form.serviceType,
-        otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
-        dueDate: form.dueDate,
-        priority: Number(form.priority),
-        notes: form.notes.trim(),
-        requestConfirmationEmail: form.requestConfirmationEmail,
-        status: 'open',
-        createdAt: serverTimestamp(),
-        });
+        requestTypes.forEach((serviceType, index) => {
+          const requestRef = requestRefs[index];
+          const lockRef = lockRefs[index];
 
-        transaction.set(lockRef, {
-          requestId: requestRef.id,
-          pianoId: form.pianoId,
-          serviceType: form.serviceType,
-          createdAt: serverTimestamp(),
+          transaction.set(requestRef, {
+            pianoId: form.pianoId,
+            serviceType,
+            otherServiceType: '',
+            dueDate: form.dueDate,
+            priority: Number(form.priority),
+            notes: form.notes.trim(),
+            requestConfirmationEmail: form.requestConfirmationEmail,
+            status: 'open',
+            createdAt: serverTimestamp(),
+          });
+
+          transaction.set(lockRef, {
+            requestId: requestRef.id,
+            pianoId: form.pianoId,
+            serviceType,
+            createdAt: serverTimestamp(),
+          });
         });
       });
 
-      setRequests((current) => [...current, {
-        id: requestRef.id,
-        pianoId: form.pianoId,
-        serviceType: form.serviceType,
-        status: 'open',
-      }]);
+      setRequests((current) => [
+        ...current,
+        ...requestTypes.map((serviceType, index) => ({
+          id: requestRefs[index].id,
+          pianoId: form.pianoId,
+          serviceType,
+          status: 'open',
+        })),
+      ]);
       setForm(emptyForm);
       setSuccess(true);
     } catch (requestError) {
@@ -174,12 +202,12 @@ export default function ServiceRequestPage() {
 
         <div className="form-row">
           <div className="form-field">
-            <label htmlFor="dueDate">{existingRequest ? 'Additional due date' : 'Due date'}</label>
+            <label htmlFor="dueDate">{hasExistingRequest ? 'Additional due date' : 'Due date'}</label>
             <input id="dueDate" name="dueDate" type="date" value={form.dueDate} onChange={updateField} />
           </div>
           <div className="form-field">
-            {!existingRequest && <label htmlFor="priority">Priority (1–5)</label>}
-            {!existingRequest && <select id="priority" name="priority" value={form.priority} onChange={updateField}>
+            {!hasExistingRequest && <label htmlFor="priority">Priority (1–5)</label>}
+            {!hasExistingRequest && <select id="priority" name="priority" value={form.priority} onChange={updateField}>
               {[1, 2, 3, 4, 5].map((priority) => (
                 <option key={priority} value={priority}>{priority}</option>
               ))}
@@ -188,18 +216,18 @@ export default function ServiceRequestPage() {
         </div>
 
         <div className="form-field">
-          <label htmlFor="notes">{existingRequest ? 'Additional note' : 'Notes / description'}</label>
+          <label htmlFor="notes">{hasExistingRequest ? 'Additional note' : 'Notes / description'}</label>
           <textarea
             id="notes"
             name="notes"
             rows="6"
             value={form.notes}
             onChange={updateField}
-            placeholder={existingRequest ? 'Add information to the existing service request.' : 'Describe the service needed.'}
+            placeholder={hasExistingRequest ? 'Add information to the existing service request.' : 'Describe the service needed.'}
           />
         </div>
 
-        {!existingRequest && (
+        {!hasExistingRequest && (
           <label className="checkbox-field">
             <input
               name="requestConfirmationEmail"
@@ -211,12 +239,14 @@ export default function ServiceRequestPage() {
           </label>
         )}
 
-        {existingRequest && !success && <p className="form-notice">An active {form.serviceType.toLowerCase()} request already exists for this piano. You can add a note or additional due date without changing the existing request.</p>}
+        {hasExistingRequest && !success && !existingGeneratedRequest && (
+          <p className="form-notice">An active {form.serviceType.toLowerCase()} request already exists for this piano. You can add a note or additional due date without changing the existing request.</p>
+        )}
         {error && <p className="error">{error}</p>}
         {success && <p className="success">Service request submitted successfully.</p>}
 
         <button className="submit-button" type="submit" disabled={submitting}>
-          {submitting ? 'Submitting...' : existingRequest ? 'Add to Existing Request' : 'Submit Service Request'}
+          {submitting ? 'Submitting...' : hasExistingRequest ? 'Add to Existing Request' : 'Submit Service Request'}
         </button>
       </form>
     </main>
