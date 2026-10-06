@@ -92,6 +92,7 @@ export default function ActiveRequestsPage() {
         hours: entry.hours,
         technicianId: entry.technicianId,
         workedAt: entry.workedAt,
+        serviceNotes: entry.serviceNotes,
         loggedAt: serverTimestamp(),
       });
 
@@ -115,6 +116,7 @@ export default function ActiveRequestsPage() {
                   hours: entry.hours,
                   technicianId: entry.technicianId,
                   workedAt: entry.workedAt,
+                  serviceNotes: entry.serviceNotes,
                 },
               ],
             }
@@ -141,6 +143,7 @@ export default function ActiveRequestsPage() {
           hours: entry.hours,
           technicianId: entry.technicianId,
           workedAt: entry.workedAt,
+          serviceNotes: entry.serviceNotes,
           loggedAt: serverTimestamp(),
         }
       );
@@ -156,6 +159,7 @@ export default function ActiveRequestsPage() {
                   hours: entry.hours,
                   technicianId: entry.technicianId,
                   workedAt: entry.workedAt,
+                  serviceNotes: entry.serviceNotes,
                 },
               ],
             }
