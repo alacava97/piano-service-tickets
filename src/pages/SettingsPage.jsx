@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { createLocation, deleteLocation, setLocationActive, updateLocation } from '../services/locations';
-import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays } from '../services/settings';
+import { createLocation, deleteLocation as deleteLocationRecord, setLocationActive, updateLocation } from '../services/locations';
+import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord } from '../services/settings';
 
 export default function SettingsPage({ locations, setLocations, loading }) {
   const [error, setError] = useState('');
@@ -31,7 +31,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     }
     setDueDateSaving(true);
     try {
-      await saveDefaultDueDays(days);
+      await saveDefaultDueDaysRecord(days);
     } catch (requestError) {
       setError(requestError.message || 'Unable to save the default due date.');
     } finally {
@@ -120,7 +120,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
 
       if (!window.confirm(`Delete the "${location.name}" location?`)) return;
 
-      await deleteLocation(location.id);
+      await deleteLocationRecord(location.id);
       setLocations((current) => current.filter((item) => item.id !== location.id));
       if (editingId === location.id) cancelEdit();
     } catch (requestError) {
