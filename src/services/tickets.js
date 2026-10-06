@@ -216,34 +216,36 @@ export async function updateTicket(ticket, updates) {
   const nextPianoId = updates.pianoId ?? ticket.pianoId;
   const nextServiceType = updates.serviceType ?? ticket.serviceType;
 
-  const oldLockRef = doc(
-    db,
-    'activeServiceRequests',
-    `${ticket.pianoId}__${ticket.serviceType}`
-  );
-  const newLockRef = doc(
-    db,
-    'activeServiceRequests',
-    `${nextPianoId}__${nextServiceType}`
-  );
-
   await runTransaction(db, async (transaction) => {
-    if (ticket.status === 'open' && oldLockRef.path !== newLockRef.path) {
+    const oldIsTuning = ticket.status === 'open' && ticket.serviceType === 'Tuning';
+    const newIsTuning = ticket.status === 'open' && nextServiceType === 'Tuning';
+
+    const oldLockRef = oldIsTuning
+      ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
+      : null;
+    const newLockRef = newIsTuning
+      ? doc(db, 'activeServiceRequests', `${nextPianoId}__${nextServiceType}`)
+      : null;
+
+    if (newIsTuning && (!oldIsTuning || oldLockRef.path !== newLockRef.path)) {
       const lockSnapshot = await transaction.get(newLockRef);
 
-      if (lockSnapshot.exists()) {
+      if (lockSnapshot.exists() && lockSnapshot.data().requestId !== ticket.id) {
         throw new Error(
-          'Another active request already exists for this piano and service type.'
+          'Another active tuning request already exists for this piano.'
         );
       }
 
-      transaction.delete(oldLockRef);
       transaction.set(newLockRef, {
         requestId: ticket.id,
         pianoId: nextPianoId,
         serviceType: nextServiceType,
         createdAt: serverTimestamp(),
       });
+    }
+
+    if (oldIsTuning && (!newIsTuning || oldLockRef.path !== newLockRef.path)) {
+      transaction.delete(oldLockRef);
     }
 
     transaction.update(doc(db, 'serviceRequests', ticket.id), updates);
