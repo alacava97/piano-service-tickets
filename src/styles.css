@@ -362,6 +362,7 @@ textarea:focus-visible {
 
 .piano-table {
   width: 100%;
+  max-width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
   text-align: left;
