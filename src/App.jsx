@@ -613,7 +613,7 @@ function ActiveRequestsPage() {
         }).then(() => setTechnicians(technicianSnapshot.docs
           .map((item) => ({ id: item.id, ...item.data() }))
           .filter((technician) => technician.active !== false)
-          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))));
       })
       .catch((requestError) => setError(requestError.message || 'Unable to load service requests.'))
       .finally(() => setLoading(false));
