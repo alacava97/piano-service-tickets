@@ -9,6 +9,15 @@ function PianoSearch({ pianos, value, onChange }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const selected = pianos.find((piano) => piano.id === value);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleDocumentMouseDown(event) {
+      if (!event.target.closest('.piano-search')) setOpen(false);
+    }
+    document.addEventListener('mousedown', handleDocumentMouseDown);
+    return () => document.removeEventListener('mousedown', handleDocumentMouseDown);
+  }, [open]);
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
     if (!search) return pianos;
@@ -297,7 +306,7 @@ function RequestEditForm({ request, pianos, onSave, onCancel, saving }) {
       return;
     }
 
-    await onSave(request.id, {
+    const saved = await onSave(request.id, {
       pianoId: form.pianoId,
       serviceType: form.serviceType,
       otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
@@ -306,6 +315,8 @@ function RequestEditForm({ request, pianos, onSave, onCancel, saving }) {
       notes: form.notes.trim(),
       requestConfirmationEmail: form.requestConfirmationEmail,
     });
+
+    if (saved) onCancel();
   }
 
   return (
@@ -501,8 +512,10 @@ function ActiveRequestsPage() {
       setRequests((current) => current.map((request) =>
         request.id === requestId ? { ...request, ...updates } : request
       ));
+      return true;
     } catch (requestError) {
       setError(requestError.message || 'Unable to update the service request.');
+      return false;
     } finally {
       setUpdatingId('');
     }
