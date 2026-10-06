@@ -227,6 +227,7 @@ export default function ActiveRequestsPage() {
             <p>Open service requests grouped by piano.</p>
           </div>
           <RequestGroup
+            pianos={pianos}
             tickets={activeTickets}
             active
             onClear={clearRequest}
@@ -250,6 +251,7 @@ export default function ActiveRequestsPage() {
             <p>Previously cleared service requests grouped by piano.</p>
           </div>
           <RequestGroup
+            pianos={pianos}
             tickets={clearedTickets}
             active={false}
             onClear={clearRequest}
