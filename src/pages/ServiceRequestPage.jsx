@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase';
 import { serviceTypes } from '../constants/serviceTypes';
 import PianoSearch from '../components/PianoSearch';
+import { getPianos } from '../services/pianos';
+import {
+  addRequestUpdate,
+  createServiceRequests,
+  getServiceRequests,
+} from '../services/serviceRequests';
+import { getServiceRequestSettings } from '../services/settings';
 
 const emptyForm = {
   pianoId: '',
@@ -19,13 +24,6 @@ const generatedRequestTypes = {
   'Newly Received': ['Initial Tuning', 'Initial Prep', 'Initial Case Prep'],
 };
 
-function loadPianoRecords(setPianos, setError, setLoading) {
-  getDocs(collection(db, 'pianos'))
-    .then((snapshot) => setPianos(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))))
-    .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
-    .finally(() => setLoading(false));
-}
-
 export default function ServiceRequestPage() {
   const [pianos, setPianos] = useState([]);
   const [requests, setRequests] = useState([]);
@@ -37,22 +35,30 @@ export default function ServiceRequestPage() {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
 
   useEffect(() => {
-    loadPianoRecords(setPianos, setError, setLoading);
-    getDoc(doc(db, 'settings', 'serviceRequests'))
-      .then((snapshot) => {
-        if (snapshot.exists() && Number.isInteger(Number(snapshot.data().defaultDueDays)) && Number(snapshot.data().defaultDueDays) >= 0) {
-          setDefaultDueDays(Number(snapshot.data().defaultDueDays));
+    Promise.all([getPianos(), getServiceRequests(), getServiceRequestSettings()])
+      .then(([loadedPianos, loadedRequests, settings]) => {
+        setPianos(loadedPianos);
+        setRequests(loadedRequests);
+
+        if (
+          Number.isInteger(Number(settings.defaultDueDays)) &&
+          Number(settings.defaultDueDays) >= 0
+        ) {
+          setDefaultDueDays(Number(settings.defaultDueDays));
         }
       })
-      .catch((requestError) => setError(requestError.message || 'Unable to load service request settings.'));
-    getDocs(collection(db, 'serviceRequests'))
-      .then((snapshot) => setRequests(snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))))
-      .catch((requestError) => setError(requestError.message || 'Unable to load existing service requests.'));
+      .catch((requestError) => {
+        setError(requestError.message || 'Unable to load service request data.');
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const generatedTypes = generatedRequestTypes[form.serviceType] || [];
   const existingRequest = requests.find(
-    (request) => request.status === 'open' && request.pianoId === form.pianoId && request.serviceType === form.serviceType
+    (request) =>
+      request.status === 'open' &&
+      request.pianoId === form.pianoId &&
+      request.serviceType === form.serviceType
   );
   const existingGeneratedRequest = form.serviceType in generatedRequestTypes
     ? requests.find(
@@ -109,10 +115,9 @@ export default function ServiceRequestPage() {
       })();
 
       if (existingRequest) {
-        await addDoc(collection(db, 'serviceRequests', existingRequest.id, 'updates'), {
+        await addRequestUpdate(existingRequest.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
-          createdAt: serverTimestamp(),
         });
         setForm(emptyForm);
         setSuccess(true);
@@ -120,51 +125,16 @@ export default function ServiceRequestPage() {
       }
 
       const requestTypes = generatedTypes.length ? generatedTypes : [form.serviceType];
-      const requestRefs = requestTypes.map(() => doc(collection(db, 'serviceRequests')));
-      const lockRefs = requestTypes.map((serviceType) =>
-        doc(db, 'activeServiceRequests', `${form.pianoId}__${serviceType}`)
-      );
-
-      await runTransaction(db, async (transaction) => {
-        const lockSnapshots = await Promise.all(lockRefs.map((lockRef) => transaction.get(lockRef)));
-        if (lockSnapshots.some((lockSnapshot) => lockSnapshot.exists())) {
-          throw new Error('An active initial service request already exists for this piano. Please add a note or additional due date to the existing request instead.');
-        }
-
-        requestTypes.forEach((serviceType, index) => {
-          const requestRef = requestRefs[index];
-          const lockRef = lockRefs[index];
-
-          transaction.set(requestRef, {
-            pianoId: form.pianoId,
-            serviceType,
-            otherServiceType: '',
-            dueDate,
-            priority: Number(form.priority),
-            notes: form.notes.trim(),
-            requestConfirmationEmail: form.requestConfirmationEmail,
-            status: 'open',
-            createdAt: serverTimestamp(),
-          });
-
-          transaction.set(lockRef, {
-            requestId: requestRef.id,
-            pianoId: form.pianoId,
-            serviceType,
-            createdAt: serverTimestamp(),
-          });
-        });
+      const newRequests = await createServiceRequests({
+        pianoId: form.pianoId,
+        serviceTypes: requestTypes,
+        dueDate,
+        priority: form.priority,
+        notes: form.notes.trim(),
+        requestConfirmationEmail: form.requestConfirmationEmail,
       });
 
-      setRequests((current) => [
-        ...current,
-        ...requestTypes.map((serviceType, index) => ({
-          id: requestRefs[index].id,
-          pianoId: form.pianoId,
-          serviceType,
-          status: 'open',
-        })),
-      ]);
+      setRequests((current) => [...current, ...newRequests]);
       setForm(emptyForm);
       setSuccess(true);
     } catch (requestError) {
