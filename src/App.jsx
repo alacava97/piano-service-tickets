@@ -641,7 +641,7 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
           <section className="active-request-piano" key={pianoId}>
             <button type="button" className="active-request-piano-header" onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}>
               <span className="active-request-piano-info">
-                <strong>{piano ? [piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found' : 'Piano record not found'}{piano?.serialNumber ? ` - ${piano.serialNumber}` : ''}</strong>}
+                <strong>{piano ? [piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found' : 'Piano record not found'}{piano?.serialNumber ? ` - ${piano.serialNumber}` : ''}</strong>
               </span>
               <span className="active-request-piano-meta">
                 {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
