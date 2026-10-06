@@ -280,3 +280,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 .request-time-log-notes { width: 100%; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.settings-section--due-date { margin-bottom: 40px; }
+.settings-help { margin: 7px 0 0; color: #666; font-size: 14px; }
