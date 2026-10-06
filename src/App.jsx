@@ -65,7 +65,7 @@ function loadPianoRecords(setPianos, setError, setLoading) {
     .finally(() => setLoading(false));
 }
 
-function PianoRecordsPage() {
+function PianoRecordsPage({ locations }) {
   const [pianos, setPianos] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -212,8 +212,9 @@ function PianoRecordsPage() {
             <label htmlFor="piano-location">Location</label>
             <select id="piano-location" name="location" value={form.location} onChange={updatePianoField}>
               <option value="">Select a location</option>
-              <option value="Waltham">Waltham</option>
-              <option value="Newton">Newton</option>
+              {locations.map((location) => (
+                <option key={location.id} value={location.name}>{location.name}</option>
+              ))}
             </select>
           </div>
         </div>
@@ -244,6 +245,180 @@ function PianoRecordsPage() {
         </td>
       </tr>)}</tbody>
     </table></div>}
+  </main>;
+}
+
+function SettingsPage() {
+  const [locations, setLocations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState('');
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getDocs(collection(db, 'locations'))
+      .then((snapshot) => {
+        setLocations(
+          snapshot.docs
+            .map((item) => ({ id: item.id, ...item.data() }))
+            .filter((location) => location.name)
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
+      })
+      .catch((requestError) => setError(requestError.message || 'Unable to load locations.'))
+      .finally(() => setLoading(false));
+  }, []);
+
+  function startAdd() {
+    setEditingId('new');
+    setName('');
+    setError('');
+  }
+
+  function startEdit(location) {
+    setEditingId(location.id);
+    setName(location.name);
+    setError('');
+  }
+
+  function cancelEdit() {
+    setEditingId('');
+    setName('');
+  }
+
+  async function saveLocation(event) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    setError('');
+
+    if (!trimmedName) {
+      setError('Please enter a location name.');
+      return;
+    }
+
+    if (locations.some((location) =>
+      location.name.toLowerCase() === trimmedName.toLowerCase() &&
+      location.id !== editingId
+    )) {
+      setError('A location with that name already exists.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (editingId === 'new') {
+        const document = await addDoc(collection(db, 'locations'), {
+          name: trimmedName,
+          createdAt: serverTimestamp(),
+        });
+        setLocations((current) => [...current, { id: document.id, name: trimmedName }]
+          .sort((a, b) => a.name.localeCompare(b.name)));
+      } else {
+        await updateDoc(doc(db, 'locations', editingId), { name: trimmedName });
+        const oldLocation = locations.find((location) => location.id === editingId);
+        if (oldLocation && oldLocation.name !== trimmedName) {
+          const pianoSnapshot = await getDocs(collection(db, 'pianos'));
+          const batch = writeBatch(db);
+          pianoSnapshot.docs
+            .filter((item) => item.data().location === oldLocation.name)
+            .forEach((item) => batch.update(item.ref, { location: trimmedName }));
+          await batch.commit();
+        }
+        setLocations((current) => current.map((location) =>
+          location.id === editingId ? { ...location, name: trimmedName } : location
+        ).sort((a, b) => a.name.localeCompare(b.name)));
+      }
+      cancelEdit();
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to save the location.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function deleteLocation(location) {
+    setError('');
+    const pianoSnapshot = await getDocs(collection(db, 'pianos'));
+    const inUse = pianoSnapshot.docs.some((item) => item.data().location === location.name);
+
+    if (inUse) {
+      setError(`Cannot delete "${location.name}" because it is assigned to one or more piano records.`);
+      return;
+    }
+
+    if (!window.confirm(`Delete the "${location.name}" location?`)) return;
+
+    try {
+      await deleteDoc(doc(db, 'locations', location.id));
+      setLocations((current) => current.filter((item) => item.id !== location.id));
+      if (editingId === location.id) cancelEdit();
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to delete the location.');
+    }
+  }
+
+  return <main className="app">
+    <header className="page-header">
+      <h1>Settings</h1>
+      <p>Manage locations used by piano records.</p>
+    </header>
+
+    <section className="settings-section">
+      <div className="request-section-header">
+        <h2>Locations</h2>
+        <p>These locations appear in the Piano Records location dropdown.</p>
+      </div>
+
+      {editingId && (
+        <form className="service-request-form settings-form" onSubmit={saveLocation}>
+          <div className="form-field">
+            <label htmlFor="location-name">Location name</label>
+            <input
+              id="location-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              autoFocus
+            />
+          </div>
+          <div className="request-card-actions settings-form-actions">
+            <button className="submit-button" type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Location'}
+            </button>
+            <button type="button" className="clear-request-button" onClick={cancelEdit} disabled={saving}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="settings-actions">
+        <button type="button" className="submit-button" onClick={startAdd} disabled={editingId === 'new'}>
+          Add Location
+        </button>
+      </div>
+
+      {loading && <p>Loading locations...</p>}
+      {error && <p className="error">{error}</p>}
+      {!loading && !locations.length && <p>No locations configured.</p>}
+      {!loading && locations.length > 0 && (
+        <div className="settings-list">
+          {locations.map((location) => (
+            <div className="settings-item" key={location.id}>
+              <strong>{location.name}</strong>
+              <div className="settings-item-actions">
+                <button type="button" className="clear-request-button" onClick={() => startEdit(location)}>
+                  Edit
+                </button>
+                <button type="button" className="clear-request-button" onClick={() => deleteLocation(location)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   </main>;
 }
 
@@ -974,6 +1149,39 @@ function ActiveRequestsPage() {
 
 function App() {
   const [path, setPath] = useState(window.location.pathname);
+  const [locations, setLocations] = useState([]);
+  const [locationsLoading, setLocationsLoading] = useState(true);
+
+  useEffect(() => {
+    getDocs(collection(db, 'locations'))
+      .then((snapshot) => {
+        let loaded = snapshot.docs
+          .map((item) => ({ id: item.id, ...item.data() }))
+          .filter((location) => location.name);
+
+        if (!loaded.length) {
+          return Promise.all(
+            ['Waltham', 'Newton'].map((name) =>
+              addDoc(collection(db, 'locations'), {
+                name,
+                createdAt: serverTimestamp(),
+              })
+            )
+          ).then((documents) => {
+            loaded = documents.map((document, index) => ({
+              id: document.id,
+              name: ['Waltham', 'Newton'][index],
+            }));
+            setLocations(loaded.sort((a, b) => a.name.localeCompare(b.name)));
+          });
+        }
+
+        setLocations(loaded.sort((a, b) => a.name.localeCompare(b.name)));
+        return null;
+      })
+      .catch(() => setLocations([]))
+      .finally(() => setLocationsLoading(false));
+  }, []);
   useEffect(() => {
     const handlePopState = () => setPath(window.location.pathname);
     window.addEventListener('popstate', handlePopState);
@@ -990,8 +1198,17 @@ function App() {
       <a href="/service-request" className={path === '/service-request' ? 'active' : ''} onClick={(event) => navigate(event, '/service-request')}>Service Request</a>
       <a href="/active-requests" className={path === '/active-requests' ? 'active' : ''} onClick={(event) => navigate(event, '/active-requests')}>Active Requests</a>
       <a href="/technicians" className={path === '/technicians' ? 'active' : ''} onClick={(event) => navigate(event, '/technicians')}>Technicians</a>
+      <a href="/settings" className={path === '/settings' ? 'active' : ''} onClick={(event) => navigate(event, '/settings')}>Settings</a>
     </div></nav>
-    {path === '/service-request' ? <ServiceRequestPage /> : path === '/active-requests' ? <ActiveRequestsPage /> : path === '/technicians' ? <TechniciansPage /> : <PianoRecordsPage />}
+    {path === '/service-request'
+      ? <ServiceRequestPage />
+      : path === '/active-requests'
+        ? <ActiveRequestsPage />
+        : path === '/technicians'
+          ? <TechniciansPage />
+          : path === '/settings'
+            ? <SettingsPage />
+            : <PianoRecordsPage locations={locations} />}
   </>;
 }
 
