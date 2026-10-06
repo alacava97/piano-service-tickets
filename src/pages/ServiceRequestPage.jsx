@@ -5,7 +5,7 @@ import { getPianos } from '../services/pianos';
 import {
   addTicketUpdate,
   createTickets,
-  getTicketSummaries,
+  getOpenTicketsForPiano,
 } from '../services/tickets';
 import { getServiceRequestSettings } from '../services/settings';
 
@@ -26,7 +26,7 @@ const generatedRequestTypes = {
 
 export default function ServiceRequestPage() {
   const [pianos, setPianos] = useState([]);
-  const [tickets, setTickets] = useState([]);
+  const [openTickets, setOpenTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -35,10 +35,9 @@ export default function ServiceRequestPage() {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
 
   useEffect(() => {
-    Promise.all([getPianos(), getTicketSummaries(), getServiceRequestSettings()])
-      .then(([loadedPianos, loadedRequests, settings]) => {
+    Promise.all([getPianos(), getServiceRequestSettings()])
+      .then(([loadedPianos, settings]) => {
         setPianos(loadedPianos);
-        setTickets(loadedRequests);
 
         if (
           Number.isInteger(Number(settings.defaultDueDays)) &&
@@ -54,14 +53,14 @@ export default function ServiceRequestPage() {
   }, []);
 
   const generatedTypes = generatedRequestTypes[form.serviceType] || [];
-  const existingTicket = tickets.find(
+  const existingTicket = openTickets.find(
     (request) =>
       request.status === 'open' &&
       request.pianoId === form.pianoId &&
       request.serviceType === form.serviceType
   );
   const existingGeneratedTicket = form.serviceType in generatedRequestTypes
-    ? tickets.find(
+    ? openTickets.find(
         (request) =>
           request.status === 'open' &&
           request.pianoId === form.pianoId &&
@@ -134,7 +133,7 @@ export default function ServiceRequestPage() {
         requestConfirmationEmail: form.requestConfirmationEmail,
       });
 
-      setTickets((current) => [...current, ...newRequests]);
+      setOpenTickets((current) => [...current, ...newRequests]);
       setForm(emptyForm);
       setSuccess(true);
     } catch (requestError) {
