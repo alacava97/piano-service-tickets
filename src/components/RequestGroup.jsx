@@ -203,7 +203,7 @@ function RequestCard({
 }
 
 export default function RequestGroup({
-  requests,
+  tickets,
   active,
   onClear,
   clearingId,
@@ -224,7 +224,7 @@ export default function RequestGroup({
   const requestsByPiano = useMemo(() => {
     const groups = new Map();
 
-    requests.forEach((request) => {
+    tickets.forEach((request) => {
       if (!groups.has(request.pianoId)) groups.set(request.pianoId, []);
       groups.get(request.pianoId).push(request);
     });
@@ -241,7 +241,7 @@ export default function RequestGroup({
     }));
 
     return groups;
-  }, [requests, active]);
+  }, [tickets, active]);
 
   const pianoRows = useMemo(() => (
     Array.from(requestsByPiano.entries())
