@@ -62,12 +62,12 @@ export default function TicketForm({
     'Newly Received': ['Initial Tuning', 'Initial Prep', 'Initial Case Prep'],
   }[form.serviceType] || [];
 
-  const existingTicket = mode === 'create'
+  const existingTicket = mode === 'create' && form.serviceType === 'Tuning'
     ? existingTickets.find(
         (item) =>
           item.status === 'open' &&
           item.pianoId === form.pianoId &&
-          item.serviceType === form.serviceType
+          item.serviceType === 'Tuning'
       )
     : null;
 
