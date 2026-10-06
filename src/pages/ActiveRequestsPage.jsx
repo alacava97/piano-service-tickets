@@ -10,11 +10,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import RequestFilters from '../components/RequestFilters';
 import RequestGroup from '../components/RequestGroup';
 
 export default function ActiveRequestsPage() {
   const [pianos, setPianos] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [filters, setFilters] = useState({ location: '', make: '', model: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [clearingId, setClearingId] = useState('');
@@ -225,14 +227,30 @@ export default function ActiveRequestsPage() {
     }
   }
 
+  const pianoById = useMemo(
+    () => new Map(pianos.map((piano) => [piano.id, piano])),
+    [pianos]
+  );
+
+  const matchesFilters = (request) => {
+    const piano = pianoById.get(request.pianoId);
+
+    if (!piano) return false;
+    if (filters.location && piano.location !== filters.location) return false;
+    if (filters.make && piano.make !== filters.make) return false;
+    if (filters.model && piano.model !== filters.model) return false;
+
+    return true;
+  };
+
   const activeRequests = useMemo(
-    () => requests.filter((request) => request.status === 'open'),
-    [requests]
+    () => requests.filter((request) => request.status === 'open' && matchesFilters(request)),
+    [requests, filters, pianoById]
   );
 
   const clearedRequests = useMemo(
-    () => requests.filter((request) => request.status === 'cleared'),
-    [requests]
+    () => requests.filter((request) => request.status === 'cleared' && matchesFilters(request)),
+    [requests, filters, pianoById]
   );
 
   return (
@@ -246,10 +264,12 @@ export default function ActiveRequestsPage() {
         </p>
       </header>
 
+      {!loading && !error && <RequestFilters pianos={pianos} onChange={setFilters} />}
+
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
       {!loading && !error && !activeRequests.length && !clearedRequests.length && (
-        <p>No service requests.</p>
+        <p>No service requests match the selected filters.</p>
       )}
 
       {!loading && !error && activeRequests.length > 0 && (
