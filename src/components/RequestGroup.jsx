@@ -41,7 +41,9 @@ function RequestCard({
   setLoggingRequestId,
   pianos,
 }) {
-  if (clearingRequestId === request.id) {
+  const hasLoggedTime = (request.timeEntries?.length || 0) > 0;
+
+  if (clearingRequestId === request.id && !hasLoggedTime) {
     return (
       <TimeEntryForm
         technicians={technicians}
@@ -150,7 +152,13 @@ function RequestCard({
               type="button"
               className="clear-request-button"
               disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => setClearingRequestId(request.id)}
+              onClick={() => {
+                if (hasLoggedTime) {
+                  onClear(request.id);
+                } else {
+                  setClearingRequestId(request.id);
+                }
+              }}
             >
               Clear Request
             </button>
