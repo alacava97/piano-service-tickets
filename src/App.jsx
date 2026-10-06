@@ -566,9 +566,11 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
                           </button>
                         </>
                       )}
-                      <button type="button" className="clear-request-button" disabled={clearingId === request.id || loggingId === request.id} onClick={() => setLoggingRequestId(request.id)}>
-                        Log Hours
-                      </button>
+                      {active && (
+                        <button type="button" className="clear-request-button" disabled={clearingId === request.id || loggingId === request.id} onClick={() => setLoggingRequestId(request.id)}>
+                          Log Hours
+                        </button>
+                      )}
                     </div>
                     </>}
                   </article>
