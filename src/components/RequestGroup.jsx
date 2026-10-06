@@ -74,7 +74,17 @@ function RequestCard({
         </div>
 
         <dl className="request-summary">
-          <div><dt>Due</dt><dd>{request.dueDate || '—'}</dd></div>
+          <div>
+            <dt>Due</dt>
+            <dd>
+              {request.dueDate || '—'}
+              {request.updates?.filter((update) => update.dueDate).map((update) => (
+                <span className="request-update-value" key={update.id}>
+                  {update.dueDate}
+                </span>
+              ))}
+            </dd>
+          </div>
           <div>
             <dt>Requested</dt>
             <dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd>
@@ -87,7 +97,13 @@ function RequestCard({
           )}
         </dl>
 
-        <p>{request.notes || 'No notes provided.'}</p>
+        <div className="request-notes">
+          <strong>Notes</strong>
+          <p>{request.notes || 'No notes provided.'}</p>
+          {request.updates?.filter((update) => update.note).map((update) => (
+            <p className="request-update-note" key={update.id}>{update.note}</p>
+          ))}
+        </div>
 
         <div className="request-time-log">
           <strong>Time Logged</strong>
