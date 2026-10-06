@@ -435,7 +435,7 @@ function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel })
   );
 }
 
-function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId, onDelete, deletingId, technicians, onLogTime, loggingId }) {
+function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId, onDelete, deletingId, technicians, onLogTime, loggingId, onReopen }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
   const [clearingRequestId, setClearingRequestId] = useState('');
@@ -566,9 +566,13 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
                           </button>
                         </>
                       )}
-                      {active && (
+                      {active ? (
                         <button type="button" className="clear-request-button" disabled={clearingId === request.id || loggingId === request.id} onClick={() => setLoggingRequestId(request.id)}>
                           Log Hours
+                        </button>
+                      ) : (
+                        <button type="button" className="clear-request-button" disabled={updatingId === request.id} onClick={() => onReopen(request.id)}>
+                          Reopen Request
                         </button>
                       )}
                     </div>
@@ -691,6 +695,28 @@ function ActiveRequestsPage() {
     }
   }
 
+  async function reopenRequest(requestId) {
+    setError('');
+    setUpdatingId(requestId);
+    try {
+      await updateDoc(doc(db, 'serviceRequests', requestId), {
+        status: 'open',
+        clearedAt: null,
+      });
+      setRequests((current) => current.map((request) =>
+        request.id === requestId
+          ? { ...request, status: 'open', clearedAt: null }
+          : request
+      ));
+      return true;
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to reopen the service request.');
+      return false;
+    } finally {
+      setUpdatingId('');
+    }
+  }
+
   async function updateRequest(requestId, updates) {
     setError('');
     setUpdatingId(requestId);
@@ -755,6 +781,7 @@ function ActiveRequestsPage() {
           technicians={technicians}
           onLogTime={logTime}
           loggingId={loggingId}
+          onReopen={reopenRequest}
         />
       </section>
     )}
