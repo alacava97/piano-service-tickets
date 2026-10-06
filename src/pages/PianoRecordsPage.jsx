@@ -212,81 +212,37 @@ export default function PianoRecordsPage({ locations }) {
       )}
 
       {!loading && !error && filteredPianos.length > 0 && (
-        <>
-          <div className="table-container piano-table-desktop">
-            <table className="piano-table">
-              <thead>
-                <tr>
-                  <th>Make</th>
-                  <th>Model</th>
-                  <th>Serial Number</th>
-                  <th>Location</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredPianos.map((piano) => (
-                  <tr key={piano.id}>
-                    <td>{piano.make || '—'}</td>
-                    <td>{piano.model || '—'}</td>
-                    <td>{piano.serialNumber || '—'}</td>
-                    <td>{piano.location || '—'}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="clear-request-button"
-                        onClick={() => startEditPiano(piano)}
-                        disabled={deletingId === piano.id}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="clear-request-button"
-                        onClick={() => deletePiano(piano.id)}
-                        disabled={deletingId === piano.id}
-                      >
-                        {deletingId === piano.id ? 'Deleting...' : 'Delete'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="piano-list-mobile">
-            {filteredPianos.map((piano) => (
-              <article className="piano-card" key={piano.id}>
-                <div className="piano-card-details">
-                  <div><span>Make</span><strong>{piano.make || '—'}</strong></div>
-                  <div><span>Model</span><strong>{piano.model || '—'}</strong></div>
-                  <div><span>Serial Number</span><strong>{piano.serialNumber || '—'}</strong></div>
-                  <div><span>Location</span><strong>{piano.location || '—'}</strong></div>
-                </div>
-                <div className="piano-card-actions">
-                  <button
-                    type="button"
-                    className="clear-request-button"
-                    onClick={() => startEditPiano(piano)}
-                    disabled={deletingId === piano.id}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="clear-request-button"
-                    onClick={() => deletePiano(piano.id)}
-                    disabled={deletingId === piano.id}
-                  >
-                    {deletingId === piano.id ? 'Deleting...' : 'Delete'}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </>
-      )}}
+        <div className="piano-list">
+          {filteredPianos.map((piano) => (
+            <article className="piano-card" key={piano.id}>
+              <div className="piano-card-details">
+                <div><span>Make</span><strong>{piano.make || '—'}</strong></div>
+                <div><span>Model</span><strong>{piano.model || '—'}</strong></div>
+                <div><span>Serial Number</span><strong>{piano.serialNumber || '—'}</strong></div>
+                <div><span>Location</span><strong>{piano.location || '—'}</strong></div>
+              </div>
+              <div className="piano-card-actions">
+                <button
+                  type="button"
+                  className="clear-request-button"
+                  onClick={() => startEditPiano(piano)}
+                  disabled={deletingId === piano.id}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="clear-request-button"
+                  onClick={() => deletePiano(piano.id)}
+                  disabled={deletingId === piano.id}
+                >
+                  {deletingId === piano.id ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}}}
     </main>
   );
 }
