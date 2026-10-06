@@ -163,12 +163,18 @@ function TechniciansPage() {
   useEffect(() => {
     getDocs(collection(db, 'technicians'))
       .then((snapshot) => {
-        setTechnicians(snapshot.docs
-          .map((item) => ({ id: item.id, ...item.data() }))
-          .filter((technician) => technician.active !== false)
-          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))));
+        setTechnicians(
+          snapshot.docs
+            .map((item) => ({ id: item.id, ...item.data() }))
+            .filter((technician) => technician.active !== false)
+            .sort((a, b) =>
+              String(a.name || '').localeCompare(String(b.name || ''))
+            )
+        );
       })
-      .catch((requestError) => setError(requestError.message || 'Unable to load technicians.'))
+      .catch((requestError) =>
+        setError(requestError.message || 'Unable to load technicians.')
+      )
       .finally(() => setLoading(false));
   }, []);
 
