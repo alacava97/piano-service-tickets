@@ -709,6 +709,56 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+.piano-list {
+  display: grid;
+  gap: 12px;
+}
+
+.piano-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.piano-card-details {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  grid-template-columns: 1fr 1fr 1.4fr 1fr;
+  gap: 20px;
+}
+
+.piano-card-details div {
+  min-width: 0;
+}
+
+.piano-card-details span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.piano-card-details strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.piano-card-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.piano-card-actions .clear-request-button {
+  width: auto;
+}
+
 .piano-form {
   margin-bottom: 24px;
 }
@@ -826,94 +876,6 @@ textarea:focus-visible {
 }
 
 /* Responsive */
-
-.piano-list-mobile {
-  display: none;
-}
-
-.piano-card {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.piano-card-details {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 20px;
-}
-
-.piano-card-details div {
-  min-width: 0;
-}
-
-.piano-card-details span {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.piano-card-details strong {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-.piano-card-actions {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 8px;
-}
-
-@media (max-width: 700px) {
-  .request-filters {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    margin-bottom: 24px;
-  }
-
-  .piano-record-actions {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .piano-record-actions .piano-search {
-    max-width: none;
-  }
-
-  .piano-record-actions .submit-button {
-    width: 100%;
-  }
-
-  .piano-table-desktop {
-    display: none;
-  }
-
-  .piano-list-mobile {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .piano-card-actions .clear-request-button {
-    width: auto;
-  }
-
-  .piano-form .request-card-actions {
-    flex-direction: column;
-  }
-
-  .piano-form .request-card-actions button {
-    width: 100%;
-  }
-}
 
 @media (max-width: 640px) {
   .navigation-inner {
