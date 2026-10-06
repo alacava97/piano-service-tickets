@@ -13,7 +13,58 @@ body {
 }
 
 .app {
-  max-width: 960px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 48px 24px;
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 32px;
+}
+
+.page-header p {
+  margin: 0;
+  color: #666;
+}
+
+.table-container {
+  overflow-x: auto;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.piano-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.piano-table th,
+.piano-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e5e5;
+  white-space: nowrap;
+}
+
+.piano-table th {
+  background: #f8f8f8;
+  font-weight: 600;
+}
+
+.piano-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.piano-table tbody tr:hover {
+  background: #fafafa;
+}
+
+.error {
+  color: #b42318;
 }
