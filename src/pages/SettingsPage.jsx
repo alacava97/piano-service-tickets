@@ -171,12 +171,11 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       </header>
 
       <section className="settings-section settings-section--due-date">
-        <div className="request-section-header">
-          <h2>Service Request Defaults</h2>
-          <p>Set the default due date for new service requests submitted without a due date.</p>
-        </div>
-
         <form className="service-request-form settings-form" onSubmit={saveDefaultDueDays}>
+          <div className="request-section-header">
+            <h2>Service Request Defaults</h2>
+            <p>Set the default due date for new service requests submitted without a due date.</p>
+          </div>
           <div className="form-field">
             <label htmlFor="default-due-days">Default due date (days)</label>
             <input id="default-due-days" type="number" min="0" step="1" value={defaultDueDays} onChange={(event) => setDefaultDueDays(event.target.value)} />
