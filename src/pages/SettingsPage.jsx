@@ -188,7 +188,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
         </form>
       </section>
 
-      <section className="settings-section">
+      <section className="settings-section settings-section--locations">
         <div className="request-section-header">
           <h2>Locations</h2>
           <p>These locations appear in the Piano Records location dropdown.</p>
