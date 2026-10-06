@@ -2,17 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import RequestFilters from '../components/RequestFilters';
 import RequestGroup from '../components/RequestGroup';
 import {
-  clearServiceRequest,
-  deleteServiceRequest,
-  getServiceRequestsWithDetails,
-  logServiceTime,
-  reopenServiceRequest,
-  updateServiceRequest,
-} from '../services/serviceRequests';
+  clearTicket,
+  deleteTicket,
+  getTickets,
+  logTicketTime,
+  reopenTicket,
+  updateTicket,
+} from '../services/tickets';
 
 export default function ActiveRequestsPage() {
-  const [pianos, setPianos] = useState([]);
-  const [requests, setRequests] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [filters, setFilters] = useState({ location: '', make: '', model: '', serviceCategory: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -23,10 +22,9 @@ export default function ActiveRequestsPage() {
   const [technicians, setTechnicians] = useState([]);
 
   useEffect(() => {
-    getServiceRequestsWithDetails()
-      .then(({ pianos: loadedPianos, requests: loadedRequests, technicians: loadedTechnicians }) => {
-        setPianos(loadedPianos);
-        setRequests(loadedRequests);
+    Promise.all([getTickets(), import('../services/technicians').then(({ getActiveTechnicians }) => getActiveTechnicians())])
+      .then(([loadedTickets, loadedTechnicians]) => {
+        setTickets(loadedTickets);
         setTechnicians(loadedTechnicians);
       })
       .catch((requestError) => {
@@ -40,12 +38,12 @@ export default function ActiveRequestsPage() {
     setClearingId(requestId);
 
     try {
-      const request = requests.find((item) => item.id === requestId);
-      if (!request) throw new Error('Service request not found.');
+      const ticket = tickets.find((item) => item.id === requestId);
+      if (!ticket) throw new Error('Service request not found.');
 
-      const timeEntry = await clearServiceRequest(request, entry);
+      const timeEntry = await clearTicket(ticket, entry);
 
-      setRequests((current) => current.map((item) =>
+      setTickets((current) => current.map((item) =>
         item.id === requestId
           ? {
               ...item,
@@ -70,9 +68,9 @@ export default function ActiveRequestsPage() {
     setLoggingId(requestId);
 
     try {
-      const timeEntry = await logServiceTime(requestId, entry);
+      const timeEntry = await logTicketTime(requestId, entry);
 
-      setRequests((current) => current.map((request) =>
+      setTickets((current) => current.map((request) =>
         request.id === requestId
           ? { ...request, timeEntries: [...(request.timeEntries || []), timeEntry] }
           : request
@@ -95,9 +93,9 @@ export default function ActiveRequestsPage() {
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      await reopenServiceRequest(request);
+      await reopenTicket(ticket);
 
-      setRequests((current) => current.map((item) =>
+      setTickets((current) => current.map((item) =>
         item.id === requestId ? { ...item, status: 'open', clearedAt: null } : item
       ));
 
@@ -118,7 +116,7 @@ export default function ActiveRequestsPage() {
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      await updateServiceRequest(request, updates);
+      await updateTicket(ticket, updates);
 
       setRequests((current) => current.map((item) =>
         item.id === requestId ? { ...item, ...updates } : item
@@ -141,8 +139,8 @@ export default function ActiveRequestsPage() {
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      await deleteServiceRequest(request);
-      setRequests((current) => current.filter((item) => item.id !== requestId));
+      await deleteTicket(ticket);
+      setTickets((current) => current.filter((item) => item.id !== requestId));
     } catch (requestError) {
       setError(requestError.message || 'Unable to delete the service request.');
     } finally {
@@ -150,13 +148,8 @@ export default function ActiveRequestsPage() {
     }
   }
 
-  const pianoById = useMemo(
-    () => new Map(pianos.map((piano) => [piano.id, piano])),
-    [pianos]
-  );
-
-  const matchesFilters = (request) => {
-    const piano = pianoById.get(request.pianoId);
+  const matchesFilters = (ticket) => {
+    const piano = ticket.piano;
     const techServices = new Set([
       'Tuning',
       'Regulation',
@@ -175,7 +168,7 @@ export default function ActiveRequestsPage() {
     if (filters.model && piano.model !== filters.model) return false;
 
     if (filters.serviceCategory) {
-      const category = techServices.has(request.serviceType)
+      const category = techServices.has(ticket.serviceType)
         ? 'tech'
         : caseServices.has(request.serviceType)
           ? 'case'
@@ -188,12 +181,12 @@ export default function ActiveRequestsPage() {
   };
 
   const activeRequests = useMemo(
-    () => requests.filter((request) => request.status === 'open' && matchesFilters(request)),
-    [requests, filters, pianoById]
+    () => tickets.filter((ticket) => ticket.status === 'open' && matchesFilters(ticket)),
+    [tickets, filters]
   );
 
   const clearedRequests = useMemo(
-    () => requests.filter((request) => request.status === 'cleared' && matchesFilters(request)),
+    () => tickets.filter((ticket) => ticket.status === 'cleared' && matchesFilters(ticket)),
     [requests, filters, pianoById]
   );
 
@@ -208,7 +201,7 @@ export default function ActiveRequestsPage() {
         </p>
       </header>
 
-      {!loading && !error && <RequestFilters pianos={pianos} onChange={setFilters} />}
+      {!loading && !error && <RequestFilters pianos={tickets.map((ticket) => ticket.piano).filter(Boolean)} onChange={setFilters} />}
 
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
@@ -224,8 +217,8 @@ export default function ActiveRequestsPage() {
           </div>
 
           <RequestGroup
-            requests={activeRequests}
-            pianos={pianos}
+            tickets={activeRequests}
+            pianos={tickets.map((ticket) => ticket.piano).filter(Boolean)}
             active
             onClear={clearRequest}
             clearingId={clearingId}
@@ -249,7 +242,7 @@ export default function ActiveRequestsPage() {
           </div>
 
           <RequestGroup
-            requests={clearedRequests}
+            tickets={clearedRequests}
             pianos={pianos}
             active={false}
             onClear={clearRequest}
