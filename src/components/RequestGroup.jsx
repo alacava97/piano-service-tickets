@@ -38,6 +38,7 @@ function RequestCard({
   setClearingRequestId,
   loggingRequestId,
   setLoggingRequestId,
+  pianos,
 }) {
   if (clearingRequestId === request.id) {
     return (
@@ -312,6 +313,7 @@ export default function RequestGroup({
                       onLogTime={onLogTime}
                       loggingId={loggingId}
                       onReopen={onReopen}
+                      pianos={pianos}
                       editingRequestId={editingRequestId}
                       setEditingRequestId={setEditingRequestId}
                       clearingRequestId={clearingRequestId}
