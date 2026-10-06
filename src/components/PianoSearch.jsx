@@ -21,7 +21,7 @@ export default function PianoSearch({ pianos, value, onChange }) {
     if (!search) return pianos;
 
     return pianos.filter((piano) =>
-      [piano.referenceId, piano.make, piano.model, piano.serialNumber, piano.location]
+      [piano.make, piano.model, piano.serialNumber, piano.location]
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(search))
     );
@@ -31,8 +31,10 @@ export default function PianoSearch({ pianos, value, onChange }) {
     return (
       <div className="selected-piano">
         <span>
-          <strong>{selected.referenceId}</strong> — {selected.make} {selected.model}
-          {selected.serialNumber ? ` (${selected.serialNumber})` : ''}
+          <strong>
+            {[selected.make, selected.model].filter(Boolean).join(' ') || 'Piano record not found'}
+            {selected.serialNumber ? ` - ${selected.serialNumber}` : ''}
+          </strong>
         </span>
         <button type="button" className="clear-button" onClick={() => onChange('')}>
           Remove
@@ -69,12 +71,11 @@ export default function PianoSearch({ pianos, value, onChange }) {
                   setOpen(false);
                 }}
               >
-                <strong>{piano.referenceId || 'No reference'}</strong>
-                <span>
-                  {piano.make} {piano.model}
-                  {piano.serialNumber ? ` · ${piano.serialNumber}` : ''}
-                  {piano.location ? ` · ${piano.location}` : ''}
-                </span>
+                <strong>
+                  {[piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found'}
+                  {piano.serialNumber ? ` - ${piano.serialNumber}` : ''}
+                </strong>
+                {piano.location && <span>{piano.location}</span>}
               </button>
             ))
           ) : (
