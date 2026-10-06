@@ -182,6 +182,67 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .settings-item--disabled { opacity: .7; }
 .settings-item-status { display: inline-block; margin-left: 10px; padding: 3px 8px; border-radius: 12px; background: #f0f0f0; color: #666; font-size: 12px; }
 
+.navigation-menu-button {
+  display: none;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  padding: 9px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  background: #fff;
+  cursor: pointer;
+}
+.navigation-menu-button span {
+  display: block;
+  width: 24px;
+  height: 2px;
+  margin: 5px auto;
+  background: #222;
+}
+.navigation-links {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+@media (max-width: 640px) {
+  .navigation-inner {
+    position: relative;
+    display: block;
+    min-height: 56px;
+    padding: 6px 16px;
+    overflow: visible;
+  }
+  .navigation-menu-button {
+    display: block;
+  }
+  .navigation-links {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #fff;
+    border-top: 1px solid #ddd;
+    border-bottom: 1px solid #ddd;
+    box-shadow: 0 4px 10px rgb(0 0 0 / 10%);
+  }
+  .navigation-links.open {
+    display: flex;
+  }
+  .navigation-links a {
+    display: block;
+    padding: 15px 16px;
+    border-bottom: 1px solid #eee;
+  }
+  .navigation-links a:last-child {
+    border-bottom: 0;
+  }
+}
+
 @media (max-width: 400px) {
   .app { padding-left: 12px; padding-right: 12px; }
   .service-request-form { padding: 14px; }
