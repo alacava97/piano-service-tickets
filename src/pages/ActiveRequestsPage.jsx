@@ -42,13 +42,18 @@ export default function ActiveRequestsPage() {
 
         return Promise.all(
           loadedRequests.map(async (request) => {
-            const timeSnapshot = await getDocs(
-              collection(db, 'serviceRequests', request.id, 'timeEntries')
-            );
+            const [timeSnapshot, updateSnapshot] = await Promise.all([
+              getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
+              getDocs(collection(db, 'serviceRequests', request.id, 'updates')),
+            ]);
 
             return {
               ...request,
               timeEntries: timeSnapshot.docs.map((item) => ({
+                id: item.id,
+                ...item.data(),
+              })),
+              updates: updateSnapshot.docs.map((item) => ({
                 id: item.id,
                 ...item.data(),
               })),
