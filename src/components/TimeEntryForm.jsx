@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { Timestamp } from 'firebase/firestore';
+
+function getLocalDateTimeValue(date = new Date()) {
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+}
+
+export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel }) {
+  const [hours, setHours] = useState('');
+  const [technicianId, setTechnicianId] = useState('');
+  const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
+  const [error, setError] = useState('');
+
+  async function submit(event) {
+    event.preventDefault();
+
+    const parsedHours = Number(hours);
+    if (!hours || !Number.isFinite(parsedHours) || parsedHours <= 0) {
+      setError('Hours spent must be greater than 0.');
+      return;
+    }
+
+    if (!technicianId) {
+      setError('Please select the technician.');
+      return;
+    }
+
+    if (!workedAt) {
+      setError('Please enter when the work was completed.');
+      return;
+    }
+
+    const saved = await onSubmit({
+      hours: parsedHours,
+      technicianId,
+      workedAt: Timestamp.fromDate(new Date(workedAt)),
+    });
+
+    if (saved) onCancel();
+  }
+
+  return (
+    <form className="clear-request-form" onSubmit={submit}>
+      <div className="form-row">
+        <div className="form-field">
+          <label htmlFor={`hours-spent-${submitLabel}`}>Hours spent</label>
+          <input
+            id={`hours-spent-${submitLabel}`}
+            type="number"
+            min="0.25"
+            step="0.25"
+            value={hours}
+            onChange={(event) => {
+              setHours(event.target.value);
+              setError('');
+            }}
+          />
+        </div>
+
+        <div className="form-field">
+          <label htmlFor={`technician-${submitLabel}`}>Technician</label>
+          <select
+            id={`technician-${submitLabel}`}
+            value={technicianId}
+            onChange={(event) => {
+              setTechnicianId(event.target.value);
+              setError('');
+            }}
+          >
+            <option value="">Select technician</option>
+            {technicians.map((technician) => (
+              <option key={technician.id} value={technician.id}>{technician.name}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor={`worked-at-${submitLabel}`}>When</label>
+        <input
+          id={`worked-at-${submitLabel}`}
+          type="datetime-local"
+          value={workedAt}
+          onChange={(event) => {
+            setWorkedAt(event.target.value);
+            setError('');
+          }}
+        />
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      <div className="request-edit-actions">
+        <button type="button" className="clear-request-button" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+        <button type="submit" className="submit-button" disabled={saving}>
+          {saving ? 'Saving...' : submitLabel}
+        </button>
+      </div>
+    </form>
+  );
+}
