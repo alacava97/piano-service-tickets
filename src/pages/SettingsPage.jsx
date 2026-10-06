@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDocs, serverTimestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export default function SettingsPage({ locations, setLocations, loading }) {
@@ -8,6 +8,36 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState('');
+  const [defaultDueDays, setDefaultDueDays] = useState('14');
+  const [dueDateSaving, setDueDateSaving] = useState(false);
+
+  useEffect(() => {
+    getDoc(doc(db, 'settings', 'serviceRequests'))
+      .then((snapshot) => {
+        if (snapshot.exists() && Number.isInteger(Number(snapshot.data().defaultDueDays)) && Number(snapshot.data().defaultDueDays) >= 0) {
+          setDefaultDueDays(String(snapshot.data().defaultDueDays));
+        }
+      })
+      .catch((requestError) => setError(requestError.message || 'Unable to load service request settings.'));
+  }, []);
+
+  async function saveDefaultDueDays(event) {
+    event.preventDefault();
+    setError('');
+    const days = Number(defaultDueDays);
+    if (!Number.isInteger(days) || days < 0) {
+      setError('Default due date must be a whole number of days, 0 or greater.');
+      return;
+    }
+    setDueDateSaving(true);
+    try {
+      await setDoc(doc(db, 'settings', 'serviceRequests'), { defaultDueDays: days }, { merge: true });
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to save the default due date.');
+    } finally {
+      setDueDateSaving(false);
+    }
+  }
 
   function startAdd() {
     setEditingId('new');
@@ -139,6 +169,24 @@ export default function SettingsPage({ locations, setLocations, loading }) {
         <h1>Settings</h1>
         <p>Manage locations used by piano records.</p>
       </header>
+
+      <section className="settings-section settings-section--due-date">
+        <div className="request-section-header">
+          <h2>Service Request Defaults</h2>
+          <p>Set the default due date for new service requests submitted without a due date.</p>
+        </div>
+
+        <form className="service-request-form settings-form" onSubmit={saveDefaultDueDays}>
+          <div className="form-field">
+            <label htmlFor="default-due-days">Default due date (days)</label>
+            <input id="default-due-days" type="number" min="0" step="1" value={defaultDueDays} onChange={(event) => setDefaultDueDays(event.target.value)} />
+            <p className="settings-help">For example, 14 days means a request submitted today will be due 14 days from today.</p>
+          </div>
+          <button className="submit-button" type="submit" disabled={dueDateSaving}>
+            {dueDateSaving ? 'Saving...' : 'Save Default Due Date'}
+          </button>
+        </form>
+      </section>
 
       <section className="settings-section">
         <div className="request-section-header">
