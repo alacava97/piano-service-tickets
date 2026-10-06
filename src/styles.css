@@ -735,6 +735,13 @@ textarea:focus-visible {
 
 .piano-card-details div {
   min-width: 0;
+  overflow-wrap: normal;
+}
+
+.piano-card-details strong {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: normal;
 }
 
 .piano-card-details span {
@@ -879,6 +886,26 @@ textarea:focus-visible {
 /* Responsive */
 
 @media (max-width: 640px) {
+  .piano-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .piano-card-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 16px;
+  }
+
+  .piano-card-actions {
+    width: 100%;
+  }
+
+  .piano-card-actions .clear-request-button {
+    flex: 1;
+  }
+
+
   .navigation-inner {
     position: relative;
     display: block;
