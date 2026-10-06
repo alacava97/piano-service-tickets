@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { serviceTypes } from '../constants/serviceTypes';
 import PianoSearch from '../components/PianoSearch';
@@ -15,12 +15,10 @@ const emptyForm = {
 };
 
 function loadPianoRecords(setPianos, setError, setLoading) {
-  import('firebase/firestore').then(({ getDocs }) =>
-    getDocs(collection(db, 'pianos'))
-      .then((snapshot) => setPianos(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))))
-      .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
-      .finally(() => setLoading(false))
-  );
+  getDocs(collection(db, 'pianos'))
+    .then((snapshot) => setPianos(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))))
+    .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
+    .finally(() => setLoading(false));
 }
 
 export default function ServiceRequestPage() {
