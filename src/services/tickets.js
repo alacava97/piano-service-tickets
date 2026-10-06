@@ -80,7 +80,8 @@ export async function createTickets({
   requestConfirmationEmail,
 }) {
   const ticketRefs = serviceTypes.map(() => doc(collection(db, 'serviceRequests')));
-  const lockRefs = serviceTypes.map((serviceType) =>
+  const tuningServiceTypes = serviceTypes.filter((serviceType) => serviceType === 'Tuning');
+  const lockRefs = tuningServiceTypes.map((serviceType) =>
     doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`)
   );
 
@@ -89,7 +90,7 @@ export async function createTickets({
 
     if (lockSnapshots.some((lockSnapshot) => lockSnapshot.exists())) {
       throw new Error(
-        'An active initial service request already exists for this piano. Please add a note or additional due date to the existing request instead.'
+        'An active tuning request already exists for this piano. Please add a note or additional due date to the existing request instead.'
       );
     }
 
@@ -106,12 +107,15 @@ export async function createTickets({
         createdAt: serverTimestamp(),
       });
 
-      transaction.set(lockRefs[index], {
-        requestId: ticketRefs[index].id,
-        pianoId,
-        serviceType,
-        createdAt: serverTimestamp(),
-      });
+      if (serviceType === 'Tuning') {
+        const lockRef = doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`);
+        transaction.set(lockRef, {
+          requestId: ticketRefs[index].id,
+          pianoId,
+          serviceType,
+          createdAt: serverTimestamp(),
+        });
+      }
     });
   });
 
@@ -126,15 +130,19 @@ export async function createTickets({
 export async function clearTicket(ticket, entry) {
   const batch = writeBatch(db);
   const ticketRef = doc(db, 'serviceRequests', ticket.id);
-  const entryRef = doc(collection(db, 'serviceRequests', ticket.id, 'timeEntries'));
+  const entryRef = entry
+    ? doc(collection(db, 'serviceRequests', ticket.id, 'timeEntries'))
+    : null;
 
-  batch.set(entryRef, {
-    hours: entry.hours,
-    technicianId: entry.technicianId,
-    workedAt: entry.workedAt,
-    serviceNotes: entry.serviceNotes,
-    loggedAt: serverTimestamp(),
-  });
+  if (entry) {
+    batch.set(entryRef, {
+      hours: entry.hours,
+      technicianId: entry.technicianId,
+      workedAt: entry.workedAt,
+      serviceNotes: entry.serviceNotes,
+      loggedAt: serverTimestamp(),
+    });
+  }
 
   batch.update(ticketRef, {
     status: 'cleared',
@@ -143,13 +151,15 @@ export async function clearTicket(ticket, entry) {
 
   await batch.commit();
 
-  return {
-    id: entryRef.id,
-    hours: entry.hours,
-    technicianId: entry.technicianId,
-    workedAt: entry.workedAt,
-    serviceNotes: entry.serviceNotes,
-  };
+  return entry
+    ? {
+        id: entryRef.id,
+        hours: entry.hours,
+        technicianId: entry.technicianId,
+        workedAt: entry.workedAt,
+        serviceNotes: entry.serviceNotes,
+      }
+    : null;
 }
 
 export async function logTicketTime(ticketId, entry) {
@@ -174,31 +184,30 @@ export async function logTicketTime(ticketId, entry) {
 }
 
 export async function reopenTicket(ticket) {
-  const lockRef = doc(
-    db,
-    'activeServiceRequests',
-    `${ticket.pianoId}__${ticket.serviceType}`
-  );
-
   await runTransaction(db, async (transaction) => {
-    const lockSnapshot = await transaction.get(lockRef);
-
-    if (lockSnapshot.exists()) {
-      throw new Error(
-        'Another active request already exists for this piano and service type.'
+    if (ticket.serviceType === 'Tuning') {
+      const lockRef = doc(
+        db,
+        'activeServiceRequests',
+        `${ticket.pianoId}__${ticket.serviceType}`
       );
+      const lockSnapshot = await transaction.get(lockRef);
+
+      if (lockSnapshot.exists()) {
+        throw new Error('Another active tuning request already exists for this piano.');
+      }
+
+      transaction.set(lockRef, {
+        requestId: ticket.id,
+        pianoId: ticket.pianoId,
+        serviceType: ticket.serviceType,
+        createdAt: serverTimestamp(),
+      });
     }
 
     transaction.update(doc(db, 'serviceRequests', ticket.id), {
       status: 'open',
       clearedAt: null,
-    });
-
-    transaction.set(lockRef, {
-      requestId: ticket.id,
-      pianoId: ticket.pianoId,
-      serviceType: ticket.serviceType,
-      createdAt: serverTimestamp(),
     });
   });
 }
@@ -249,7 +258,7 @@ export async function deleteTicket(ticket) {
   await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
   await deleteDoc(doc(db, 'serviceRequests', ticket.id));
 
-  if (ticket.status === 'open') {
+  if (ticket.status === 'open' && ticket.serviceType === 'Tuning') {
     await deleteDoc(
       doc(
         db,
