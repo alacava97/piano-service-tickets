@@ -1,0 +1,15 @@
+export const serviceTypes = [
+  'Tuning',
+  'Regulation',
+  'Voicing',
+  'Repair',
+  'Newly Unboxed',
+  'Newly Received',
+  'Sold Piano',
+  'C&A Rental',
+  'Event Prep',
+  'Selection Prep',
+  'Case Repair',
+  'Case Cleaning',
+  'Other',
+];
