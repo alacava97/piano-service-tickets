@@ -133,13 +133,18 @@ export default function TicketForm({
       return;
     }
 
-    await onSubmit(form, {
+    const saved = await onSubmit(form, {
       existingTicket,
       existingGeneratedTicket,
       hasExistingRequest,
       generatedTypes,
       defaultDueDays,
     });
+
+    if (saved && mode === 'create') {
+      setForm(emptyForm);
+      onPianoChange?.('');
+    }
   }
 
   const formClass = mode === 'create'
