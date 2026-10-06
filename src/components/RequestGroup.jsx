@@ -76,6 +76,8 @@ function RequestCard({
     );
   }
 
+  const requestCount = 1 + (request.updates?.length || 0);
+
   return (
     <>
       <div className="active-request-card-main">
@@ -86,7 +88,7 @@ function RequestCard({
 
         <div className="request-details">
           <div className="request-detail">
-            <strong>Request 1</strong>
+            {requestCount > 1 && <strong>Request 1</strong>}
             <dl className="request-summary">
               <div><dt>Due</dt><dd>{formatDate(request.dueDate)}</dd></div>
               <div><dt>Submitted</dt><dd>{formatDate(request.createdAt)}</dd></div>
