@@ -16,7 +16,7 @@ import RequestGroup from '../components/RequestGroup';
 export default function ActiveRequestsPage() {
   const [pianos, setPianos] = useState([]);
   const [requests, setRequests] = useState([]);
-  const [filters, setFilters] = useState({ location: '', make: '', model: '' });
+  const [filters, setFilters] = useState({ location: '', make: '', model: '', serviceCategory: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [clearingId, setClearingId] = useState('');
@@ -234,11 +234,32 @@ export default function ActiveRequestsPage() {
 
   const matchesFilters = (request) => {
     const piano = pianoById.get(request.pianoId);
+    const techServices = new Set([
+      'Tuning',
+      'Regulation',
+      'Voicing',
+      'Repair',
+      'Sold Piano',
+      'C&A Rental',
+      'Event Prep',
+      'Selection Prep',
+    ]);
+    const caseServices = new Set(['Case Repair', 'Case Cleaning']);
 
     if (!piano) return false;
     if (filters.location && piano.location !== filters.location) return false;
     if (filters.make && piano.make !== filters.make) return false;
     if (filters.model && piano.model !== filters.model) return false;
+
+    if (filters.serviceCategory) {
+      const category = techServices.has(request.serviceType)
+        ? 'tech'
+        : caseServices.has(request.serviceType)
+          ? 'case'
+          : 'other';
+
+      if (category !== filters.serviceCategory) return false;
+    }
 
     return true;
   };
