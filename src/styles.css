@@ -1,15 +1,19 @@
 :root {
   --page-width: 900px;
   --page-padding: 24px;
+  --page-background: #f5f5f5;
   --border: #ddd;
   --border-light: #e5e5e5;
   --input-border: #bbb;
   --surface: #fff;
   --surface-muted: #f8f8f8;
   --surface-subtle: #f7f7f7;
+  --surface-hover: #fafafa;
   --text: #222;
-  --text-muted: #666;
   --text-soft: #555;
+  --text-muted: #666;
+  --danger: #b42318;
+  --success: #16794a;
   --radius: 6px;
 }
 
@@ -24,7 +28,7 @@ html {
 body {
   min-width: 320px;
   margin: 0;
-  background: #f5f5f5;
+  background: var(--page-background);
   color: var(--text);
   font-family: Arial, sans-serif;
 }
@@ -47,15 +51,14 @@ a {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: var(--surface);
   border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
 .navigation-inner,
 .app > * {
   width: min(100%, var(--page-width));
-  margin-right: auto;
-  margin-left: auto;
+  margin-inline: auto;
 }
 
 .navigation-inner {
@@ -105,7 +108,7 @@ a {
 
 .app {
   width: min(100%, 1400px);
-  margin: 0 auto;
+  margin-inline: auto;
   padding: 48px var(--page-padding);
 }
 
@@ -124,7 +127,6 @@ a {
 .page-header p,
 .request-section-header p,
 .settings-help {
-  margin: 0;
   color: var(--text-muted);
 }
 
@@ -139,6 +141,10 @@ a {
 .request-section-header h2 {
   margin: 0 0 5px;
   font-size: 22px;
+}
+
+.request-section-header p {
+  margin: 0;
 }
 
 .request-history-section,
@@ -158,15 +164,10 @@ a {
 
 .service-request-form,
 .technician-form {
-  width: 100%;
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-}
-
-.service-request-form {
-  margin: 0 auto;
 }
 
 .form-field {
@@ -202,7 +203,7 @@ a {
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -250,7 +251,7 @@ a {
 }
 
 .clear-request-button:hover {
-  background: #f5f5f5;
+  background: var(--page-background);
 }
 
 .clear-button {
@@ -264,16 +265,25 @@ a {
   text-decoration: underline;
 }
 
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .error {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .success {
-  color: #16794a;
+  color: var(--success);
 }
 
 .form-notice {
-  color: red;
+  color: var(--danger);
 }
 
 /* Piano search */
@@ -324,7 +334,7 @@ a {
 }
 
 .piano-search-option:hover {
-  background: #f5f5f5;
+  background: var(--page-background);
 }
 
 .piano-search-option span,
@@ -374,7 +384,7 @@ a {
 }
 
 .piano-table tbody tr:hover {
-  background: #fafafa;
+  background: var(--surface-hover);
 }
 
 .piano-table th:nth-child(1),
@@ -451,7 +461,7 @@ a {
 }
 
 .active-request-piano-header:hover {
-  background: #fafafa;
+  background: var(--surface-hover);
 }
 
 .active-request-piano-info {
@@ -691,12 +701,10 @@ a {
 }
 
 .piano-record-actions .submit-button {
-  height: 44px;
   white-space: nowrap;
 }
 
 .piano-form {
-  width: 100%;
   margin-bottom: 24px;
 }
 
@@ -705,7 +713,8 @@ a {
   font-size: 22px;
 }
 
-.piano-form .form-row {
+.piano-form .form-row,
+.technician-form .form-row {
   margin-bottom: 4px;
 }
 
@@ -718,10 +727,6 @@ a {
   flex-direction: row;
   justify-content: flex-start;
   margin-top: 8px;
-}
-
-.technician-form .form-row {
-  margin-bottom: 4px;
 }
 
 /* Technicians */
@@ -811,7 +816,7 @@ a {
 }
 
 .settings-help {
-  margin-top: 7px;
+  margin: 7px 0 0;
   font-size: 14px;
 }
 
