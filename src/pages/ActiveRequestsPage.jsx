@@ -6,6 +6,7 @@ import {
   doc,
   getDocs,
   serverTimestamp,
+  runTransaction,
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
@@ -76,6 +77,9 @@ export default function ActiveRequestsPage() {
 
     try {
       const batch = writeBatch(db);
+      const request = requests.find((item) => item.id === requestId);
+      if (!request) throw new Error('Service request not found.');
+
       const requestRef = doc(db, 'serviceRequests', requestId);
       const entryRef = doc(collection(db, 'serviceRequests', requestId, 'timeEntries'));
 
@@ -167,9 +171,26 @@ export default function ActiveRequestsPage() {
     setUpdatingId(requestId);
 
     try {
-      await updateDoc(doc(db, 'serviceRequests', requestId), {
-        status: 'open',
-        clearedAt: null,
+      const request = requests.find((item) => item.id === requestId);
+      if (!request) throw new Error('Service request not found.');
+
+      const lockRef = doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`);
+      await runTransaction(db, async (transaction) => {
+        const lockSnapshot = await transaction.get(lockRef);
+        if (lockSnapshot.exists()) {
+          throw new Error('Another active request already exists for this piano and service type.');
+        }
+
+        transaction.update(doc(db, 'serviceRequests', requestId), {
+          status: 'open',
+          clearedAt: null,
+        });
+        transaction.set(lockRef, {
+          requestId,
+          pianoId: request.pianoId,
+          serviceType: request.serviceType,
+          createdAt: serverTimestamp(),
+        });
       });
 
       setRequests((current) => current.map((request) =>
@@ -192,7 +213,33 @@ export default function ActiveRequestsPage() {
     setUpdatingId(requestId);
 
     try {
-      await updateDoc(doc(db, 'serviceRequests', requestId), updates);
+      const request = requests.find((item) => item.id === requestId);
+      if (!request) throw new Error('Service request not found.');
+
+      const nextPianoId = updates.pianoId ?? request.pianoId;
+      const nextServiceType = updates.serviceType ?? request.serviceType;
+      const oldLockRef = doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`);
+      const newLockRef = doc(db, 'activeServiceRequests', `${nextPianoId}__${nextServiceType}`);
+
+      await runTransaction(db, async (transaction) => {
+        if (request.status === 'open') {
+          if (oldLockRef.path !== newLockRef.path) {
+            const lockSnapshot = await transaction.get(newLockRef);
+            if (lockSnapshot.exists()) {
+              throw new Error('Another active request already exists for this piano and service type.');
+            }
+            transaction.delete(oldLockRef);
+            transaction.set(newLockRef, {
+              requestId,
+              pianoId: nextPianoId,
+              serviceType: nextServiceType,
+              createdAt: serverTimestamp(),
+            });
+          }
+        }
+
+        transaction.update(doc(db, 'serviceRequests', requestId), updates);
+      });
 
       setRequests((current) => current.map((request) =>
         request.id === requestId ? { ...request, ...updates } : request
@@ -216,8 +263,12 @@ export default function ActiveRequestsPage() {
         collection(db, 'serviceRequests', requestId, 'timeEntries')
       );
 
+      const request = requests.find((item) => item.id === requestId);
       await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
       await deleteDoc(doc(db, 'serviceRequests', requestId));
+      if (request?.status === 'open') {
+        await deleteDoc(doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`));
+      }
 
       setRequests((current) => current.filter((request) => request.id !== requestId));
     } catch (requestError) {
