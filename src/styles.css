@@ -218,3 +218,56 @@ body { margin: 0; }
     width: 100%;
   }
 }
+
+
+/* Settings */
+.settings-section {
+  max-width: 900px;
+}
+.settings-actions {
+  margin-bottom: 16px;
+}
+.settings-form {
+  margin-bottom: 16px;
+}
+.settings-form-actions {
+  flex-direction: row;
+  margin-top: 8px;
+}
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+.settings-item-actions {
+  display: flex;
+  gap: 8px;
+}
+@media (max-width: 640px) {
+  .settings-form-actions {
+    flex-direction: column;
+  }
+  .settings-form-actions button {
+    width: 100%;
+  }
+  .settings-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .settings-item-actions {
+    width: 100%;
+  }
+  .settings-item-actions button {
+    flex: 1;
+  }
+}
