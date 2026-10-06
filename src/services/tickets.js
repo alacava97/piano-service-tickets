@@ -43,11 +43,6 @@ export async function getTickets() {
   );
 }
 
-export async function getTicketSummaries() {
-  const snapshot = await getDocs(collection(db, 'serviceRequests'));
-  return mapSnapshot(snapshot);
-}
-
 export async function getOpenTicketsForPiano(pianoId) {
   if (!pianoId) return [];
 
