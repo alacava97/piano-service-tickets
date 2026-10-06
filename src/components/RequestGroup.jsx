@@ -23,7 +23,6 @@ function RequestCard({
   request,
   active,
   technicians,
-  pianos,
   onClear,
   clearingId,
   onUpdate,
@@ -68,7 +67,6 @@ function RequestCard({
     return (
       <RequestEditForm
         request={request}
-        pianos={pianos}
         onSave={onUpdate}
         onCancel={() => setEditingRequestId('')}
         saving={updatingId === request.id}
@@ -206,7 +204,6 @@ function RequestCard({
 
 export default function RequestGroup({
   requests,
-  pianos,
   active,
   onClear,
   clearingId,
@@ -249,7 +246,7 @@ export default function RequestGroup({
   const pianoRows = useMemo(() => (
     Array.from(requestsByPiano.entries())
       .map(([pianoId, pianoRequests]) => ({
-        piano: pianos.find((item) => item.id === pianoId),
+        piano: pianoRequests.find((request) => request.piano)?.piano || null,
         pianoId,
         requests: pianoRequests,
       }))
@@ -257,7 +254,7 @@ export default function RequestGroup({
         String(a.piano?.referenceId || a.pianoId)
           .localeCompare(String(b.piano?.referenceId || b.pianoId))
       )
-  ), [pianos, requestsByPiano]);
+  ), [requestsByPiano]);
 
   if (!pianoRows.length) return null;
 
