@@ -47,7 +47,7 @@ export default function ServiceRequestPage() {
       return;
     }
 
-    if (form.serviceType === 'Other' && !form.otherServiceType.trim()) {
+    if (!existingRequest && form.serviceType === 'Other' && !form.otherServiceType.trim()) {
       setError('Please specify the service type.');
       return;
     }
@@ -146,18 +146,20 @@ export default function ServiceRequestPage() {
           />
         </div>
 
-        <label className="checkbox-field">
-          <input
-            name="requestConfirmationEmail"
-            type="checkbox"
-            checked={form.requestConfirmationEmail}
-            onChange={updateField}
-          />
-          <span>Request confirmation email</span>
-        </label>
+        {!existingRequest && (
+          <label className="checkbox-field">
+            <input
+              name="requestConfirmationEmail"
+              type="checkbox"
+              checked={form.requestConfirmationEmail}
+              onChange={updateField}
+            />
+            <span>Request confirmation email</span>
+          </label>
+        )}
 
         {error && <p className="error">{error}</p>}
-        {success && <p className="success">Service request submitted successfully.</p>}
+        {success && <p className="success">{existingRequest ? 'Information added to the existing service request.' : 'Service request submitted successfully.'}</p>}
 
         <button className="submit-button" type="submit" disabled={submitting}>
           {submitting ? 'Submitting...' : 'Submit Service Request'}
