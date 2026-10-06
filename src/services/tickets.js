@@ -4,7 +4,10 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDoc,
+  query,
   runTransaction,
+  where,
   serverTimestamp,
   updateDoc,
   writeBatch,
@@ -43,6 +46,26 @@ export async function getTickets() {
 export async function getTicketSummaries() {
   const snapshot = await getDocs(collection(db, 'serviceRequests'));
   return mapSnapshot(snapshot);
+}
+
+export async function getOpenTicketsForPiano(pianoId) {
+  if (!pianoId) return [];
+
+  const snapshot = await getDocs(
+    query(collection(db, 'activeServiceRequests'), where('pianoId', '==', pianoId))
+  );
+
+  const tickets = await Promise.all(
+    snapshot.docs.map(async (item) => {
+      const { requestId } = item.data();
+      const ticketSnapshot = await getDoc(doc(db, 'serviceRequests', requestId));
+      return ticketSnapshot.exists()
+        ? { id: ticketSnapshot.id, ...ticketSnapshot.data() }
+        : null;
+    })
+  );
+
+  return tickets.filter(Boolean);
 }
 
 export async function addTicketUpdate(ticketId, { dueDate, note }) {
