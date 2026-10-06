@@ -125,6 +125,7 @@ function RequestCard({
         </div>
 
         <WorkLog timeEntries={request.timeEntries} technicians={technicians} />
+      </div>
 
       <div className="request-card-actions">
         {active && (
