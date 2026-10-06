@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, getDocs, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, getDocs, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
 import { db } from './firebase';
 import './styles.css';
 
@@ -367,9 +367,52 @@ function RequestEditForm({ request, pianos, onSave, onCancel, saving }) {
   );
 }
 
-function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId }) {
+function ClearRequestForm({ onConfirm, onCancel, saving, technicians }) {
+  const [hours, setHours] = useState('');
+  const [technicianId, setTechnicianId] = useState('');
+  const [error, setError] = useState('');
+
+  function submit(event) {
+    event.preventDefault();
+    const parsedHours = Number(hours);
+    if (hours !== '' && (!Number.isFinite(parsedHours) || parsedHours < 0)) {
+      setError('Hours spent must be a non-negative number.');
+      return;
+    }
+    onConfirm({
+      hoursSpent: hours === '' ? null : parsedHours,
+      completedByTechnicianId: technicianId || null,
+    });
+  }
+
+  return (
+    <form className="clear-request-form" onSubmit={submit}>
+      <div className="form-row">
+        <div className="form-field">
+          <label htmlFor="hours-spent">Hours spent</label>
+          <input id="hours-spent" type="number" min="0" step="0.25" value={hours} onChange={(event) => { setHours(event.target.value); setError(''); }} placeholder="Optional" />
+        </div>
+        <div className="form-field">
+          <label htmlFor="completed-by-technician">Technician</label>
+          <select id="completed-by-technician" value={technicianId} onChange={(event) => setTechnicianId(event.target.value)}>
+            <option value="">Select technician (optional)</option>
+            {technicians.map((technician) => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
+          </select>
+        </div>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="request-edit-actions">
+        <button type="button" className="clear-request-button" onClick={onCancel} disabled={saving}>Cancel</button>
+        <button type="submit" className="submit-button" disabled={saving}>{saving ? 'Clearing...' : 'Clear Request'}</button>
+      </div>
+    </form>
+  );
+}
+
+function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId, onDelete, deletingId, technicians }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
+  const [clearingRequestId, setClearingRequestId] = useState('');
 
   const requestsByPiano = useMemo(() => {
     const groups = new Map();
@@ -422,7 +465,14 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
               <div className="active-request-details">
                 {pianoRequests.map((request) => (
                   <article className="active-request-card" key={request.id}>
-                    {editingRequestId === request.id ? (
+                    {clearingRequestId === request.id ? (
+                      <ClearRequestForm
+                        technicians={technicians}
+                        onConfirm={(completion) => onClear(request.id, completion)}
+                        onCancel={() => setClearingRequestId('')}
+                        saving={clearingId === request.id}
+                      />
+                    ) : editingRequestId === request.id ? (
                       <RequestEditForm
                         request={request}
                         pianos={pianos}
@@ -445,11 +495,14 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
                     </div>
                     {active && (
                       <div className="request-card-actions">
+                        <button type="button" className="clear-request-button" disabled={deletingId === request.id || clearingId === request.id} onClick={() => onDelete(request.id)}>
+                          {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
+                        </button>
                         <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id} onClick={() => setEditingRequestId(request.id)}>
                           Edit Request
                         </button>
-                        <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id} onClick={() => onClear(request.id)}>
-                          {clearingId === request.id ? 'Clearing...' : 'Clear Request'}
+                        <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id} onClick={() => setClearingRequestId(request.id)}>
+                          Clear Request
                         </button>
                       </div>
                     )}
@@ -472,30 +525,45 @@ function ActiveRequestsPage() {
   const [error, setError] = useState('');
   const [clearingId, setClearingId] = useState('');
   const [updatingId, setUpdatingId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
+  const [technicians, setTechnicians] = useState([]);
 
   useEffect(() => {
     Promise.all([
       getDocs(collection(db, 'pianos')),
       getDocs(collection(db, 'serviceRequests')),
+      getDocs(collection(db, 'technicians')),
     ])
-      .then(([pianoSnapshot, requestSnapshot]) => {
+      .then(([pianoSnapshot, requestSnapshot, technicianSnapshot]) => {
         setPianos(pianoSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
         setRequests(requestSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
+        setTechnicians(technicianSnapshot.docs
+          .map((item) => ({ id: item.id, ...item.data() }))
+          .filter((technician) => technician.active !== false)
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
       })
       .catch((requestError) => setError(requestError.message || 'Unable to load service requests.'))
       .finally(() => setLoading(false));
   }, []);
 
-  async function clearRequest(requestId) {
+  async function clearRequest(requestId, completion) {
     setError('');
     setClearingId(requestId);
     try {
       await updateDoc(doc(db, 'serviceRequests', requestId), {
         status: 'cleared',
         clearedAt: serverTimestamp(),
+        hoursSpent: completion.hoursSpent,
+        completedByTechnicianId: completion.completedByTechnicianId,
       });
       setRequests((current) => current.map((request) =>
-        request.id === requestId ? { ...request, status: 'cleared', clearedAt: { toDate: () => new Date() } } : request
+        request.id === requestId ? {
+          ...request,
+          status: 'cleared',
+          clearedAt: { toDate: () => new Date() },
+          hoursSpent: completion.hoursSpent,
+          completedByTechnicianId: completion.completedByTechnicianId,
+        } : request
       ));
     } catch (requestError) {
       setError(requestError.message || 'Unable to clear the service request.');
@@ -518,6 +586,19 @@ function ActiveRequestsPage() {
       return false;
     } finally {
       setUpdatingId('');
+    }
+  }
+
+  async function deleteRequest(requestId) {
+    setError('');
+    setDeletingId(requestId);
+    try {
+      await deleteDoc(doc(db, 'serviceRequests', requestId));
+      setRequests((current) => current.filter((request) => request.id !== requestId));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to delete the service request.');
+    } finally {
+      setDeletingId('');
     }
   }
 
@@ -548,6 +629,9 @@ function ActiveRequestsPage() {
           clearingId={clearingId}
           onUpdate={updateRequest}
           updatingId={updatingId}
+          onDelete={deleteRequest}
+          deletingId={deletingId}
+          technicians={technicians}
         />
       </section>
     )}
@@ -567,6 +651,9 @@ function ActiveRequestsPage() {
           clearingId={clearingId}
           onUpdate={updateRequest}
           updatingId={updatingId}
+          onDelete={deleteRequest}
+          deletingId={deletingId}
+          technicians={technicians}
         />
       </section>
     )}
