@@ -61,7 +61,7 @@ export default function ServiceRequestPage() {
         });
         setOpenTickets((current) => current);
         setSuccess('Service request submitted successfully.');
-        return;
+        return true;
       }
 
       const date = new Date();
@@ -83,6 +83,7 @@ export default function ServiceRequestPage() {
 
       setOpenTickets((current) => [...current, ...newRequests]);
       setSuccess('Service request submitted successfully.');
+      return true;
     } catch (requestError) {
       setError(requestError.message || 'Unable to submit the service request.');
     } finally {
