@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
-import { db } from '../firebase';
+import { createLocation, deleteLocation, setLocationActive, updateLocation } from '../services/locations';
+import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays } from '../services/settings';
 
 export default function SettingsPage({ locations, setLocations, loading }) {
   const [error, setError] = useState('');
@@ -12,10 +12,10 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [dueDateSaving, setDueDateSaving] = useState(false);
 
   useEffect(() => {
-    getDoc(doc(db, 'settings', 'serviceRequests'))
-      .then((snapshot) => {
-        if (snapshot.exists() && Number.isInteger(Number(snapshot.data().defaultDueDays)) && Number(snapshot.data().defaultDueDays) >= 0) {
-          setDefaultDueDays(String(snapshot.data().defaultDueDays));
+    getServiceRequestSettings()
+      .then((settings) => {
+        if (Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
+          setDefaultDueDays(String(settings.defaultDueDays));
         }
       })
       .catch((requestError) => setError(requestError.message || 'Unable to load service request settings.'));
@@ -31,7 +31,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     }
     setDueDateSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'serviceRequests'), { defaultDueDays: days }, { merge: true });
+      await saveDefaultDueDays(days);
     } catch (requestError) {
       setError(requestError.message || 'Unable to save the default due date.');
     } finally {
@@ -77,27 +77,16 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setSaving(true);
     try {
       if (editingId === 'new') {
-        const document = await addDoc(collection(db, 'locations'), {
-          name: trimmedName,
-          createdAt: serverTimestamp(),
-        });
-        setLocations((current) => [
-          ...current,
-          { id: document.id, name: trimmedName },
-        ].sort((a, b) => a.name.localeCompare(b.name)));
+        const location = await createLocation(trimmedName);
+        setLocations((current) =>
+          [...current, location].sort((a, b) => a.name.localeCompare(b.name))
+        );
       } else {
-        await updateDoc(doc(db, 'locations', editingId), { name: trimmedName });
+        await updateLocation(editingId, trimmedName);
 
         const oldLocation = locations.find((location) => location.id === editingId);
         if (oldLocation && oldLocation.name !== trimmedName) {
-          const pianoSnapshot = await getDocs(collection(db, 'pianos'));
-          const batch = writeBatch(db);
-
-          pianoSnapshot.docs
-            .filter((item) => item.data().location === oldLocation.name)
-            .forEach((item) => batch.update(item.ref, { location: trimmedName }));
-
-          await batch.commit();
+          await renamePianoLocation(oldLocation.name, trimmedName);
         }
 
         setLocations((current) => current.map((location) =>
@@ -118,20 +107,10 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setDeletingId(location.id);
 
     try {
-      const [pianoSnapshot, requestSnapshot] = await Promise.all([
-        getDocs(collection(db, 'pianos')),
-        getDocs(collection(db, 'serviceRequests')),
-      ]);
-
-      const pianoIds = new Set(
-        pianoSnapshot.docs
-          .filter((item) => item.data().location === location.name)
-          .map((item) => item.id)
-      );
-      const hasRequests = requestSnapshot.docs.some((item) => pianoIds.has(item.data().pianoId));
+      const hasRequests = await locationHasServiceRequests(location.name);
 
       if (hasRequests) {
-        await updateDoc(doc(db, 'locations', location.id), { active: false });
+        await setLocationActive(location.id, false);
         setLocations((current) => current.map((item) =>
           item.id === location.id ? { ...item, active: false } : item
         ));
@@ -141,7 +120,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
 
       if (!window.confirm(`Delete the "${location.name}" location?`)) return;
 
-      await deleteDoc(doc(db, 'locations', location.id));
+      await deleteLocation(location.id);
       setLocations((current) => current.filter((item) => item.id !== location.id));
       if (editingId === location.id) cancelEdit();
     } catch (requestError) {
@@ -154,7 +133,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   async function enableLocation(location) {
     setError('');
     try {
-      await updateDoc(doc(db, 'locations', location.id), { active: true });
+      await setLocationActive(location.id, true);
       setLocations((current) => current.map((item) =>
         item.id === location.id ? { ...item, active: true } : item
       ));
