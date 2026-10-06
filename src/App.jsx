@@ -1,83 +1,168 @@
-import { useEffect, useState } from 'react';
-import { collection, getDocs } from 'firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
+import { addDoc, collection, getDocs, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import './styles.css';
 
-function App() {
+const serviceTypes = ['Tuning','Regulation','Voicing','Repair','Newly Unboxed','Newly Received','Sold Piano','C&A Rental','Event Prep','Selection Prep','Case Repair','Case Cleaning','Other'];
+
+function PianoSearch({ pianos, value, onChange }) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const selected = pianos.find((piano) => piano.id === value);
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    if (!search) return pianos;
+    return pianos.filter((piano) =>
+      [piano.referenceId,piano.make,piano.model,piano.serialNumber,piano.location]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(search))
+    );
+  }, [pianos, query]);
+
+  if (selected) {
+    return (
+      <div className="selected-piano">
+        <span><strong>{selected.referenceId}</strong> — {selected.make} {selected.model}{selected.serialNumber ? ' (' + selected.serialNumber + ')' : ''}</span>
+        <button type="button" className="clear-button" onClick={() => onChange('')}>Remove</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="piano-search">
+      <input type="text" value={query} placeholder="Search by reference, make, model, serial number, or location"
+        onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)} autoComplete="off" />
+      {open && (
+        <div className="piano-search-results">
+          {filtered.length ? filtered.map((piano) => (
+            <button type="button" className="piano-search-option" key={piano.id}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { onChange(piano.id); setQuery(''); setOpen(false); }}>
+              <strong>{piano.referenceId || 'No reference'}</strong>
+              <span>{piano.make} {piano.model}{piano.serialNumber ? ' · ' + piano.serialNumber : ''}{piano.location ? ' · ' + piano.location : ''}</span>
+            </button>
+          )) : <div className="piano-search-empty">No pianos found.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function loadPianoRecords(setPianos, setError, setLoading) {
+  getDocs(collection(db, 'pianos'))
+    .then((snapshot) => setPianos(snapshot.docs.map((document) => ({ id: document.id, ...document.data() }))))
+    .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
+    .finally(() => setLoading(false));
+}
+
+function PianoRecordsPage() {
   const [pianos, setPianos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  useEffect(() => loadPianoRecords(setPianos, setError, setLoading), []);
 
-  useEffect(() => {
-    async function loadPianos() {
-      try {
-        const snapshot = await getDocs(collection(db, 'pianos'));
+  return <main className="app">
+    <header className="page-header"><h1>Piano Records</h1><p>{pianos.length} piano records</p></header>
+    {loading && <p>Loading piano records...</p>}
+    {error && <p className="error">{error}</p>}
+    {!loading && !error && !pianos.length && <p>No piano records found.</p>}
+    {!loading && !error && pianos.length > 0 && <div className="table-container"><table className="piano-table">
+      <thead><tr><th>Reference</th><th>Make</th><th>Model</th><th>Serial Number</th><th>Type</th><th>Year</th><th>Location</th><th>Status</th></tr></thead>
+      <tbody>{pianos.map((piano) => <tr key={piano.id}>
+        <td>{piano.referenceId || '—'}</td><td>{piano.make || '—'}</td><td>{piano.model || '—'}</td><td>{piano.serialNumber || '—'}</td><td>{piano.type || '—'}</td><td>{piano.year || '—'}</td><td>{piano.location || '—'}</td><td>{piano.status || '—'}</td>
+      </tr>)}</tbody>
+    </table></div>}
+  </main>;
+}
 
-        setPianos(
-          snapshot.docs.map((document) => ({
-            id: document.id,
-            ...document.data(),
-          })),
-        );
-      } catch (requestError) {
-        setError(requestError.message || 'Unable to load piano records.');
-      } finally {
-        setLoading(false);
-      }
+function ServiceRequestPage() {
+  const [pianos, setPianos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState({ pianoId:'', serviceType:'', otherServiceType:'', dueDate:'', priority:'3', notes:'', requestConfirmationEmail:true });
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  useEffect(() => loadPianoRecords(setPianos, setError, setLoading), []);
+
+  function updateField(event) {
+    const { name, value, type, checked } = event.target;
+    setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+    setSuccess(false);
+  }
+
+  async function submitRequest(event) {
+    event.preventDefault();
+    setError('');
+    setSuccess(false);
+    if (!form.pianoId || !form.serviceType || !form.dueDate || !form.notes.trim()) {
+      setError('Please complete the piano, service type, due date, and notes/description fields.');
+      return;
     }
+    if (form.serviceType === 'Other' && !form.otherServiceType.trim()) {
+      setError('Please specify the service type.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await addDoc(collection(db, 'serviceRequests'), {
+        pianoId: form.pianoId,
+        serviceType: form.serviceType,
+        otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
+        dueDate: form.dueDate,
+        priority: Number(form.priority),
+        notes: form.notes.trim(),
+        requestConfirmationEmail: form.requestConfirmationEmail,
+        status: 'open',
+        createdAt: serverTimestamp(),
+      });
+      setForm({ pianoId:'', serviceType:'', otherServiceType:'', dueDate:'', priority:'3', notes:'', requestConfirmationEmail:true });
+      setSuccess(true);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to submit the service request.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
-    loadPianos();
-  }, []);
-
-  return (
-    <main className="app">
-      <header className="page-header">
-        <h1>Piano Records</h1>
-        <p>{pianos.length} piano records</p>
-      </header>
-
-      {loading && <p>Loading piano records...</p>}
-
+  return <main className="app">
+    <header className="page-header"><h1>Service Request</h1><p>Submit a service request for a piano.</p></header>
+    <form className="service-request-form" onSubmit={submitRequest}>
+      <div className="form-field"><label>Piano</label>{loading ? <p>Loading pianos...</p> : <PianoSearch pianos={pianos} value={form.pianoId} onChange={(pianoId) => setForm((current) => ({ ...current, pianoId }))} />}</div>
+      <div className="form-field"><label htmlFor="serviceType">Service type</label><select id="serviceType" name="serviceType" value={form.serviceType} onChange={updateField}><option value="">Select a service type</option>{serviceTypes.map((type) => <option key={type} value={type}>{type}</option>)}</select></div>
+      {form.serviceType === 'Other' && <div className="form-field"><label htmlFor="otherServiceType">Other service type</label><input id="otherServiceType" name="otherServiceType" value={form.otherServiceType} onChange={updateField} placeholder="Enter service type" /></div>}
+      <div className="form-row">
+        <div className="form-field"><label htmlFor="dueDate">Due date</label><input id="dueDate" name="dueDate" type="date" value={form.dueDate} onChange={updateField} /></div>
+        <div className="form-field"><label htmlFor="priority">Priority (1–5)</label><select id="priority" name="priority" value={form.priority} onChange={updateField}>{[1,2,3,4,5].map((priority) => <option key={priority} value={priority}>{priority}</option>)}</select></div>
+      </div>
+      <div className="form-field"><label htmlFor="notes">Notes / description</label><textarea id="notes" name="notes" rows="6" value={form.notes} onChange={updateField} placeholder="Describe the service needed." /></div>
+      <label className="checkbox-field"><input name="requestConfirmationEmail" type="checkbox" checked={form.requestConfirmationEmail} onChange={updateField} /><span>Request confirmation email</span></label>
       {error && <p className="error">{error}</p>}
+      {success && <p className="success">Service request submitted successfully.</p>}
+      <button className="submit-button" type="submit" disabled={submitting}>{submitting ? 'Submitting...' : 'Submit Service Request'}</button>
+    </form>
+  </main>;
+}
 
-      {!loading && !error && pianos.length === 0 && (
-        <p>No piano records found.</p>
-      )}
-
-      {!loading && !error && pianos.length > 0 && (
-        <div className="table-container">
-          <table className="piano-table">
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Make</th>
-                <th>Model</th>
-                <th>Serial Number</th>
-                <th>Type</th>
-                <th>Year</th>
-                <th>Location</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pianos.map((piano) => (
-                <tr key={piano.id}>
-                  <td>{piano.referenceId || '—'}</td>
-                  <td>{piano.make || '—'}</td>
-                  <td>{piano.model || '—'}</td>
-                  <td>{piano.serialNumber || '—'}</td>
-                  <td>{piano.type || '—'}</td>
-                  <td>{piano.year || '—'}</td>
-                  <td>{piano.location || '—'}</td>
-                  <td>{piano.status || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </main>
-  );
+function App() {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(() => {
+    const handlePopState = () => setPath(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+  function navigate(event, destination) {
+    event.preventDefault();
+    window.history.pushState({}, '', destination);
+    setPath(destination);
+  }
+  return <>
+    <nav className="navigation"><div className="navigation-inner">
+      <a href="/pianos" className={path === '/pianos' ? 'active' : ''} onClick={(event) => navigate(event, '/pianos')}>Piano Records</a>
+      <a href="/service-request" className={path === '/service-request' ? 'active' : ''} onClick={(event) => navigate(event, '/service-request')}>Service Request</a>
+    </div></nav>
+    {path === '/service-request' ? <ServiceRequestPage /> : <PianoRecordsPage />}
+  </>;
 }
 
 export default App;
