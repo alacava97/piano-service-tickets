@@ -131,7 +131,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .request-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 220px));
+  grid-template-columns: repeat(4, minmax(0, 220px));
   gap: 16px;
   margin-bottom: 32px;
   padding: 18px;
