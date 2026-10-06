@@ -1,0 +1,298 @@
+import { useMemo, useState } from 'react';
+import RequestEditForm from './RequestEditForm';
+import TimeEntryForm from './TimeEntryForm';
+
+function formatRequestType(request) {
+  return request.serviceType === 'Other' && request.otherServiceType
+    ? request.otherServiceType
+    : request.serviceType;
+}
+
+function RequestCard({
+  request,
+  active,
+  technicians,
+  pianos,
+  onClear,
+  clearingId,
+  onUpdate,
+  updatingId,
+  onDelete,
+  deletingId,
+  onLogTime,
+  loggingId,
+  onReopen,
+  editingRequestId,
+  setEditingRequestId,
+  clearingRequestId,
+  setClearingRequestId,
+  loggingRequestId,
+  setLoggingRequestId,
+}) {
+  if (clearingRequestId === request.id) {
+    return (
+      <TimeEntryForm
+        technicians={technicians}
+        onSubmit={(entry) => onClear(request.id, entry)}
+        onCancel={() => setClearingRequestId('')}
+        saving={clearingId === request.id}
+        submitLabel="Clear Request"
+      />
+    );
+  }
+
+  if (loggingRequestId === request.id) {
+    return (
+      <TimeEntryForm
+        technicians={technicians}
+        onSubmit={(entry) => onLogTime(request.id, entry)}
+        onCancel={() => setLoggingRequestId('')}
+        saving={loggingId === request.id}
+        submitLabel="Log Hours"
+      />
+    );
+  }
+
+  if (editingRequestId === request.id) {
+    return (
+      <RequestEditForm
+        request={request}
+        pianos={pianos}
+        onSave={onUpdate}
+        onCancel={() => setEditingRequestId('')}
+        saving={updatingId === request.id}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="active-request-card-main">
+        <div className="active-request-card-heading">
+          <strong>{formatRequestType(request)}</strong>
+          <span className="priority-label">Priority {request.priority ?? '—'}</span>
+        </div>
+
+        <dl className="request-summary">
+          <div><dt>Due</dt><dd>{request.dueDate || '—'}</dd></div>
+          <div>
+            <dt>Requested</dt>
+            <dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd>
+          </div>
+          {!active && (
+            <div>
+              <dt>Cleared</dt>
+              <dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd>
+            </div>
+          )}
+        </dl>
+
+        <p>{request.notes || 'No notes provided.'}</p>
+
+        <div className="request-time-log">
+          <strong>Time Logged</strong>
+          {request.timeEntries?.length ? (
+            <div className="request-time-log-list">
+              {request.timeEntries
+                .slice()
+                .sort((a, b) =>
+                  String(b.workedAt?.toDate ? b.workedAt.toDate().getTime() : 0)
+                  - String(a.workedAt?.toDate ? a.workedAt.toDate().getTime() : 0)
+                )
+                .map((entry) => {
+                  const technician = technicians.find((item) => item.id === entry.technicianId);
+                  return (
+                    <div className="request-time-log-entry" key={entry.id}>
+                      <span>{technician?.name || 'Unknown technician'}</span>
+                      <span>
+                        {Number(entry.hours).toLocaleString(undefined, { maximumFractionDigits: 2 })}
+                        {Number(entry.hours) === 1 ? ' hour' : ' hours'}
+                      </span>
+                      <span>{entry.workedAt?.toDate ? entry.workedAt.toDate().toLocaleString() : '—'}</span>
+                    </div>
+                  );
+                })}
+              <div className="request-time-log-total">
+                Total: {request.timeEntries
+                  .reduce((sum, entry) => sum + Number(entry.hours || 0), 0)
+                  .toLocaleString(undefined, { maximumFractionDigits: 2 })} hours
+              </div>
+            </div>
+          ) : (
+            <span className="request-time-log-empty">No time logged.</span>
+          )}
+        </div>
+      </div>
+
+      <div className="request-card-actions">
+        {active && (
+          <>
+            <button
+              type="button"
+              className="clear-request-button"
+              disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id}
+              onClick={() => onDelete(request.id)}
+            >
+              {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
+            </button>
+            <button
+              type="button"
+              className="clear-request-button"
+              disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
+              onClick={() => setEditingRequestId(request.id)}
+            >
+              Edit Request
+            </button>
+            <button
+              type="button"
+              className="clear-request-button"
+              disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
+              onClick={() => setClearingRequestId(request.id)}
+            >
+              Clear Request
+            </button>
+          </>
+        )}
+
+        {active ? (
+          <button
+            type="button"
+            className="clear-request-button"
+            disabled={clearingId === request.id || loggingId === request.id}
+            onClick={() => setLoggingRequestId(request.id)}
+          >
+            Log Hours
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="clear-request-button"
+            disabled={updatingId === request.id}
+            onClick={() => onReopen(request.id)}
+          >
+            Reopen Request
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+export default function RequestGroup({
+  requests,
+  pianos,
+  active,
+  onClear,
+  clearingId,
+  onUpdate,
+  updatingId,
+  onDelete,
+  deletingId,
+  technicians,
+  onLogTime,
+  loggingId,
+  onReopen,
+}) {
+  const [expandedPianoId, setExpandedPianoId] = useState('');
+  const [editingRequestId, setEditingRequestId] = useState('');
+  const [clearingRequestId, setClearingRequestId] = useState('');
+  const [loggingRequestId, setLoggingRequestId] = useState('');
+
+  const requestsByPiano = useMemo(() => {
+    const groups = new Map();
+
+    requests.forEach((request) => {
+      if (!groups.has(request.pianoId)) groups.set(request.pianoId, []);
+      groups.get(request.pianoId).push(request);
+    });
+
+    groups.forEach((items) => items.sort((a, b) => {
+      if (active) {
+        const priorityDifference = Number(b.priority || 0) - Number(a.priority || 0);
+        if (priorityDifference) return priorityDifference;
+        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
+      }
+
+      return String(b.clearedAt?.toDate ? b.clearedAt.toDate().getTime() : 0)
+        - String(a.clearedAt?.toDate ? a.clearedAt.toDate().getTime() : 0);
+    }));
+
+    return groups;
+  }, [requests, active]);
+
+  const pianoRows = useMemo(() => (
+    Array.from(requestsByPiano.entries())
+      .map(([pianoId, pianoRequests]) => ({
+        piano: pianos.find((item) => item.id === pianoId),
+        pianoId,
+        requests: pianoRequests,
+      }))
+      .sort((a, b) =>
+        String(a.piano?.referenceId || a.pianoId)
+          .localeCompare(String(b.piano?.referenceId || b.pianoId))
+      )
+  ), [pianos, requestsByPiano]);
+
+  if (!pianoRows.length) return null;
+
+  return (
+    <div className="active-request-list">
+      {pianoRows.map(({ piano, pianoId, requests: pianoRequests }) => {
+        const expanded = expandedPianoId === pianoId;
+
+        return (
+          <section className="active-request-piano" key={pianoId}>
+            <button
+              type="button"
+              className="active-request-piano-header"
+              onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}
+            >
+              <span className="active-request-piano-info">
+                <strong>
+                  {piano
+                    ? [piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found'
+                    : 'Piano record not found'}
+                  {piano?.serialNumber ? ` - ${piano.serialNumber}` : ''}
+                </strong>
+              </span>
+              <span className="active-request-piano-meta">
+                {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
+                <span className="expand-indicator">{expanded ? '−' : '+'}</span>
+              </span>
+            </button>
+
+            {expanded && (
+              <div className="active-request-details">
+                {pianoRequests.map((request) => (
+                  <article className="active-request-card" key={request.id}>
+                    <RequestCard
+                      request={request}
+                      active={active}
+                      technicians={technicians}
+                      pianos={pianos}
+                      onClear={onClear}
+                      clearingId={clearingId}
+                      onUpdate={onUpdate}
+                      updatingId={updatingId}
+                      onDelete={onDelete}
+                      deletingId={deletingId}
+                      onLogTime={onLogTime}
+                      loggingId={loggingId}
+                      onReopen={onReopen}
+                      editingRequestId={editingRequestId}
+                      setEditingRequestId={setEditingRequestId}
+                      clearingRequestId={clearingRequestId}
+                      setClearingRequestId={setClearingRequestId}
+                      loggingRequestId={loggingRequestId}
+                      setLoggingRequestId={setLoggingRequestId}
+                    />
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
