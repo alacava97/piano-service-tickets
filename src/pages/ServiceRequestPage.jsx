@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, doc, getDocs, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { serviceTypes } from '../constants/serviceTypes';
 import PianoSearch from '../components/PianoSearch';
@@ -34,9 +34,17 @@ export default function ServiceRequestPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [defaultDueDays, setDefaultDueDays] = useState(14);
 
   useEffect(() => {
     loadPianoRecords(setPianos, setError, setLoading);
+    getDoc(doc(db, 'settings', 'serviceRequests'))
+      .then((snapshot) => {
+        if (snapshot.exists() && Number.isInteger(Number(snapshot.data().defaultDueDays)) && Number(snapshot.data().defaultDueDays) >= 0) {
+          setDefaultDueDays(Number(snapshot.data().defaultDueDays));
+        }
+      })
+      .catch((requestError) => setError(requestError.message || 'Unable to load service request settings.'));
     getDocs(collection(db, 'serviceRequests'))
       .then((snapshot) => setRequests(snapshot.docs.map((item) => ({ id: item.id, ...item.data() }))))
       .catch((requestError) => setError(requestError.message || 'Unable to load existing service requests.'));
@@ -91,6 +99,15 @@ export default function ServiceRequestPage() {
 
     setSubmitting(true);
     try {
+      const dueDate = form.dueDate || (() => {
+        const date = new Date();
+        date.setDate(date.getDate() + defaultDueDays);
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      })();
+
       if (existingRequest) {
         await addDoc(collection(db, 'serviceRequests', existingRequest.id, 'updates'), {
           dueDate: form.dueDate || '',
@@ -122,7 +139,7 @@ export default function ServiceRequestPage() {
             pianoId: form.pianoId,
             serviceType,
             otherServiceType: '',
-            dueDate: form.dueDate,
+            dueDate,
             priority: Number(form.priority),
             notes: form.notes.trim(),
             requestConfirmationEmail: form.requestConfirmationEmail,
