@@ -148,28 +148,8 @@ function formatRequestType(request) {
   return request.serviceType === 'Other' && request.otherServiceType ? request.otherServiceType : request.serviceType;
 }
 
-function ActiveRequestsPage() {
-  const [pianos, setPianos] = useState([]);
-  const [requests, setRequests] = useState([]);
+function RequestGroup({ title, requests, pianos, active, onClear, clearingId }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [clearingId, setClearingId] = useState('');
-
-  useEffect(() => {
-    Promise.all([
-      getDocs(collection(db, 'pianos')),
-      getDocs(collection(db, 'serviceRequests')),
-    ])
-      .then(([pianoSnapshot, requestSnapshot]) => {
-        setPianos(pianoSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-        setRequests(requestSnapshot.docs
-          .map((item) => ({ id: item.id, ...item.data() }))
-          .filter((request) => request.status === 'open'));
-      })
-      .catch((requestError) => setError(requestError.message || 'Unable to load active service requests.'))
-      .finally(() => setLoading(false));
-  }, []);
 
   const requestsByPiano = useMemo(() => {
     const groups = new Map();
@@ -178,12 +158,16 @@ function ActiveRequestsPage() {
       groups.get(request.pianoId).push(request);
     });
     groups.forEach((items) => items.sort((a, b) => {
-      const priorityDifference = Number(b.priority || 0) - Number(a.priority || 0);
-      if (priorityDifference) return priorityDifference;
-      return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
+      if (active) {
+        const priorityDifference = Number(b.priority || 0) - Number(a.priority || 0);
+        if (priorityDifference) return priorityDifference;
+        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
+      }
+      return String(b.clearedAt?.toDate ? b.clearedAt.toDate().getTime() : 0)
+        - String(a.clearedAt?.toDate ? a.clearedAt.toDate().getTime() : 0);
     }));
     return groups;
-  }, [requests]);
+  }, [requests, active]);
 
   const pianoRows = useMemo(() => {
     return Array.from(requestsByPiano.entries())
@@ -195,6 +179,77 @@ function ActiveRequestsPage() {
       .sort((a, b) => String(a.piano?.referenceId || a.pianoId).localeCompare(String(b.piano?.referenceId || b.pianoId)));
   }, [pianos, requestsByPiano]);
 
+  if (!pianoRows.length) return null;
+
+  return (
+    <div className="active-request-list">
+      {pianoRows.map(({ piano, pianoId, requests: pianoRequests }) => {
+        const expanded = expandedPianoId === pianoId;
+        return (
+          <section className="active-request-piano" key={pianoId}>
+            <button type="button" className="active-request-piano-header" onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}>
+              <span className="active-request-piano-info">
+                <strong>{piano?.referenceId || pianoId}</strong>
+                <span>{piano ? [piano.make, piano.model].filter(Boolean).join(' ') : 'Piano record not found'}</span>
+                {piano?.serialNumber && <span>Serial: {piano.serialNumber}</span>}
+              </span>
+              <span className="active-request-piano-meta">
+                {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
+                <span className="expand-indicator">{expanded ? '−' : '+'}</span>
+              </span>
+            </button>
+            {expanded && (
+              <div className="active-request-details">
+                {pianoRequests.map((request) => (
+                  <article className="active-request-card" key={request.id}>
+                    <div className="active-request-card-main">
+                      <div className="active-request-card-heading">
+                        <strong>{formatRequestType(request)}</strong>
+                        <span className="priority-label">Priority {request.priority ?? '—'}</span>
+                      </div>
+                      <dl className="request-summary">
+                        <div><dt>Due</dt><dd>{request.dueDate || '—'}</dd></div>
+                        <div><dt>Requested</dt><dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd></div>
+                        {!active && <div><dt>Cleared</dt><dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd></div>}
+                      </dl>
+                      <p>{request.notes || 'No notes provided.'}</p>
+                    </div>
+                    {active && (
+                      <button type="button" className="clear-request-button" disabled={clearingId === request.id} onClick={() => onClear(request.id)}>
+                        {clearingId === request.id ? 'Clearing...' : 'Clear Request'}
+                      </button>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function ActiveRequestsPage() {
+  const [pianos, setPianos] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [clearingId, setClearingId] = useState('');
+
+  useEffect(() => {
+    Promise.all([
+      getDocs(collection(db, 'pianos')),
+      getDocs(collection(db, 'serviceRequests')),
+    ])
+      .then(([pianoSnapshot, requestSnapshot]) => {
+        setPianos(pianoSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
+        setRequests(requestSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
+      })
+      .catch((requestError) => setError(requestError.message || 'Unable to load service requests.'))
+      .finally(() => setLoading(false));
+  }, []);
+
   async function clearRequest(requestId) {
     setError('');
     setClearingId(requestId);
@@ -203,7 +258,9 @@ function ActiveRequestsPage() {
         status: 'cleared',
         clearedAt: serverTimestamp(),
       });
-      setRequests((current) => current.filter((request) => request.id !== requestId));
+      setRequests((current) => current.map((request) =>
+        request.id === requestId ? { ...request, status: 'cleared', clearedAt: { toDate: () => new Date() } } : request
+      ));
     } catch (requestError) {
       setError(requestError.message || 'Unable to clear the service request.');
     } finally {
@@ -211,57 +268,50 @@ function ActiveRequestsPage() {
     }
   }
 
+  const activeRequests = useMemo(() => requests.filter((request) => request.status === 'open'), [requests]);
+  const clearedRequests = useMemo(() => requests.filter((request) => request.status === 'cleared'), [requests]);
+
   return <main className="app">
     <header className="page-header">
-      <h1>Active Service Requests</h1>
-      <p>{requests.length} active request{requests.length === 1 ? '' : 's'}</p>
+      <h1>Service Requests</h1>
+      <p>{activeRequests.length} active request{activeRequests.length === 1 ? '' : 's'} · {clearedRequests.length} cleared</p>
     </header>
-    {loading && <p>Loading active requests...</p>}
+    {loading && <p>Loading service requests...</p>}
     {error && <p className="error">{error}</p>}
-    {!loading && !error && !pianoRows.length && <p>No active service requests.</p>}
-    {!loading && !error && pianoRows.length > 0 && (
-      <div className="active-request-list">
-        {pianoRows.map(({ piano, pianoId, requests: pianoRequests }) => {
-          const expanded = expandedPianoId === pianoId;
-          return (
-            <section className="active-request-piano" key={pianoId}>
-              <button type="button" className="active-request-piano-header" onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}>
-                <span className="active-request-piano-info">
-                  <strong>{piano?.referenceId || pianoId}</strong>
-                  <span>{piano ? [piano.make, piano.model].filter(Boolean).join(' ') : 'Piano record not found'}</span>
-                  {piano?.serialNumber && <span>Serial: {piano.serialNumber}</span>}
-                </span>
-                <span className="active-request-piano-meta">
-                  {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
-                  <span className="expand-indicator">{expanded ? '−' : '+'}</span>
-                </span>
-              </button>
-              {expanded && (
-                <div className="active-request-details">
-                  {pianoRequests.map((request) => (
-                    <article className="active-request-card" key={request.id}>
-                      <div className="active-request-card-main">
-                        <div className="active-request-card-heading">
-                          <strong>{formatRequestType(request)}</strong>
-                          <span className="priority-label">Priority {request.priority ?? '—'}</span>
-                        </div>
-                        <dl className="request-summary">
-                          <div><dt>Due</dt><dd>{request.dueDate || '—'}</dd></div>
-                          <div><dt>Requested</dt><dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd></div>
-                        </dl>
-                        <p>{request.notes || 'No notes provided.'}</p>
-                      </div>
-                      <button type="button" className="clear-request-button" disabled={clearingId === request.id} onClick={() => clearRequest(request.id)}>
-                        {clearingId === request.id ? 'Clearing...' : 'Clear Request'}
-                      </button>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          );
-        })}
-      </div>
+    {!loading && !error && !activeRequests.length && !clearedRequests.length && <p>No service requests.</p>}
+
+    {!loading && !error && activeRequests.length > 0 && (
+      <section className="request-history-section">
+        <div className="request-section-header">
+          <h2>Active Requests</h2>
+          <p>Open service requests grouped by piano.</p>
+        </div>
+        <RequestGroup
+          title="Active Requests"
+          requests={activeRequests}
+          pianos={pianos}
+          active
+          onClear={clearRequest}
+          clearingId={clearingId}
+        />
+      </section>
+    )}
+
+    {!loading && !error && clearedRequests.length > 0 && (
+      <section className="request-history-section">
+        <div className="request-section-header">
+          <h2>Request History</h2>
+          <p>Previously cleared service requests grouped by piano.</p>
+        </div>
+        <RequestGroup
+          title="Request History"
+          requests={clearedRequests}
+          pianos={pianos}
+          active={false}
+          onClear={clearRequest}
+          clearingId={clearingId}
+        />
+      </section>
     )}
   </main>;
 }
