@@ -4,27 +4,33 @@ import { db } from './firebase';
 import './styles.css';
 
 function App() {
-  const [status, setStatus] = useState('Testing Firestore...');
+  const [status, setStatus] = useState('Starting Firestore test...');
 
   useEffect(() => {
     async function testFirestore() {
       try {
+        setStatus('Firestore initialized...');
+
         const testRef = doc(db, 'test', 'connection');
+
+        setStatus('Writing to Firestore...');
 
         await setDoc(testRef, {
           message: 'Firestore is connected',
           testedAt: new Date().toISOString(),
         });
 
+        setStatus('Write succeeded. Reading from Firestore...');
+
         const snapshot = await getDoc(testRef);
 
         if (snapshot.exists()) {
           setStatus(snapshot.data().message);
         } else {
-          setStatus('Firestore write succeeded, but read failed');
+          setStatus('Read completed, but document does not exist');
         }
       } catch (error) {
-        console.error(error);
+        console.error('Firestore test failed:', error);
         setStatus(`Firestore error: ${error.message}`);
       }
     }
