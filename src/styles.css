@@ -18,7 +18,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .piano-table th { background: #f8f8f8; font-weight: 600; }
 .piano-table tbody tr:last-child td { border-bottom: 0; }
 .piano-table tbody tr:hover { background: #fafafa; }
-.service-request-form { max-width: 760px; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 24px; }
+.service-request-form { width: 100%; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 24px; }
 .form-field { margin-bottom: 20px; }
 .form-field label { display: block; margin-bottom: 7px; font-weight: 600; }
 .form-field input, .form-field select, .form-field textarea, .piano-search input { width: 100%; padding: 10px 12px; border: 1px solid #bbb; border-radius: 4px; font: inherit; background: #fff; }
@@ -189,7 +189,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 
 /* Settings */
-.settings-section { max-width: 900px; }
+.settings-section { max-width: 900px; margin-left: auto; margin-right: auto;}
 .settings-actions { margin-bottom: 16px; }
 .settings-form { margin-bottom: 16px; }
 .settings-form-actions { flex-direction: row; margin-top: 8px; }
