@@ -9,7 +9,7 @@ const emptyForm = {
   serviceType: '',
   otherServiceType: '',
   dueDate: '',
-  priority: '3',
+  priority: '5',
   notes: '',
   requestConfirmationEmail: true,
 };
@@ -82,10 +82,6 @@ export default function ServiceRequestPage() {
         setError(`An active ${form.serviceType.toLowerCase()} request has already created the initial service requests for this piano. Please add information to the existing requests from the Active Requests page.`);
         return;
       }
-    } else if (!form.dueDate || !form.notes.trim()) {
-      setError('Please complete the due date and notes/description fields.');
-      return;
-    }
 
     if (!hasExistingRequest && form.serviceType === 'Other' && !form.otherServiceType.trim()) {
       setError('Please specify the service type.');
