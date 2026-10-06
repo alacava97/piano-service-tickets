@@ -210,7 +210,11 @@ function PianoRecordsPage() {
           </div>
           <div className="form-field">
             <label htmlFor="piano-location">Location</label>
-            <input id="piano-location" name="location" value={form.location} onChange={updatePianoField} />
+            <select id="piano-location" name="location" value={form.location} onChange={updatePianoField}>
+              <option value="">Select a location</option>
+              <option value="Waltham">Waltham</option>
+              <option value="Newton">Newton</option>
+            </select>
           </div>
         </div>
         <div className="request-card-actions">
