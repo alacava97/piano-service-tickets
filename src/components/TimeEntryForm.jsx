@@ -10,6 +10,7 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
   const [hours, setHours] = useState('');
   const [technicianId, setTechnicianId] = useState('');
   const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
+  const [serviceNotes, setServiceNotes] = useState('');
   const [error, setError] = useState('');
 
   async function submit(event) {
@@ -35,6 +36,7 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
       hours: parsedHours,
       technicianId,
       workedAt: Timestamp.fromDate(new Date(workedAt)),
+      serviceNotes: serviceNotes.trim(),
     });
 
     if (saved) onCancel();
@@ -86,6 +88,20 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
             setWorkedAt(event.target.value);
             setError('');
           }}
+        />
+      </div>
+
+      <div className="form-field">
+        <label htmlFor={`service-notes-${submitLabel}`}>Service notes</label>
+        <textarea
+          id={`service-notes-${submitLabel}`}
+          value={serviceNotes}
+          onChange={(event) => {
+            setServiceNotes(event.target.value);
+            setError('');
+          }}
+          rows="4"
+          placeholder="Enter notes about the service performed"
         />
       </div>
 

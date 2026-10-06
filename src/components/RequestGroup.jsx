@@ -134,6 +134,7 @@ function RequestCard({
                         {Number(entry.hours) === 1 ? ' hour' : ' hours'}
                       </span>
                       <span>{entry.workedAt?.toDate ? entry.workedAt.toDate().toLocaleString() : '—'}</span>
+                      {entry.serviceNotes && <p className="request-time-log-notes">{entry.serviceNotes}</p>}
                     </div>
                   );
                 })}

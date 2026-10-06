@@ -278,3 +278,5 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .active-request-card { padding: 14px; }
   .piano-table th, .piano-table td { padding-left: 10px; padding-right: 10px; }
 }
+
+.request-time-log-notes { width: 100%; margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
