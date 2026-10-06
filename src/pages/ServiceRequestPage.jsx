@@ -3,10 +3,10 @@ import { serviceTypes } from '../constants/serviceTypes';
 import PianoSearch from '../components/PianoSearch';
 import { getPianos } from '../services/pianos';
 import {
-  addRequestUpdate,
-  createServiceRequests,
-  getServiceRequests,
-} from '../services/serviceRequests';
+  addTicketUpdate,
+  createTickets,
+  getTicketSummaries,
+} from '../services/tickets';
 import { getServiceRequestSettings } from '../services/settings';
 
 const emptyForm = {
@@ -26,7 +26,7 @@ const generatedRequestTypes = {
 
 export default function ServiceRequestPage() {
   const [pianos, setPianos] = useState([]);
-  const [requests, setRequests] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState('');
@@ -35,10 +35,10 @@ export default function ServiceRequestPage() {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
 
   useEffect(() => {
-    Promise.all([getPianos(), getServiceRequests(), getServiceRequestSettings()])
+    Promise.all([getPianos(), getTicketSummaries(), getServiceRequestSettings()])
       .then(([loadedPianos, loadedRequests, settings]) => {
         setPianos(loadedPianos);
-        setRequests(loadedRequests);
+        setTickets(loadedRequests);
 
         if (
           Number.isInteger(Number(settings.defaultDueDays)) &&
@@ -54,21 +54,21 @@ export default function ServiceRequestPage() {
   }, []);
 
   const generatedTypes = generatedRequestTypes[form.serviceType] || [];
-  const existingRequest = requests.find(
+  const existingTicket = tickets.find(
     (request) =>
       request.status === 'open' &&
       request.pianoId === form.pianoId &&
       request.serviceType === form.serviceType
   );
-  const existingGeneratedRequest = form.serviceType in generatedRequestTypes
-    ? requests.find(
+  const existingGeneratedTicket = form.serviceType in generatedRequestTypes
+    ? tickets.find(
         (request) =>
           request.status === 'open' &&
           request.pianoId === form.pianoId &&
           generatedTypes.includes(request.serviceType)
       )
     : null;
-  const hasExistingRequest = Boolean(existingRequest || existingGeneratedRequest);
+  const hasExistingRequest = Boolean(existingTicket || existingGeneratedTicket);
 
   function updateField(event) {
     const { name, value, type, checked } = event.target;
@@ -92,7 +92,7 @@ export default function ServiceRequestPage() {
         return;
       }
 
-      if (existingGeneratedRequest) {
+      if (existingGeneratedTicket) {
         setError(`An active ${form.serviceType.toLowerCase()} request has already created the initial service requests for this piano. Please add information to the existing requests from the Active Requests page.`);
         return;
       }
@@ -114,7 +114,7 @@ export default function ServiceRequestPage() {
         return `${year}-${month}-${day}`;
       })();
 
-      if (existingRequest) {
+      if (existingTicket) {
         await addRequestUpdate(existingRequest.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
@@ -125,7 +125,7 @@ export default function ServiceRequestPage() {
       }
 
       const requestTypes = generatedTypes.length ? generatedTypes : [form.serviceType];
-      const newRequests = await createServiceRequests({
+      const newRequests = await createTickets({
         pianoId: form.pianoId,
         serviceTypes: requestTypes,
         dueDate,
@@ -134,7 +134,7 @@ export default function ServiceRequestPage() {
         requestConfirmationEmail: form.requestConfirmationEmail,
       });
 
-      setRequests((current) => [...current, ...newRequests]);
+      setTickets((current) => [...current, ...newRequests]);
       setForm(emptyForm);
       setSuccess(true);
     } catch (requestError) {
