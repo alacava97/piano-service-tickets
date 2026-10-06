@@ -8,6 +8,17 @@ function formatRequestType(request) {
     : request.serviceType;
 }
 
+function formatDate(value) {
+  if (!value) return '—';
+  if (typeof value === 'string') {
+    const [year, month, day] = value.split('-').map(Number);
+    if (year && month && day) {
+      return new Date(year, month - 1, day).toLocaleDateString();
+    }
+  }
+  return value?.toDate ? value.toDate().toLocaleDateString() : '—';
+}
+
 function RequestCard({
   request,
   active,
@@ -77,7 +88,8 @@ function RequestCard({
           <div className="request-detail">
             <strong>Request 1</strong>
             <dl className="request-summary">
-              <div><dt>Due date</dt><dd>{request.dueDate || '—'}</dd></div>
+              <div><dt>Due</dt><dd>{formatDate(request.dueDate)}</dd></div>
+              <div><dt>Submitted</dt><dd>{formatDate(request.createdAt)}</dd></div>
               <div><dt>Notes</dt><dd>{request.notes || 'No notes provided.'}</dd></div>
             </dl>
           </div>
@@ -86,18 +98,18 @@ function RequestCard({
             <div className="request-detail" key={update.id}>
               <strong>Request {index + 2}</strong>
               <dl className="request-summary">
-                <div><dt>Due date</dt><dd>{update.dueDate || '—'}</dd></div>
+                <div><dt>Due</dt><dd>{formatDate(update.dueDate)}</dd></div>
+                <div><dt>Submitted</dt><dd>{formatDate(update.createdAt)}</dd></div>
                 <div><dt>Notes</dt><dd>{update.note || 'No notes provided.'}</dd></div>
               </dl>
             </div>
           ))}
 
-          <dl className="request-summary request-meta-summary">
-            <div><dt>Requested</dt><dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd></div>
-            {!active && (
-              <div><dt>Cleared</dt><dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd></div>
-            )}
-          </dl>
+          {!active && (
+            <dl className="request-summary request-meta-summary">
+              <div><dt>Cleared</dt><dd>{formatDate(request.clearedAt)}</dd></div>
+            </dl>
+          )}
         </div>
 
         <div className="request-time-log">
