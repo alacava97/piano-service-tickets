@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  serverTimestamp,
-  runTransaction,
-  updateDoc,
-  writeBatch,
-} from 'firebase/firestore';
-import { db } from '../firebase';
 import RequestFilters from '../components/RequestFilters';
 import RequestGroup from '../components/RequestGroup';
+import {
+  clearServiceRequest,
+  deleteServiceRequest,
+  getServiceRequestsWithDetails,
+  logServiceTime,
+  reopenServiceRequest,
+  updateServiceRequest,
+} from '../services/serviceRequests';
 
 export default function ActiveRequestsPage() {
   const [pianos, setPianos] = useState([]);
@@ -27,48 +23,11 @@ export default function ActiveRequestsPage() {
   const [technicians, setTechnicians] = useState([]);
 
   useEffect(() => {
-    Promise.all([
-      getDocs(collection(db, 'pianos')),
-      getDocs(collection(db, 'serviceRequests')),
-      getDocs(collection(db, 'technicians')),
-    ])
-      .then(([pianoSnapshot, requestSnapshot, technicianSnapshot]) => {
-        setPianos(pianoSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-
-        const loadedRequests = requestSnapshot.docs.map((item) => ({
-          id: item.id,
-          ...item.data(),
-        }));
-
-        return Promise.all(
-          loadedRequests.map(async (request) => {
-            const [timeSnapshot, updateSnapshot] = await Promise.all([
-              getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
-              getDocs(collection(db, 'serviceRequests', request.id, 'updates')),
-            ]);
-
-            return {
-              ...request,
-              timeEntries: timeSnapshot.docs.map((item) => ({
-                id: item.id,
-                ...item.data(),
-              })),
-              updates: updateSnapshot.docs.map((item) => ({
-                id: item.id,
-                ...item.data(),
-              })),
-            };
-          })
-        ).then((requestsWithTime) => {
-          setRequests(requestsWithTime);
-        }).then(() => {
-          setTechnicians(
-            technicianSnapshot.docs
-              .map((item) => ({ id: item.id, ...item.data() }))
-              .filter((technician) => technician.active !== false)
-              .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-          );
-        });
+    getServiceRequestsWithDetails()
+      .then(({ pianos: loadedPianos, requests: loadedRequests, technicians: loadedTechnicians }) => {
+        setPianos(loadedPianos);
+        setRequests(loadedRequests);
+        setTechnicians(loadedTechnicians);
       })
       .catch((requestError) => {
         setError(requestError.message || 'Unable to load service requests.');
@@ -81,46 +40,20 @@ export default function ActiveRequestsPage() {
     setClearingId(requestId);
 
     try {
-      const batch = writeBatch(db);
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      const requestRef = doc(db, 'serviceRequests', requestId);
-      const entryRef = doc(collection(db, 'serviceRequests', requestId, 'timeEntries'));
+      const timeEntry = await clearServiceRequest(request, entry);
 
-      batch.set(entryRef, {
-        hours: entry.hours,
-        technicianId: entry.technicianId,
-        workedAt: entry.workedAt,
-        serviceNotes: entry.serviceNotes,
-        loggedAt: serverTimestamp(),
-      });
-
-      batch.update(requestRef, {
-        status: 'cleared',
-        clearedAt: serverTimestamp(),
-      });
-
-      await batch.commit();
-
-      setRequests((current) => current.map((request) =>
-        request.id === requestId
+      setRequests((current) => current.map((item) =>
+        item.id === requestId
           ? {
-              ...request,
+              ...item,
               status: 'cleared',
               clearedAt: { toDate: () => new Date() },
-              timeEntries: [
-                ...(request.timeEntries || []),
-                {
-                  id: entryRef.id,
-                  hours: entry.hours,
-                  technicianId: entry.technicianId,
-                  workedAt: entry.workedAt,
-                  serviceNotes: entry.serviceNotes,
-                },
-              ],
+              timeEntries: [...(item.timeEntries || []), timeEntry],
             }
-          : request
+          : item
       ));
 
       return true;
@@ -137,32 +70,11 @@ export default function ActiveRequestsPage() {
     setLoggingId(requestId);
 
     try {
-      const entryRef = await addDoc(
-        collection(db, 'serviceRequests', requestId, 'timeEntries'),
-        {
-          hours: entry.hours,
-          technicianId: entry.technicianId,
-          workedAt: entry.workedAt,
-          serviceNotes: entry.serviceNotes,
-          loggedAt: serverTimestamp(),
-        }
-      );
+      const timeEntry = await logServiceTime(requestId, entry);
 
       setRequests((current) => current.map((request) =>
         request.id === requestId
-          ? {
-              ...request,
-              timeEntries: [
-                ...(request.timeEntries || []),
-                {
-                  id: entryRef.id,
-                  hours: entry.hours,
-                  technicianId: entry.technicianId,
-                  workedAt: entry.workedAt,
-                  serviceNotes: entry.serviceNotes,
-                },
-              ],
-            }
+          ? { ...request, timeEntries: [...(request.timeEntries || []), timeEntry] }
           : request
       ));
 
@@ -183,29 +95,10 @@ export default function ActiveRequestsPage() {
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      const lockRef = doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`);
-      await runTransaction(db, async (transaction) => {
-        const lockSnapshot = await transaction.get(lockRef);
-        if (lockSnapshot.exists()) {
-          throw new Error('Another active request already exists for this piano and service type.');
-        }
+      await reopenServiceRequest(request);
 
-        transaction.update(doc(db, 'serviceRequests', requestId), {
-          status: 'open',
-          clearedAt: null,
-        });
-        transaction.set(lockRef, {
-          requestId,
-          pianoId: request.pianoId,
-          serviceType: request.serviceType,
-          createdAt: serverTimestamp(),
-        });
-      });
-
-      setRequests((current) => current.map((request) =>
-        request.id === requestId
-          ? { ...request, status: 'open', clearedAt: null }
-          : request
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? { ...item, status: 'open', clearedAt: null } : item
       ));
 
       return true;
@@ -225,33 +118,10 @@ export default function ActiveRequestsPage() {
       const request = requests.find((item) => item.id === requestId);
       if (!request) throw new Error('Service request not found.');
 
-      const nextPianoId = updates.pianoId ?? request.pianoId;
-      const nextServiceType = updates.serviceType ?? request.serviceType;
-      const oldLockRef = doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`);
-      const newLockRef = doc(db, 'activeServiceRequests', `${nextPianoId}__${nextServiceType}`);
+      await updateServiceRequest(request, updates);
 
-      await runTransaction(db, async (transaction) => {
-        if (request.status === 'open') {
-          if (oldLockRef.path !== newLockRef.path) {
-            const lockSnapshot = await transaction.get(newLockRef);
-            if (lockSnapshot.exists()) {
-              throw new Error('Another active request already exists for this piano and service type.');
-            }
-            transaction.delete(oldLockRef);
-            transaction.set(newLockRef, {
-              requestId,
-              pianoId: nextPianoId,
-              serviceType: nextServiceType,
-              createdAt: serverTimestamp(),
-            });
-          }
-        }
-
-        transaction.update(doc(db, 'serviceRequests', requestId), updates);
-      });
-
-      setRequests((current) => current.map((request) =>
-        request.id === requestId ? { ...request, ...updates } : request
+      setRequests((current) => current.map((item) =>
+        item.id === requestId ? { ...item, ...updates } : item
       ));
 
       return true;
@@ -268,18 +138,11 @@ export default function ActiveRequestsPage() {
     setDeletingId(requestId);
 
     try {
-      const timeSnapshot = await getDocs(
-        collection(db, 'serviceRequests', requestId, 'timeEntries')
-      );
-
       const request = requests.find((item) => item.id === requestId);
-      await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
-      await deleteDoc(doc(db, 'serviceRequests', requestId));
-      if (request?.status === 'open') {
-        await deleteDoc(doc(db, 'activeServiceRequests', `${request.pianoId}__${request.serviceType}`));
-      }
+      if (!request) throw new Error('Service request not found.');
 
-      setRequests((current) => current.filter((request) => request.id !== requestId));
+      await deleteServiceRequest(request);
+      setRequests((current) => current.filter((item) => item.id !== requestId));
     } catch (requestError) {
       setError(requestError.message || 'Unable to delete the service request.');
     } finally {
