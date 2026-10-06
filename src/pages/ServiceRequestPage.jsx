@@ -31,6 +31,10 @@ export default function ServiceRequestPage() {
 
   useEffect(() => loadPianoRecords(setPianos, setError, setLoading), []);
 
+  const existingRequest = requests.find(
+    (request) => request.status === 'open' && request.pianoId === form.pianoId && request.serviceType === form.serviceType
+  );
+
   function updateField(event) {
     const { name, value, type, checked } = event.target;
     setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
@@ -159,7 +163,7 @@ export default function ServiceRequestPage() {
         )}
 
         {error && <p className="error">{error}</p>}
-        {success && <p className="success">{existingRequest ? 'Information added to the existing service request.' : 'Service request submitted successfully.'}</p>}
+        {success && <p className="success">Service request submitted successfully.</p>}
 
         <button className="submit-button" type="submit" disabled={submitting}>
           {submitting ? 'Submitting...' : 'Submit Service Request'}
