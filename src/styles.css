@@ -371,6 +371,10 @@ textarea:focus-visible {
 .piano-table td {
   padding: 14px 16px;
   border-bottom: 1px solid var(--border-light);
+  overflow-wrap: anywhere;
+}
+
+.piano-table th {
   white-space: nowrap;
 }
 
