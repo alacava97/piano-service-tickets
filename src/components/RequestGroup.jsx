@@ -292,7 +292,6 @@ export default function RequestGroup({
                       request={request}
                       active={active}
                       technicians={technicians}
-                      pianos={pianos}
                       onClear={onClear}
                       clearingId={clearingId}
                       onUpdate={onUpdate}
