@@ -271,3 +271,16 @@ body { margin: 0; }
     flex: 1;
   }
 }
+
+.settings-item--disabled {
+  opacity: .7;
+}
+.settings-item-status {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: #f0f0f0;
+  color: #666;
+  font-size: 12px;
+}
