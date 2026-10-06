@@ -361,7 +361,7 @@ a {
 .piano-table td {
   padding: 14px 16px;
   border-bottom: 1px solid var(--border-light);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .piano-table th {
@@ -403,7 +403,7 @@ a {
 }
 
 .piano-table td:last-child {
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .piano-table td:last-child .clear-request-button {
@@ -838,13 +838,12 @@ a {
   }
 
   .piano-table {
-    min-width: 640px;
-    table-layout: auto;
+    table-layout: fixed;
   }
 
   .piano-table th,
   .piano-table td {
-    padding: 11px 12px;
+    padding: 11px 8px;
   }
 
   .piano-form .request-card-actions {
@@ -1040,7 +1039,7 @@ a {
 
   .piano-table th,
   .piano-table td {
-    padding-right: 10px;
-    padding-left: 10px;
+    padding-right: 6px;
+    padding-left: 6px;
   }
 }
