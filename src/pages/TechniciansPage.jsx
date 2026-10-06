@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { createTechnician, deactivateTechnician, getActiveTechnicians } from '../services/technicians';
 
 export default function TechniciansPage() {
   const [technicians, setTechnicians] = useState([]);
@@ -10,15 +9,8 @@ export default function TechniciansPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    getDocs(collection(db, 'technicians'))
-      .then((snapshot) => {
-        setTechnicians(
-          snapshot.docs
-            .map((item) => ({ id: item.id, ...item.data() }))
-            .filter((technician) => technician.active !== false)
-            .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-        );
-      })
+    getActiveTechnicians()
+      .then(setTechnicians)
       .catch((requestError) => setError(requestError.message || 'Unable to load technicians.'))
       .finally(() => setLoading(false));
   }, []);
@@ -43,17 +35,10 @@ export default function TechniciansPage() {
 
     setSubmitting(true);
     try {
-      const technician = {
-        name,
-        email,
-        active: true,
-        createdAt: serverTimestamp(),
-      };
-      const document = await addDoc(collection(db, 'technicians'), technician);
-      setTechnicians((current) => [
-        ...current,
-        { id: document.id, ...technician, createdAt: null },
-      ].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
+      const technician = await createTechnician(name, email);
+      setTechnicians((current) =>
+        [...current, technician].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+      );
       setForm({ name: '', email: '' });
     } catch (requestError) {
       setError(requestError.message || 'Unable to add the technician.');
@@ -62,10 +47,10 @@ export default function TechniciansPage() {
     }
   }
 
-  async function deactivateTechnician(technicianId) {
+  async function handleDeactivateTechnician(technicianId) {
     setError('');
     try {
-      await updateDoc(doc(db, 'technicians', technicianId), { active: false });
+      await deactivateTechnician(technicianId);
       setTechnicians((current) => current.filter((technician) => technician.id !== technicianId));
     } catch (requestError) {
       setError(requestError.message || 'Unable to deactivate the technician.');
@@ -114,7 +99,7 @@ export default function TechniciansPage() {
                 <button
                   type="button"
                   className="clear-request-button"
-                  onClick={() => deactivateTechnician(technician.id)}
+                  onClick={() => handleDeactivateTechnician(technician.id)}
                 >
                   Deactivate
                 </button>
