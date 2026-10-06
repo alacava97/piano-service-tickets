@@ -73,36 +73,31 @@ function RequestCard({
           <span className="priority-label">Priority {request.priority ?? '—'}</span>
         </div>
 
-        <dl className="request-summary">
-          <div>
-            <dt>Due</dt>
-            <dd>
-              {request.dueDate || '—'}
-              {request.updates?.filter((update) => update.dueDate).map((update) => (
-                <span className="request-update-value" key={update.id}>
-                  {update.dueDate}
-                </span>
-              ))}
-            </dd>
+        <div className="request-details">
+          <div className="request-detail">
+            <strong>Request 1</strong>
+            <dl className="request-summary">
+              <div><dt>Due date</dt><dd>{request.dueDate || '—'}</dd></div>
+              <div><dt>Notes</dt><dd>{request.notes || 'No notes provided.'}</dd></div>
+            </dl>
           </div>
-          <div>
-            <dt>Requested</dt>
-            <dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd>
-          </div>
-          {!active && (
-            <div>
-              <dt>Cleared</dt>
-              <dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd>
-            </div>
-          )}
-        </dl>
 
-        <div className="request-notes">
-          <strong>Notes</strong>
-          <p>{request.notes || 'No notes provided.'}</p>
-          {request.updates?.filter((update) => update.note).map((update) => (
-            <p className="request-update-note" key={update.id}>{update.note}</p>
+          {request.updates?.map((update, index) => (
+            <div className="request-detail" key={update.id}>
+              <strong>Request {index + 2}</strong>
+              <dl className="request-summary">
+                <div><dt>Due date</dt><dd>{update.dueDate || '—'}</dd></div>
+                <div><dt>Notes</dt><dd>{update.note || 'No notes provided.'}</dd></div>
+              </dl>
+            </div>
           ))}
+
+          <dl className="request-summary request-meta-summary">
+            <div><dt>Requested</dt><dd>{request.createdAt?.toDate ? request.createdAt.toDate().toLocaleDateString() : '—'}</dd></div>
+            {!active && (
+              <div><dt>Cleared</dt><dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd></div>
+            )}
+          </dl>
         </div>
 
         <div className="request-time-log">
