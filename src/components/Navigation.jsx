@@ -1,8 +1,8 @@
 export default function Navigation({ path, onNavigate }) {
   const links = [
-    ['/pianos', 'Piano Records'],
-    ['/service-request', 'Service Request'],
-    ['/active-requests', 'Active Requests'],
+    ['/active-requests', 'Service Requests'],
+    ['/service-request', 'Submit a Request'],
+    ['/pianos', 'Pianos'],
     ['/technicians', 'Technicians'],
     ['/settings', 'Settings'],
   ];
