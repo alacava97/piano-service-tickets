@@ -212,7 +212,7 @@ function PianoRecordsPage({ locations }) {
             <label htmlFor="piano-location">Location</label>
             <select id="piano-location" name="location" value={form.location} onChange={updatePianoField}>
               <option value="">Select a location</option>
-              {locations.map((location) => (
+              {locations.filter((location) => location.active !== false).map((location) => (
                 <option key={location.id} value={location.name}>{location.name}</option>
               ))}
             </select>
@@ -253,6 +253,7 @@ function SettingsPage({ locations, setLocations, loading }) {
   const [editingId, setEditingId] = useState('');
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState('');
 
   function startAdd() {
     setEditingId('new');
@@ -323,22 +324,51 @@ function SettingsPage({ locations, setLocations, loading }) {
 
   async function deleteLocation(location) {
     setError('');
-    const pianoSnapshot = await getDocs(collection(db, 'pianos'));
-    const inUse = pianoSnapshot.docs.some((item) => item.data().location === location.name);
-
-    if (inUse) {
-      setError(`Cannot delete "${location.name}" because it is assigned to one or more piano records.`);
-      return;
-    }
-
-    if (!window.confirm(`Delete the "${location.name}" location?`)) return;
+    setDeletingId(location.id);
 
     try {
+      const [pianoSnapshot, requestSnapshot] = await Promise.all([
+        getDocs(collection(db, 'pianos')),
+        getDocs(collection(db, 'serviceRequests')),
+      ]);
+
+      const pianoIds = new Set(
+        pianoSnapshot.docs
+          .filter((item) => item.data().location === location.name)
+          .map((item) => item.id)
+      );
+      const hasRequests = requestSnapshot.docs.some((item) => pianoIds.has(item.data().pianoId));
+
+      if (hasRequests) {
+        await updateDoc(doc(db, 'locations', location.id), { active: false });
+        setLocations((current) => current.map((item) =>
+          item.id === location.id ? { ...item, active: false } : item
+        ));
+        if (editingId === location.id) cancelEdit();
+        return;
+      }
+
+      if (!window.confirm(`Delete the "${location.name}" location?`)) return;
+
       await deleteDoc(doc(db, 'locations', location.id));
       setLocations((current) => current.filter((item) => item.id !== location.id));
       if (editingId === location.id) cancelEdit();
     } catch (requestError) {
       setError(requestError.message || 'Unable to delete the location.');
+    } finally {
+      setDeletingId('');
+    }
+  }
+
+  async function enableLocation(location) {
+    setError('');
+    try {
+      await updateDoc(doc(db, 'locations', location.id), { active: true });
+      setLocations((current) => current.map((item) =>
+        item.id === location.id ? { ...item, active: true } : item
+      ));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to enable the location.');
     }
   }
 
@@ -388,15 +418,24 @@ function SettingsPage({ locations, setLocations, loading }) {
       {!loading && locations.length > 0 && (
         <div className="settings-list">
           {locations.map((location) => (
-            <div className="settings-item" key={location.id}>
-              <strong>{location.name}</strong>
+            <div className={`settings-item${location.active === false ? ' settings-item--disabled' : ''}`} key={location.id}>
+              <div>
+                <strong>{location.name}</strong>
+                {location.active === false && <span className="settings-item-status">Disabled</span>}
+              </div>
               <div className="settings-item-actions">
                 <button type="button" className="clear-request-button" onClick={() => startEdit(location)}>
                   Edit
                 </button>
-                <button type="button" className="clear-request-button" onClick={() => deleteLocation(location)}>
-                  Delete
-                </button>
+                {location.active === false ? (
+                  <button type="button" className="clear-request-button" onClick={() => enableLocation(location)}>
+                    Enable
+                  </button>
+                ) : (
+                  <button type="button" className="clear-request-button" onClick={() => deleteLocation(location)} disabled={deletingId === location.id}>
+                    {deletingId === location.id ? 'Checking...' : 'Delete'}
+                  </button>
+                )}
               </div>
             </div>
           ))}
