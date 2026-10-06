@@ -1,17 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { createPiano, deletePiano, getPianos, updatePiano } from '../services/pianos';
 
 const emptyForm = { make: '', model: '', serialNumber: '', location: '' };
-
-function loadPianoRecords(setPianos, setError, setLoading) {
-  getDocs(collection(db, 'pianos'))
-    .then((snapshot) => {
-      setPianos(snapshot.docs.map((document) => ({ id: document.id, ...document.data() })));
-    })
-    .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
-    .finally(() => setLoading(false));
-}
 
 function PianoForm({ form, locations, saving, onChange, onSubmit, onCancel, isNew }) {
   return (
@@ -69,7 +59,12 @@ export default function PianoRecordsPage({ locations }) {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState('');
 
-  useEffect(() => loadPianoRecords(setPianos, setError, setLoading), []);
+  useEffect(() => {
+    getPianos()
+      .then(setPianos)
+      .catch((requestError) => setError(requestError.message || 'Unable to load piano records.'))
+      .finally(() => setLoading(false));
+  }, []);
 
   const filteredPianos = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -127,16 +122,15 @@ export default function PianoRecordsPage({ locations }) {
 
     setSaving(true);
     try {
+      const piano = editingId === 'new'
+        ? await createPiano(pianoData)
+        : await updatePiano(editingId, pianoData);
+
       if (editingId === 'new') {
-        const document = await addDoc(collection(db, 'pianos'), {
-          ...pianoData,
-          createdAt: serverTimestamp(),
-        });
-        setPianos((current) => [...current, { id: document.id, ...pianoData }]);
+        setPianos((current) => [...current, piano]);
       } else {
-        await updateDoc(doc(db, 'pianos', editingId), pianoData);
-        setPianos((current) => current.map((piano) =>
-          piano.id === editingId ? { ...piano, ...pianoData } : piano
+        setPianos((current) => current.map((item) =>
+          item.id === editingId ? piano : item
         ));
       }
 
@@ -148,14 +142,14 @@ export default function PianoRecordsPage({ locations }) {
     }
   }
 
-  async function deletePiano(pianoId) {
+  async function handleDeletePiano(pianoId) {
     if (!window.confirm('Delete this piano record?')) return;
 
     setError('');
     setDeletingId(pianoId);
 
     try {
-      await deleteDoc(doc(db, 'pianos', pianoId));
+      await deletePiano(pianoId);
       setPianos((current) => current.filter((piano) => piano.id !== pianoId));
       if (editingId === pianoId) cancelPianoEdit();
     } catch (requestError) {
@@ -233,7 +227,7 @@ export default function PianoRecordsPage({ locations }) {
                 <button
                   type="button"
                   className="clear-request-button"
-                  onClick={() => deletePiano(piano.id)}
+                  onClick={() => handleDeletePiano(piano.id)}
                   disabled={deletingId === piano.id}
                 >
                   {deletingId === piano.id ? 'Deleting...' : 'Delete'}
