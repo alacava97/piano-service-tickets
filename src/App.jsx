@@ -378,7 +378,7 @@ function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel })
   const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
   const [error, setError] = useState('');
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const parsedHours = Number(hours);
     if (!hours || !Number.isFinite(parsedHours) || parsedHours <= 0) {
@@ -393,11 +393,12 @@ function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel })
       setError('Please enter when the work was completed.');
       return;
     }
-    onSubmit({
+    const saved = await onSubmit({
       hours: parsedHours,
       technicianId,
       workedAt: Timestamp.fromDate(new Date(workedAt)),
     });
+    if (saved) onCancel();
   }
 
   return (
@@ -643,8 +644,10 @@ function ActiveRequestsPage() {
           }],
         } : request
       ));
+      return true;
     } catch (requestError) {
       setError(requestError.message || 'Unable to clear the service request.');
+      return false;
     } finally {
       setClearingId('');
     }
@@ -671,8 +674,10 @@ function ActiveRequestsPage() {
           }],
         } : request
       ));
+      return true;
     } catch (requestError) {
       setError(requestError.message || 'Unable to log the service time.');
+      return false;
     } finally {
       setLoggingId('');
     }
