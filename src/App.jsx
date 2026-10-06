@@ -105,7 +105,7 @@ function ServiceRequestPage() {
     }
     setSubmitting(true);
     try {
-      await addDoc(collection(db, 'serviceRequests'), {
+      await addDoc(collection(db, 'service_requests'), {
         pianoId: form.pianoId,
         serviceType: form.serviceType,
         otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
