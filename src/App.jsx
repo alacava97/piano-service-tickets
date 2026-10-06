@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, deleteDoc, getDocs, serverTimestamp, updateDoc, doc } from 'firebase/firestore';
+import { addDoc, collection, deleteDoc, getDocs, serverTimestamp, Timestamp, updateDoc, doc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import './styles.css';
 
@@ -367,21 +367,36 @@ function RequestEditForm({ request, pianos, onSave, onCancel, saving }) {
   );
 }
 
-function ClearRequestForm({ onConfirm, onCancel, saving, technicians }) {
+function getLocalDateTimeValue(date = new Date()) {
+  const offset = date.getTimezoneOffset();
+  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+}
+
+function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel }) {
   const [hours, setHours] = useState('');
   const [technicianId, setTechnicianId] = useState('');
+  const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
   const [error, setError] = useState('');
 
   function submit(event) {
     event.preventDefault();
     const parsedHours = Number(hours);
-    if (hours !== '' && (!Number.isFinite(parsedHours) || parsedHours < 0)) {
-      setError('Hours spent must be a non-negative number.');
+    if (!hours || !Number.isFinite(parsedHours) || parsedHours <= 0) {
+      setError('Hours spent must be greater than 0.');
       return;
     }
-    onConfirm({
-      hoursSpent: hours === '' ? null : parsedHours,
-      completedByTechnicianId: technicianId || null,
+    if (!technicianId) {
+      setError('Please select the technician.');
+      return;
+    }
+    if (!workedAt) {
+      setError('Please enter when the work was completed.');
+      return;
+    }
+    onSubmit({
+      hours: parsedHours,
+      technicianId,
+      workedAt: Timestamp.fromDate(new Date(workedAt)),
     });
   }
 
@@ -389,30 +404,35 @@ function ClearRequestForm({ onConfirm, onCancel, saving, technicians }) {
     <form className="clear-request-form" onSubmit={submit}>
       <div className="form-row">
         <div className="form-field">
-          <label htmlFor="hours-spent">Hours spent</label>
-          <input id="hours-spent" type="number" min="0" step="0.25" value={hours} onChange={(event) => { setHours(event.target.value); setError(''); }} placeholder="Optional" />
+          <label htmlFor={`hours-spent-${submitLabel}`}>Hours spent</label>
+          <input id={`hours-spent-${submitLabel}`} type="number" min="0.25" step="0.25" value={hours} onChange={(event) => { setHours(event.target.value); setError(''); }} />
         </div>
         <div className="form-field">
-          <label htmlFor="completed-by-technician">Technician</label>
-          <select id="completed-by-technician" value={technicianId} onChange={(event) => setTechnicianId(event.target.value)}>
-            <option value="">Select technician (optional)</option>
+          <label htmlFor={`technician-${submitLabel}`}>Technician</label>
+          <select id={`technician-${submitLabel}`} value={technicianId} onChange={(event) => { setTechnicianId(event.target.value); setError(''); }}>
+            <option value="">Select technician</option>
             {technicians.map((technician) => <option key={technician.id} value={technician.id}>{technician.name}</option>)}
           </select>
         </div>
       </div>
+      <div className="form-field">
+        <label htmlFor={`worked-at-${submitLabel}`}>When</label>
+        <input id={`worked-at-${submitLabel}`} type="datetime-local" value={workedAt} onChange={(event) => { setWorkedAt(event.target.value); setError(''); }} />
+      </div>
       {error && <p className="error">{error}</p>}
       <div className="request-edit-actions">
         <button type="button" className="clear-request-button" onClick={onCancel} disabled={saving}>Cancel</button>
-        <button type="submit" className="submit-button" disabled={saving}>{saving ? 'Clearing...' : 'Clear Request'}</button>
+        <button type="submit" className="submit-button" disabled={saving}>{saving ? 'Saving...' : submitLabel}</button>
       </div>
     </form>
   );
 }
 
-function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId, onDelete, deletingId, technicians }) {
+function RequestGroup({ title, requests, pianos, active, onClear, clearingId, onUpdate, updatingId, onDelete, deletingId, technicians, onLogTime, loggingId }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
   const [clearingRequestId, setClearingRequestId] = useState('');
+  const [loggingRequestId, setLoggingRequestId] = useState('');
 
   const requestsByPiano = useMemo(() => {
     const groups = new Map();
@@ -466,11 +486,20 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
                 {pianoRequests.map((request) => (
                   <article className="active-request-card" key={request.id}>
                     {clearingRequestId === request.id ? (
-                      <ClearRequestForm
+                      <TimeEntryForm
                         technicians={technicians}
-                        onConfirm={(completion) => onClear(request.id, completion)}
+                        onSubmit={(entry) => onClear(request.id, entry)}
                         onCancel={() => setClearingRequestId('')}
                         saving={clearingId === request.id}
+                        submitLabel="Clear Request"
+                      />
+                    ) : loggingRequestId === request.id ? (
+                      <TimeEntryForm
+                        technicians={technicians}
+                        onSubmit={(entry) => onLogTime(request.id, entry)}
+                        onCancel={() => setLoggingRequestId('')}
+                        saving={loggingId === request.id}
+                        submitLabel="Log Hours"
                       />
                     ) : editingRequestId === request.id ? (
                       <RequestEditForm
@@ -492,20 +521,48 @@ function RequestGroup({ title, requests, pianos, active, onClear, clearingId, on
                         {!active && <div><dt>Cleared</dt><dd>{request.clearedAt?.toDate ? request.clearedAt.toDate().toLocaleDateString() : '—'}</dd></div>}
                       </dl>
                       <p>{request.notes || 'No notes provided.'}</p>
-                    </div>
-                    {active && (
-                      <div className="request-card-actions">
-                        <button type="button" className="clear-request-button" disabled={deletingId === request.id || clearingId === request.id} onClick={() => onDelete(request.id)}>
-                          {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
-                        </button>
-                        <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id} onClick={() => setEditingRequestId(request.id)}>
-                          Edit Request
-                        </button>
-                        <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id} onClick={() => setClearingRequestId(request.id)}>
-                          Clear Request
-                        </button>
+                      <div className="request-time-log">
+                        <strong>Time Logged</strong>
+                        {request.timeEntries?.length ? (
+                          <div className="request-time-log-list">
+                            {request.timeEntries
+                              .slice()
+                              .sort((a, b) => String(b.workedAt?.toDate ? b.workedAt.toDate().getTime() : 0) - String(a.workedAt?.toDate ? a.workedAt.toDate().getTime() : 0))
+                              .map((entry) => {
+                                const technician = technicians.find((item) => item.id === entry.technicianId);
+                                return (
+                                  <div className="request-time-log-entry" key={entry.id}>
+                                    <span>{technician?.name || 'Unknown technician'}</span>
+                                    <span>{Number(entry.hours).toLocaleString(undefined, { maximumFractionDigits: 2 })} hour{Number(entry.hours) === 1 ? '' : 's'}</span>
+                                    <span>{entry.workedAt?.toDate ? entry.workedAt.toDate().toLocaleString() : '—'}</span>
+                                  </div>
+                                );
+                              })}
+                            <div className="request-time-log-total">
+                              Total: {request.timeEntries.reduce((sum, entry) => sum + Number(entry.hours || 0), 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} hours
+                            </div>
+                          </div>
+                        ) : <span className="request-time-log-empty">No time logged.</span>}
                       </div>
-                    )}
+                    </div>
+                    <div className="request-card-actions">
+                      {active && (
+                        <>
+                          <button type="button" className="clear-request-button" disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id} onClick={() => onDelete(request.id)}>
+                            {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
+                          </button>
+                          <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id} onClick={() => setEditingRequestId(request.id)}>
+                            Edit Request
+                          </button>
+                          <button type="button" className="clear-request-button" disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id} onClick={() => setClearingRequestId(request.id)}>
+                            Clear Request
+                          </button>
+                        </>
+                      )}
+                      <button type="button" className="clear-request-button" disabled={clearingId === request.id || loggingId === request.id} onClick={() => setLoggingRequestId(request.id)}>
+                        Log Hours
+                      </button>
+                    </div>
                     </>}
                   </article>
                 ))}
@@ -526,6 +583,7 @@ function ActiveRequestsPage() {
   const [clearingId, setClearingId] = useState('');
   const [updatingId, setUpdatingId] = useState('');
   const [deletingId, setDeletingId] = useState('');
+  const [loggingId, setLoggingId] = useState('');
   const [technicians, setTechnicians] = useState([]);
 
   useEffect(() => {
@@ -536,8 +594,16 @@ function ActiveRequestsPage() {
     ])
       .then(([pianoSnapshot, requestSnapshot, technicianSnapshot]) => {
         setPianos(pianoSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-        setRequests(requestSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })));
-        setTechnicians(technicianSnapshot.docs
+        const loadedRequests = requestSnapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+        return Promise.all(loadedRequests.map(async (request) => {
+          const timeSnapshot = await getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries'));
+          return {
+            ...request,
+            timeEntries: timeSnapshot.docs.map((item) => ({ id: item.id, ...item.data() })),
+          };
+        })).then((requestsWithTime) => {
+          setRequests(requestsWithTime);
+        }).then(() => setTechnicians(technicianSnapshot.docs
           .map((item) => ({ id: item.id, ...item.data() }))
           .filter((technician) => technician.active !== false)
           .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
@@ -546,29 +612,69 @@ function ActiveRequestsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  async function clearRequest(requestId, completion) {
+  async function clearRequest(requestId, entry) {
     setError('');
     setClearingId(requestId);
     try {
-      await updateDoc(doc(db, 'serviceRequests', requestId), {
+      const batch = writeBatch(db);
+      const requestRef = doc(db, 'serviceRequests', requestId);
+      const entryRef = doc(collection(db, 'serviceRequests', requestId, 'timeEntries'));
+      batch.set(entryRef, {
+        hours: entry.hours,
+        technicianId: entry.technicianId,
+        workedAt: entry.workedAt,
+        loggedAt: serverTimestamp(),
+      });
+      batch.update(requestRef, {
         status: 'cleared',
         clearedAt: serverTimestamp(),
-        hoursSpent: completion.hoursSpent,
-        completedByTechnicianId: completion.completedByTechnicianId,
       });
+      await batch.commit();
       setRequests((current) => current.map((request) =>
         request.id === requestId ? {
           ...request,
           status: 'cleared',
           clearedAt: { toDate: () => new Date() },
-          hoursSpent: completion.hoursSpent,
-          completedByTechnicianId: completion.completedByTechnicianId,
+          timeEntries: [...(request.timeEntries || []), {
+            id: entryRef.id,
+            hours: entry.hours,
+            technicianId: entry.technicianId,
+            workedAt: entry.workedAt,
+          }],
         } : request
       ));
     } catch (requestError) {
       setError(requestError.message || 'Unable to clear the service request.');
     } finally {
       setClearingId('');
+    }
+  }
+
+  async function logTime(requestId, entry) {
+    setError('');
+    setLoggingId(requestId);
+    try {
+      const entryRef = await addDoc(collection(db, 'serviceRequests', requestId, 'timeEntries'), {
+        hours: entry.hours,
+        technicianId: entry.technicianId,
+        workedAt: entry.workedAt,
+        loggedAt: serverTimestamp(),
+      });
+      setRequests((current) => current.map((request) =>
+        request.id === requestId ? {
+          ...request,
+          timeEntries: [...(request.timeEntries || []), {
+            id: entryRef.id,
+            hours: entry.hours,
+            technicianId: entry.technicianId,
+            workedAt: entry.workedAt,
+          }],
+        } : request
+      ));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to log the service time.');
+    } finally {
+      setLoggingId('');
     }
   }
 
@@ -593,6 +699,8 @@ function ActiveRequestsPage() {
     setError('');
     setDeletingId(requestId);
     try {
+      const timeSnapshot = await getDocs(collection(db, 'serviceRequests', requestId, 'timeEntries'));
+      await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
       await deleteDoc(doc(db, 'serviceRequests', requestId));
       setRequests((current) => current.filter((request) => request.id !== requestId));
     } catch (requestError) {
@@ -632,6 +740,8 @@ function ActiveRequestsPage() {
           onDelete={deleteRequest}
           deletingId={deletingId}
           technicians={technicians}
+          onLogTime={logTime}
+          loggingId={loggingId}
         />
       </section>
     )}
@@ -654,6 +764,8 @@ function ActiveRequestsPage() {
           onDelete={deleteRequest}
           deletingId={deletingId}
           technicians={technicians}
+          onLogTime={logTime}
+          loggingId={loggingId}
         />
       </section>
     )}
