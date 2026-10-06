@@ -1,108 +1,80 @@
 import { useEffect, useState } from 'react';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from './firebase';
 import './styles.css';
 
 function App() {
-  const [connected, setConnected] = useState(false);
   const [pianos, setPianos] = useState([]);
-  const [totalCount, setTotalCount] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  async function checkStatus() {
-    const response = await fetch('/api/gazelle/status');
-    const data = await response.json();
-    setConnected(data.connected);
-  }
-
-  async function connectGazelle() {
-    window.open('/api/gazelle/authorize', 'gazelle-auth', 'width=600,height=700');
-  }
-
-  async function loadPianos() {
-    setError('');
-
-    try {
-      const response = await fetch('/api/gazelle/pianos');
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Unable to retrieve pianos from Gazelle.');
-      }
-
-      if (data.errors?.length) {
-        throw new Error(data.errors.map((item) => item.message).join(', '));
-      }
-
-      setPianos(data.data?.allPianos?.nodes || []);
-      setTotalCount(data.data?.allPianos?.totalCount ?? null);
-    } catch (requestError) {
-      setError(requestError.message);
-    }
-  }
-
   useEffect(() => {
-    checkStatus();
+    async function loadPianos() {
+      try {
+        const snapshot = await getDocs(collection(db, 'pianos'));
 
-    function handleMessage(event) {
-      if (event.origin !== window.location.origin) {
-        return;
-      }
-
-      if (event.data?.type === 'gazelle-connected') {
-        setConnected(true);
+        setPianos(
+          snapshot.docs.map((document) => ({
+            id: document.id,
+            ...document.data(),
+          })),
+        );
+      } catch (requestError) {
+        setError(requestError.message || 'Unable to load piano records.');
+      } finally {
+        setLoading(false);
       }
     }
 
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
+    loadPianos();
   }, []);
 
   return (
     <main className="app">
-      <h1>Piano Service Tickets</h1>
-      <p>Gazelle integration proof of concept</p>
+      <header className="page-header">
+        <h1>Piano Records</h1>
+        <p>{pianos.length} piano records</p>
+      </header>
 
-      {!connected ? (
-        <button type="button" onClick={connectGazelle}>
-          Connect Gazelle
-        </button>
-      ) : (
-        <>
-          <p>Gazelle connected.</p>
-          <button type="button" onClick={loadPianos}>
-            Retrieve Pianos
-          </button>
-        </>
+      {loading && <p>Loading piano records...</p>}
+
+      {error && <p className="error">{error}</p>}
+
+      {!loading && !error && pianos.length === 0 && (
+        <p>No piano records found.</p>
       )}
 
-      {error && <p>{error}</p>}
-
-      {totalCount !== null && <p>Gazelle reports {totalCount} pianos.</p>}
-
-      {pianos.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Reference</th>
-              <th>Make</th>
-              <th>Model</th>
-              <th>Serial Number</th>
-              <th>Location</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pianos.map((piano) => (
-              <tr key={piano.id}>
-                <td>{piano.referenceId}</td>
-                <td>{piano.make}</td>
-                <td>{piano.model}</td>
-                <td>{piano.serialNumber}</td>
-                <td>{piano.location}</td>
-                <td>{piano.status}</td>
+      {!loading && !error && pianos.length > 0 && (
+        <div className="table-container">
+          <table className="piano-table">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Make</th>
+                <th>Model</th>
+                <th>Serial Number</th>
+                <th>Type</th>
+                <th>Year</th>
+                <th>Location</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {pianos.map((piano) => (
+                <tr key={piano.id}>
+                  <td>{piano.referenceId || '—'}</td>
+                  <td>{piano.make || '—'}</td>
+                  <td>{piano.model || '—'}</td>
+                  <td>{piano.serialNumber || '—'}</td>
+                  <td>{piano.type || '—'}</td>
+                  <td>{piano.year || '—'}</td>
+                  <td>{piano.location || '—'}</td>
+                  <td>{piano.status || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </main>
   );
