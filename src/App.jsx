@@ -67,18 +67,44 @@ function loadPianoRecords(setPianos, setError, setLoading) {
 
 function PianoRecordsPage() {
   const [pianos, setPianos] = useState([]);
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => loadPianoRecords(setPianos, setError, setLoading), []);
 
+  const filteredPianos = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return pianos;
+
+    return pianos.filter((piano) =>
+      [piano.make, piano.model, piano.serialNumber, piano.location]
+        .some((value) => String(value || '').toLowerCase().includes(query))
+    );
+  }, [pianos, search]);
+
   return <main className="app">
-    <header className="page-header"><h1>Piano Records</h1><p>{pianos.length} piano records</p></header>
+    <header className="page-header">
+      <h1>Piano Records</h1>
+      <p>{filteredPianos.length} of {pianos.length} piano records</p>
+    </header>
+    {!loading && !error && pianos.length > 0 && (
+      <div className="piano-search">
+        <input
+          type="search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search pianos..."
+          aria-label="Search piano records"
+        />
+      </div>
+    )}
     {loading && <p>Loading piano records...</p>}
     {error && <p className="error">{error}</p>}
     {!loading && !error && !pianos.length && <p>No piano records found.</p>}
-    {!loading && !error && pianos.length > 0 && <div className="table-container"><table className="piano-table">
+    {!loading && !error && pianos.length > 0 && !filteredPianos.length && <p>No piano records match your search.</p>}
+    {!loading && !error && filteredPianos.length > 0 && <div className="table-container"><table className="piano-table">
       <thead><tr><th>Make</th><th>Model</th><th>Serial Number</th><th>Location</th></tr></thead>
-      <tbody>{pianos.map((piano) => <tr key={piano.id}>
+      <tbody>{filteredPianos.map((piano) => <tr key={piano.id}>
         <td>{piano.make || '—'}</td><td>{piano.model || '—'}</td><td>{piano.serialNumber || '—'}</td><td>{piano.location || '—'}</td>
       </tr>)}</tbody>
     </table></div>}
