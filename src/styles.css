@@ -746,7 +746,8 @@ textarea:focus-visible {
 
 .piano-card-details strong {
   display: block;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .piano-card-actions {
