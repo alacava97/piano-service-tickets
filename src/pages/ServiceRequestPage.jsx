@@ -18,34 +18,78 @@ export default function ServiceRequestPage() {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
 
   useEffect(() => {
-    Promise.all([getPianos(), getServiceRequestSettings()])
-      .then(([loadedPianos, settings]) => {
+    let cancelled = false;
+
+    async function loadServiceRequestData() {
+      setError('');
+      try {
+        // Piano records are required for the form; settings are optional because
+        // the app already has a safe 14-day default if the settings read fails.
+        const loadedPianos = await getPianos();
+        if (cancelled) return;
         setPianos(loadedPianos);
 
-        if (
-          Number.isInteger(Number(settings.defaultDueDays)) &&
-          Number(settings.defaultDueDays) >= 0
-        ) {
-          setDefaultDueDays(Number(settings.defaultDueDays));
+        try {
+          const settings = await getServiceRequestSettings();
+          if (cancelled) return;
+
+          if (
+            Number.isInteger(Number(settings.defaultDueDays)) &&
+            Number(settings.defaultDueDays) >= 0
+          ) {
+            setDefaultDueDays(Number(settings.defaultDueDays));
+          }
+        } catch (settingsError) {
+          // A missing cached settings document while offline should not prevent
+          // the service-request form from loading. Keep the default due date.
+          console.warn(
+            'Unable to load service request settings; using the 14-day default.',
+            settingsError?.code || settingsError?.message || settingsError
+          );
         }
-      })
-      .catch((requestError) => {
-        setError(requestError.message || 'Unable to load service request data.');
-      })
-      .finally(() => setLoading(false));
+      } catch (requestError) {
+        if (!cancelled) {
+          setError(requestError.message || 'Unable to load piano records. Check your connection and try again.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    loadServiceRequestData();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const [selectedPianoId, setSelectedPianoId] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
+
     if (!selectedPianoId) {
       setOpenTickets([]);
-      return;
+      return () => {
+        cancelled = true;
+      };
     }
 
     getOpenTicketsForPiano(selectedPianoId)
-      .then(setOpenTickets)
-      .catch((requestError) => setError(requestError.message || 'Unable to check existing service requests.'));
+      .then((tickets) => {
+        if (!cancelled) {
+          setOpenTickets(tickets);
+          setError('');
+        }
+      })
+      .catch((requestError) => {
+        if (!cancelled) {
+          setError(requestError.message || 'Unable to check existing service requests. Check your connection and try again.');
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedPianoId]);
 
   async function submitRequest(form, context) {
