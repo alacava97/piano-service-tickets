@@ -3,8 +3,8 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
-  getDoc,
+  getDocs as firestoreGetDocs,
+  getDoc as firestoreGetDoc,
   query,
   runTransaction,
   where,
@@ -14,6 +14,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 
+
+import { traceFirestoreRead } from './firestoreDiagnostics';
+const getDocs = (reference) => traceFirestoreRead('getDocs', reference, () => firestoreGetDocs(reference));
+const getDoc = (reference) => traceFirestoreRead('getDoc', reference, () => firestoreGetDoc(reference));
 function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 }
