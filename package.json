@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "seed:service-requests": "node scripts/seedServiceRequests.js"
+    "seed:service-requests": "node scripts/seedServiceRequests.js",
+    "firestore:init": "node scripts/initializeFirestore.js",
+    "firestore:init:demo": "node scripts/initializeFirestore.js --demo"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
