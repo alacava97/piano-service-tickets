@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebase';
 
 export default function Navigation({ path, onNavigate }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
 
   const links = [
     ['/active-requests', 'Service Requests'],
@@ -14,6 +17,16 @@ export default function Navigation({ path, onNavigate }) {
   function handleNavigate(event, href) {
     onNavigate(event, href);
     setMenuOpen(false);
+  }
+
+  async function handleLogout() {
+    setLogoutError('');
+    try {
+      await signOut(auth);
+      setMenuOpen(false);
+    } catch {
+      setLogoutError('Unable to sign out. Please try again.');
+    }
   }
 
   return (
@@ -42,6 +55,14 @@ export default function Navigation({ path, onNavigate }) {
               {label}
             </a>
           ))}
+          <button
+            type="button"
+            className="navigation-logout-button"
+            onClick={handleLogout}
+          >
+            Sign out
+          </button>
+          {logoutError && <p className="navigation-logout-error" role="alert">{logoutError}</p>}
         </div>
       </div>
     </nav>
