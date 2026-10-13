@@ -1,6 +1,9 @@
-import { addDoc, collection, getDocs, serverTimestamp, updateDoc, doc, deleteDoc } from 'firebase/firestore';
+import { addDoc, collection, getDocs as firestoreGetDocs, serverTimestamp, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
+
+import { traceFirestoreRead } from './firestoreDiagnostics';
+const getDocs = (reference) => traceFirestoreRead('getDocs', reference, () => firestoreGetDocs(reference));
 const DEFAULT_LOCATIONS = ['Waltham', 'Newton'];
 
 export async function getLocations() {
