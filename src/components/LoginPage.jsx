@@ -40,8 +40,6 @@ export default function LoginPage() {
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="login-brand-mark" aria-hidden="true">P</div>
-        <p className="login-eyebrow">M. Steinert & Sons</p>
         <h1 id="login-title">Piano Service Tickets</h1>
         <p className="login-description">
           Sign in with your company Google account to access service tickets and piano records.
