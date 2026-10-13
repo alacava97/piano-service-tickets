@@ -28,6 +28,9 @@ export default function ServiceRequestPage() {
         const loadedPianos = await getPianos();
         if (cancelled) return;
         setPianos(loadedPianos);
+        // The form only needs the piano list to become usable. Do not keep the
+        // loading state active while an optional settings read is pending.
+        setLoading(false);
 
         try {
           const settings = await getServiceRequestSettings();
