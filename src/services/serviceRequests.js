@@ -15,7 +15,7 @@ function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 }
 
-export async function getServiceRequestsWithDetails() {
+async function internalGetServiceRequestsWithDetails() {
   const [pianoSnapshot, requestSnapshot, technicianSnapshot] = await Promise.all([
     getDocs(collection(db, 'pianos')),
     getDocs(collection(db, 'serviceRequests')),
@@ -45,12 +45,12 @@ export async function getServiceRequestsWithDetails() {
   return { pianos, requests, technicians };
 }
 
-export async function getServiceRequests() {
+async function internalGetServiceRequests() {
   const snapshot = await getDocs(collection(db, 'serviceRequests'));
   return mapSnapshot(snapshot);
 }
 
-export async function addRequestUpdate(requestId, { dueDate, note }) {
+async function internalAddRequestUpdate(requestId, { dueDate, note }) {
   await addDoc(collection(db, 'serviceRequests', requestId, 'updates'), {
     dueDate,
     note,
@@ -58,7 +58,7 @@ export async function addRequestUpdate(requestId, { dueDate, note }) {
   });
 }
 
-export async function createServiceRequests({ pianoId, serviceTypes, dueDate, priority, notes, requestConfirmationEmail }) {
+async function internalCreateServiceRequests({ pianoId, serviceTypes, dueDate, priority, notes, requestConfirmationEmail }) {
   const requestRefs = serviceTypes.map(() => doc(collection(db, 'serviceRequests')));
   const lockRefs = serviceTypes.map((serviceType) =>
     doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`)
@@ -106,7 +106,7 @@ export async function createServiceRequests({ pianoId, serviceTypes, dueDate, pr
   }));
 }
 
-export async function clearServiceRequest(request, entry) {
+async function internalClearServiceRequest(request, entry) {
   const batch = writeBatch(db);
   const requestRef = doc(db, 'serviceRequests', request.id);
   const entryRef = doc(collection(db, 'serviceRequests', request.id, 'timeEntries'));
@@ -135,7 +135,7 @@ export async function clearServiceRequest(request, entry) {
   };
 }
 
-export async function logServiceTime(requestId, entry) {
+async function internalLogServiceTime(requestId, entry) {
   const entryRef = await addDoc(
     collection(db, 'serviceRequests', requestId, 'timeEntries'),
     {
@@ -156,7 +156,7 @@ export async function logServiceTime(requestId, entry) {
   };
 }
 
-export async function reopenServiceRequest(request) {
+async function internalReopenServiceRequest(request) {
   const lockRef = doc(
     db,
     'activeServiceRequests',
@@ -186,7 +186,7 @@ export async function reopenServiceRequest(request) {
   });
 }
 
-export async function updateServiceRequest(request, updates) {
+async function internalUpdateServiceRequest(request, updates) {
   const nextPianoId = updates.pianoId ?? request.pianoId;
   const nextServiceType = updates.serviceType ?? request.serviceType;
 
@@ -224,7 +224,7 @@ export async function updateServiceRequest(request, updates) {
   });
 }
 
-export async function deleteServiceRequest(request) {
+async function internalDeleteServiceRequest(request) {
   const timeSnapshot = await getDocs(
     collection(db, 'serviceRequests', request.id, 'timeEntries')
   );
@@ -241,4 +241,49 @@ export async function deleteServiceRequest(request) {
       )
     );
   }
+}
+
+
+// Centralize Firestore diagnostics so missing documents and other database failures
+// are visible in the browser console while preserving the original error for the UI.
+async function withDatabaseErrorLogging(operation, callback) {
+  try {
+    return await callback();
+  } catch (error) {
+    const code = error?.code ?? 'unknown';
+    if (code === 'not-found' || /does not exist|not found/i.test(error?.message ?? '')) {
+      console.error(`[Firestore] Expected resource is missing during ${operation}.`, { code, error });
+    } else {
+      console.error(`[Firestore] Database operation failed: ${operation}.`, { code, error });
+    }
+    throw error;
+  }
+}
+
+export function getServiceRequestsWithDetails() {
+  return withDatabaseErrorLogging('load service requests and related resources', () => internalGetServiceRequestsWithDetails());
+}
+export function getServiceRequests() {
+  return withDatabaseErrorLogging('load service requests', () => internalGetServiceRequests());
+}
+export function addRequestUpdate(requestId, update) {
+  return withDatabaseErrorLogging(`add update to service request ${requestId}`, () => internalAddRequestUpdate(requestId, update));
+}
+export function createServiceRequests(input) {
+  return withDatabaseErrorLogging('create service requests', () => internalCreateServiceRequests(input));
+}
+export function clearServiceRequest(request, entry) {
+  return withDatabaseErrorLogging(`clear service request ${request?.id ?? 'unknown'}`, () => internalClearServiceRequest(request, entry));
+}
+export function logServiceTime(requestId, entry) {
+  return withDatabaseErrorLogging(`log service time for request ${requestId}`, () => internalLogServiceTime(requestId, entry));
+}
+export function reopenServiceRequest(request) {
+  return withDatabaseErrorLogging(`reopen service request ${request?.id ?? 'unknown'}`, () => internalReopenServiceRequest(request));
+}
+export function updateServiceRequest(request, updates) {
+  return withDatabaseErrorLogging(`update service request ${request?.id ?? 'unknown'}`, () => internalUpdateServiceRequest(request, updates));
+}
+export function deleteServiceRequest(request) {
+  return withDatabaseErrorLogging(`delete service request ${request?.id ?? 'unknown'}`, () => internalDeleteServiceRequest(request));
 }
