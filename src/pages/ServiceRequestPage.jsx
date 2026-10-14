@@ -359,11 +359,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
 
       {selectedPiano && (
         <section className="request-history-section">
-          <div className="request-section-header piano-detail-header">
-            <div>
-              <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
-              <p>Serial number: {selectedPiano.serialNumber || '—'} · Location: {selectedPiano.location || '—'}</p>
-            </div>
+          <div className="piano-history-toolbar">
             <div className="piano-detail-actions">
               <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
               <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel new request' : 'Submit a new request'}</button>
@@ -433,10 +429,6 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                 <label htmlFor="history-completed-through">Completed through</label>
                 <input id="history-completed-through" type="date" min={completedFrom || undefined} value={completedThrough} onChange={(event) => setCompletedThrough(event.target.value)} />
               </div>
-            </div>
-            <div className="history-filter-summary">
-              <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} requests</p>
-              <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
             </div>
             {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
               <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
