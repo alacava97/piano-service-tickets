@@ -21,6 +21,7 @@ export default function ActiveRequestsPage() {
   const [deletingId, setDeletingId] = useState('');
   const [loggingId, setLoggingId] = useState('');
   const [technicians, setTechnicians] = useState([]);
+  const [viewMode, setViewMode] = useState('piano');
 
   useEffect(() => {
     Promise.all([getTickets(), getActiveTechnicians()])
@@ -216,11 +217,70 @@ export default function ActiveRequestsPage() {
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
 
+      <div className="request-view-switcher" role="group" aria-label="Service request view">
+        <button
+          type="button"
+          className={viewMode === 'piano' ? 'submit-button' : 'clear-request-button'}
+          aria-pressed={viewMode === 'piano'}
+          onClick={() => setViewMode('piano')}
+        >
+          Group by Piano
+        </button>
+        <button
+          type="button"
+          className={viewMode === 'dueDate' ? 'submit-button' : 'clear-request-button'}
+          aria-pressed={viewMode === 'dueDate'}
+          onClick={() => setViewMode('dueDate')}
+        >
+          Sort by Due Date
+        </button>
+      </div>
+
+      {loading && <p>Loading service requests...</p>}
+      {error && <p className="error">{error}</p>}
+
       {!loading && !error && !activeTickets.length && !clearedTickets.length && (
         <p>No service requests match the selected filters.</p>
       )}
 
-      {!loading && !error && activeTickets.length > 0 && (
+      {!loading && !error && viewMode === 'dueDate' && (activeTickets.length + clearedTickets.length > 0) && (
+        <section className="request-history-group">
+          <header className="request-history-group-header">
+            <div>
+              <h2>All requests by due date</h2>
+              <p>Latest due dates first · active and completed requests together</p>
+            </div>
+            <span className="request-history-group-count">{activeTickets.length + clearedTickets.length}</span>
+          </header>
+          <div className="request-history-group-list">
+            <RequestGroup
+              pianos={pianos}
+              tickets={[...activeTickets, ...clearedTickets].sort((a, b) => {
+                const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
+                const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
+                return validB - validA;
+              })}
+              active={false}
+              mixedStatus
+              groupByPiano={false}
+              onClear={clearRequest}
+              clearingId={clearingId}
+              onUpdate={updateRequest}
+              updatingId={updatingId}
+              onDelete={deleteRequest}
+              deletingId={deletingId}
+              technicians={technicians}
+              onLogTime={logTime}
+              loggingId={loggingId}
+              onReopen={reopenRequest}
+            />
+          </div>
+        </section>
+      )}
+
+      {!loading && !error && viewMode === 'piano' && activeTickets.length > 0 && (
         <section className="request-history-group request-history-group--active">
           <header className="request-history-group-header">
             <div>
@@ -230,26 +290,26 @@ export default function ActiveRequestsPage() {
             <span className="request-history-group-count">{activeTickets.length}</span>
           </header>
           <div className="request-history-group-list">
-          <RequestGroup
-            pianos={pianos}
-            tickets={activeTickets}
-            active
-            onClear={clearRequest}
-            clearingId={clearingId}
-            onUpdate={updateRequest}
-            updatingId={updatingId}
-            onDelete={deleteRequest}
-            deletingId={deletingId}
-            technicians={technicians}
-            onLogTime={logTime}
-            loggingId={loggingId}
-            onReopen={reopenRequest}
-          />
+            <RequestGroup
+              pianos={pianos}
+              tickets={activeTickets}
+              active
+              onClear={clearRequest}
+              clearingId={clearingId}
+              onUpdate={updateRequest}
+              updatingId={updatingId}
+              onDelete={deleteRequest}
+              deletingId={deletingId}
+              technicians={technicians}
+              onLogTime={logTime}
+              loggingId={loggingId}
+              onReopen={reopenRequest}
+            />
           </div>
         </section>
       )}
 
-      {!loading && !error && clearedTickets.length > 0 && (
+      {!loading && !error && viewMode === 'piano' && clearedTickets.length > 0 && (
         <section className="request-history-group request-history-group--completed">
           <header className="request-history-group-header">
             <div>
@@ -259,21 +319,21 @@ export default function ActiveRequestsPage() {
             <span className="request-history-group-count">{clearedTickets.length}</span>
           </header>
           <div className="request-history-group-list">
-          <RequestGroup
-            pianos={pianos}
-            tickets={clearedTickets}
-            active={false}
-            onClear={clearRequest}
-            clearingId={clearingId}
-            onUpdate={updateRequest}
-            updatingId={updatingId}
-            onDelete={deleteRequest}
-            deletingId={deletingId}
-            technicians={technicians}
-            onLogTime={logTime}
-            loggingId={loggingId}
-            onReopen={reopenRequest}
-          />
+            <RequestGroup
+              pianos={pianos}
+              tickets={clearedTickets}
+              active={false}
+              onClear={clearRequest}
+              clearingId={clearingId}
+              onUpdate={updateRequest}
+              updatingId={updatingId}
+              onDelete={deleteRequest}
+              deletingId={deletingId}
+              technicians={technicians}
+              onLogTime={logTime}
+              loggingId={loggingId}
+              onReopen={reopenRequest}
+            />
           </div>
         </section>
       )}
