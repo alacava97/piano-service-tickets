@@ -65,7 +65,8 @@ function restoreValue(value, db) {
   if (Array.isArray(value)) return value.map((item) => restoreValue(item, db));
   if (!value || typeof value !== 'object') return value;
 
-  switch (value._type) {
+  const type = value._type ?? value.__type;
+  switch (type) {
     case 'timestamp':
       if (Number.isInteger(value.seconds) && Number.isInteger(value.nanoseconds)) {
         return new Timestamp(value.seconds, value.nanoseconds);
@@ -87,6 +88,11 @@ function restoreValue(value, db) {
     case 'bytes':
       if (typeof value.base64 !== 'string') throw new Error('Invalid bytes value in backup.');
       return Buffer.from(value.base64, 'base64');
+    case 'date':
+      if (typeof (value.iso ?? value.value) !== 'string' || Number.isNaN(Date.parse(value.iso ?? value.value))) {
+        throw new Error('Invalid date value in backup.');
+      }
+      return new Date(value.iso ?? value.value);
     default:
       return Object.fromEntries(
         Object.entries(value).map(([key, item]) => [key, restoreValue(item, db)]),
@@ -125,10 +131,22 @@ initializeApp({ credential: applicationDefault(), projectId });
 const db = getFirestore();
 
 async function main() {
-  const totalDocuments = validateCollectionTree(backup.collections);
+  let totalDocuments;
+  if (portableFormat) {
+    for (const item of backup.documents) {
+      if (!item || typeof item.path !== 'string' || !item.path || item.path.startsWith('/') ||
+          item.path.endsWith('/') || item.path.split('/').length % 2 !== 0 ||
+          !item.data || typeof item.data !== 'object' || Array.isArray(item.data)) {
+        throw new Error('Invalid document entry in portable backup; expected a document path and data object.');
+      }
+    }
+    totalDocuments = backup.documents.length;
+  } else {
+    totalDocuments = validateCollectionTree(backup.collections);
+  }
 
   console.log(`Backup file: ${backupPath}`);
-  console.log(`Source project: ${backup.projectId ?? '(not recorded)'}`);
+  console.log(`Source project: ${sourceProjectId ?? '(not recorded)'}`);
   console.log(`Target Firestore project: ${projectId}`);
   console.log(`Documents including subcollections: ${totalDocuments}`);
   console.log(`Mode: ${confirmed ? (skipExisting ? 'import, skipping existing docs' : 'import, overwrite matching docs') : 'dry run'}`);
@@ -178,9 +196,17 @@ async function main() {
   }
 
   try {
-    for (const [collectionId, documents] of Object.entries(backup.collections)) {
-      console.log(`Queueing collection: ${collectionId}`);
-      queueCollection(collectionId, documents);
+    if (portableFormat) {
+      for (const item of backup.documents) {
+        const ref = db.doc(item.path);
+        if (skipExisting) writer.create(ref, restoreValue(item.data, db));
+        else writer.set(ref, restoreValue(item.data, db));
+      }
+    } else {
+      for (const [collectionId, documents] of Object.entries(backup.collections)) {
+        console.log(`Queueing collection: ${collectionId}`);
+        queueCollection(collectionId, documents);
+      }
     }
     await writer.close();
   } catch (error) {
