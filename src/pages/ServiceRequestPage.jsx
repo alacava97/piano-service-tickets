@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
 import { getPianos, updatePiano } from '../services/pianos';
 import {
@@ -190,6 +191,8 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   }
 
   async function submitRequest(form, context) {
+    const authenticatedUser = auth.currentUser;
+    const submitterName = authenticatedUser?.displayName?.trim() || authenticatedUser?.email?.trim() || '';
     setError('');
     setSuccess('');
     setSubmitting(true);
@@ -198,7 +201,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
         await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
-          submitterName: form.submitterName.trim(),
+          submitterName,
         });
       } else {
         const date = new Date();
@@ -215,7 +218,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
           dueDate: form.dueDate || defaultDueDate,
           priority: form.priority,
           notes: form.notes.trim(),
-          submitterName: form.submitterName.trim(),
+          submitterName,
           requestConfirmationEmail: form.requestConfirmationEmail,
         });
       }
