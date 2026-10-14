@@ -11,3 +11,4 @@ firebase-backup.json
 firestore-backup.json
 firestore-export-*.json
 firestore-backups/
+firebase-debug.log
