@@ -37,6 +37,9 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [selectedPianoId, setSelectedPianoId] = useState(pianoId);
   const [showForm, setShowForm] = useState(false);
+  const [editingPiano, setEditingPiano] = useState(false);
+  const [pianoSaving, setPianoSaving] = useState(false);
+  const [pianoForm, setPianoForm] = useState({ make: '', model: '', serialNumber: '', location: '' });
 
   useEffect(() => {
     setSelectedPianoId(pianoId);
@@ -139,6 +142,35 @@ export default function ServiceRequestPage({ pianoId = '' }) {
       });
   }, [pianoTickets, statusFilter, serviceTypeFilter, dateFrom, dateTo, completedFrom, completedThrough]);
 
+  function startEditingPiano() {
+    setPianoForm({ make: selectedPiano?.make || '', model: selectedPiano?.model || '', serialNumber: selectedPiano?.serialNumber || '', location: selectedPiano?.location || '' });
+    setEditingPiano(true);
+    setError('');
+    setSuccess('');
+  }
+
+  async function savePiano(event) {
+    event.preventDefault();
+    if (!selectedPiano) return;
+    setError('');
+    setPianoSaving(true);
+    try {
+      const updated = await updatePiano(selectedPiano.id, {
+        make: pianoForm.make.trim(),
+        model: pianoForm.model.trim(),
+        serialNumber: pianoForm.serialNumber.trim(),
+        location: pianoForm.location.trim(),
+      });
+      setPianos((current) => current.map((piano) => piano.id === updated.id ? updated : piano));
+      setEditingPiano(false);
+      setSuccess('Piano record updated.');
+    } catch (saveError) {
+      setError(saveError.message || 'Unable to update the piano record.');
+    } finally {
+      setPianoSaving(false);
+    }
+  }
+
   async function submitRequest(form, context) {
     setError('');
     setSuccess('');
@@ -221,24 +253,28 @@ export default function ServiceRequestPage({ pianoId = '' }) {
 
       {selectedPiano && (
         <section className="request-history-section">
-          <div className="request-section-header">
+          <div className="request-section-header piano-detail-header">
             <div>
               <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
-              <p>
-                {[selectedPiano.serialNumber ? `Serial number: ${selectedPiano.serialNumber}` : '', selectedPiano.location]
-                  .filter(Boolean).join(' · ')}
-              </p>
+              <p>Serial number: {selectedPiano.serialNumber || '—'} · Location: {selectedPiano.location || '—'}</p>
               <p>{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
             </div>
-            <button
-              type="button"
-              className="submit-button"
-              onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }}
-              disabled={loading}
-            >
-              {showForm ? 'Cancel new request' : 'Submit a new request'}
-            </button>
+            <div className="piano-detail-actions">
+              <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
+              <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel new request' : 'Submit a new request'}</button>
+            </div>
           </div>
+          {editingPiano && (
+            <form className="service-request-form piano-detail-edit-form" onSubmit={savePiano}>
+              <div className="form-row">
+                <div className="form-field"><label htmlFor="detail-piano-make">Make</label><input id="detail-piano-make" value={pianoForm.make} onChange={(event) => setPianoForm((form) => ({ ...form, make: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-model">Model</label><input id="detail-piano-model" value={pianoForm.model} onChange={(event) => setPianoForm((form) => ({ ...form, model: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-serial">Serial number</label><input id="detail-piano-serial" value={pianoForm.serialNumber} onChange={(event) => setPianoForm((form) => ({ ...form, serialNumber: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-location">Location</label><select id="detail-piano-location" value={pianoForm.location} onChange={(event) => setPianoForm((form) => ({ ...form, location: event.target.value }))}><option value="">Select a location</option>{[...new Set(pianos.map((piano) => piano.location).filter(Boolean))].map((location) => <option key={location} value={location}>{location}</option>)}</select></div>
+              </div>
+              <div className="piano-detail-actions"><button className="submit-button" type="submit" disabled={pianoSaving}>{pianoSaving ? 'Saving…' : 'Save piano record'}</button><button className="clear-request-button" type="button" onClick={() => setEditingPiano(false)} disabled={pianoSaving}>Cancel</button></div>
+            </form>
+          )}
 
           {showForm && (
             <TicketForm
