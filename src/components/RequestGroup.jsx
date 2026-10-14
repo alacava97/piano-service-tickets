@@ -95,7 +95,7 @@ function RequestCard({
           <strong>{formatRequestType(request)}</strong>
           <span className="priority-label">Priority {request.priority ?? '—'}</span>
         </div>
-        <RequestCardContent request={request} active={active} />
+        <RequestCardContent request={request} active={active} technicians={technicians} />
       </div>
 
       <div className="request-card-actions">
