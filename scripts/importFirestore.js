@@ -48,14 +48,18 @@ try {
   process.exit(1);
 }
 
-if (!backup || !backup.collections || typeof backup.collections !== 'object' || Array.isArray(backup.collections)) {
-  console.error('Invalid backup format: expected a top-level "collections" object.');
+const portableFormat = backup?.format === 'firestore-portable-json' && Array.isArray(backup.documents);
+const collectionFormat = backup?.collections && typeof backup.collections === 'object' && !Array.isArray(backup.collections);
+
+if (!backup || (!portableFormat && !collectionFormat)) {
+  console.error('Invalid backup format: expected a "collections" object or firestore-portable-json "documents" array.');
   process.exit(1);
 }
 
-if (backup.projectId && backup.projectId !== projectId && !allowProjectMismatch) {
+const sourceProjectId = backup.projectId ?? backup.sourceProjectId;
+if (sourceProjectId && sourceProjectId !== projectId && !allowProjectMismatch) {
   console.error(
-    `Backup source project is "${backup.projectId}", but the app targets "${projectId}".\n` +
+    `Backup source project is "${sourceProjectId}", but the app targets "${projectId}".\\n` +
     'If this cross-project import is intentional, rerun with --allow-project-mismatch.',
   );
   process.exit(1);
