@@ -104,6 +104,7 @@ function RequestCard({
             <dl className="request-summary">
               <div><dt>Due</dt><dd>{formatDate(request.dueDate)}</dd></div>
               <div><dt>Submitted</dt><dd>{formatDate(request.createdAt)}</dd></div>
+              {request.submitterName && <div><dt>Submitted by</dt><dd>{request.submitterName}</dd></div>}
               <div><dt>Notes</dt><dd>{request.notes || 'No notes provided.'}</dd></div>
             </dl>
           </div>
@@ -114,6 +115,7 @@ function RequestCard({
               <dl className="request-summary">
                 <div><dt>Due</dt><dd>{formatDate(update.dueDate)}</dd></div>
                 <div><dt>Submitted</dt><dd>{formatDate(update.createdAt)}</dd></div>
+                {update.submitterName && <div><dt>Submitted by</dt><dd>{update.submitterName}</dd></div>}
                 <div><dt>Notes</dt><dd>{update.note || 'No notes provided.'}</dd></div>
               </dl>
             </div>
@@ -218,14 +220,14 @@ export default function RequestGroup({
     });
 
     groups.forEach((items) => items.sort((a, b) => {
-      if (active) {
-        const priorityDifference = Number(b.priority || 0) - Number(a.priority || 0);
-        if (priorityDifference) return priorityDifference;
-        return String(a.dueDate || '').localeCompare(String(b.dueDate || ''));
-      }
+      const dueDateA = String(a.dueDate || '9999-12-31');
+      const dueDateB = String(b.dueDate || '9999-12-31');
+      const dueDateDifference = dueDateA.localeCompare(dueDateB);
+      if (dueDateDifference) return dueDateDifference;
 
-      return String(b.clearedAt?.toDate ? b.clearedAt.toDate().getTime() : 0)
-        - String(a.clearedAt?.toDate ? a.clearedAt.toDate().getTime() : 0);
+      const priorityA = Number.isFinite(Number(a.priority)) ? Number(a.priority) : Number.POSITIVE_INFINITY;
+      const priorityB = Number.isFinite(Number(b.priority)) ? Number(b.priority) : Number.POSITIVE_INFINITY;
+      return priorityA - priorityB;
     }));
 
     return groups;
