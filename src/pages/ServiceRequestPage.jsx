@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
+import RequestCardContent from '../components/RequestCardContent';
 import { getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
@@ -21,15 +22,6 @@ function formatDate(value) {
     : date.toLocaleDateString();
 }
 
-function formatDateTime(value) {
-  if (!value) return '—';
-  const date = typeof value?.toDate === 'function'
-    ? value.toDate()
-    : value instanceof Date
-      ? value
-      : new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
-}
 
 function displayServiceType(ticket) {
   return ticket.serviceType === 'Other' && ticket.otherServiceType
@@ -395,64 +387,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                             {ticket.status === 'open' ? 'Active' : ticket.status || 'Unknown'}
                           </span>
                         </div>
-                        <dl className="request-history-details">
-                          <div><dt>Due date</dt><dd>{formatDate(ticket.dueDate)}</dd></div>
-                          <div><dt>Priority</dt><dd>{ticket.priority ?? '—'}</dd></div>
-                          {ticket.clearedAt && <div><dt>Completed</dt><dd>{formatDate(ticket.clearedAt)}</dd></div>}
-                        </dl>
-                        <div className="request-history-entries">
-                          <h4>Request entries</h4>
-                          {[
-                            { id: 'original', dueDate: ticket.dueDate, createdAt: ticket.createdAt, note: ticket.notes, submitterName: ticket.submitterName },
-                            ...(ticket.updates || []).map((update) => ({
-                              id: update.id,
-                              dueDate: update.dueDate,
-                              createdAt: update.createdAt,
-                              note: update.note,
-                              submitterName: update.submitterName,
-                            })),
-                          ].map((entry, index) => (
-                            <div className="request-history-entry" key={entry.id}>
-                              <strong>Request {index + 1}</strong>
-                              <dl className="request-history-details">
-                                <div><dt>Submitted</dt><dd>{formatDateTime(entry.createdAt)}</dd></div>
-                                <div><dt>Due date</dt><dd>{formatDate(entry.dueDate)}</dd></div>
-                                {entry.submitterName && <div><dt>Submitted by</dt><dd>{entry.submitterName}</dd></div>}
-                              </dl>
-                              <p>{entry.note || 'No notes provided.'}</p>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="request-history-time-logs">
-                          <h4>Time logged</h4>
-                          {ticket.timeEntries?.length ? (
-                            <>
-                              <div className="request-history-time-list">
-                                {ticket.timeEntries
-                                  .slice()
-                                  .sort((a, b) => {
-                                    const time = (value) => {
-                                      const parsed = typeof value?.toDate === 'function'
-                                        ? value.toDate().getTime()
-                                        : value ? new Date(value).getTime() : 0;
-                                      return Number.isFinite(parsed) ? parsed : 0;
-                                    };
-                                    return time(b.workedAt) - time(a.workedAt);
-                                  })
-                                  .map((entry) => (
-                                    <div className="request-history-time-entry" key={entry.id}>
-                                      <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
-                                      <div><span>Hours</span><strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></div>
-                                      {entry.serviceNotes && <p>{entry.serviceNotes}</p>}
-                                    </div>
-                                  ))}
-                              </div>
-                              <p className="request-history-time-total">
-                                Total: {ticket.timeEntries.reduce((sum, entry) => sum + Number(entry.hours || 0), 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} hours
-                              </p>
-                            </>
-                          ) : <p className="request-history-time-empty">No time logged.</p>}
-                        </div>
+                        <RequestCardContent request={ticket} active={ticket.status === 'open'} showOverview />
                       </article>
                     ))}
                   </div>
