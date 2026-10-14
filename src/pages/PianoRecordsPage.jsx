@@ -49,7 +49,7 @@ function PianoForm({ form, locations, saving, onChange, onSubmit, onCancel, isNe
   );
 }
 
-export default function PianoRecordsPage({ locations }) {
+export default function PianoRecordsPage({ locations, onNavigate }) {
   const [pianos, setPianos] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -208,7 +208,19 @@ export default function PianoRecordsPage({ locations }) {
       {!loading && !error && filteredPianos.length > 0 && (
         <div className="piano-list">
           {filteredPianos.map((piano) => (
-            <article className="piano-card" key={piano.id}>
+            <article
+              className="piano-card piano-card-clickable"
+              key={piano.id}
+              role="link"
+              tabIndex={0}
+              onClick={() => onNavigate?.(`/pianos/${encodeURIComponent(piano.id)}`)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onNavigate?.(`/pianos/${encodeURIComponent(piano.id)}`);
+                }
+              }}
+            >
               <div className="piano-card-details">
                 <div><span>Make</span><strong>{piano.make || '—'}</strong></div>
                 <div><span>Model</span><strong>{piano.model || '—'}</strong></div>
@@ -219,7 +231,7 @@ export default function PianoRecordsPage({ locations }) {
                 <button
                   type="button"
                   className="clear-request-button"
-                  onClick={() => startEditPiano(piano)}
+                  onClick={(event) => { event.stopPropagation(); startEditPiano(piano); }}
                   disabled={deletingId === piano.id}
                 >
                   Edit
@@ -227,7 +239,7 @@ export default function PianoRecordsPage({ locations }) {
                 <button
                   type="button"
                   className="clear-request-button"
-                  onClick={() => handleDeletePiano(piano.id)}
+                  onClick={(event) => { event.stopPropagation(); handleDeletePiano(piano.id); }}
                   disabled={deletingId === piano.id}
                 >
                   {deletingId === piano.id ? 'Deleting...' : 'Delete'}
