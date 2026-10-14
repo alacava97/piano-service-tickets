@@ -1590,3 +1590,72 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 13px;
 }
+
+
+/* Consistent request-entry rows and detailed time logs in piano history */
+.request-history-entries,
+.request-history-time-logs {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+.request-history-entries h4,
+.request-history-time-logs h4 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+.request-history-entry,
+.request-history-time-entry {
+  padding: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-small);
+  background: var(--surface-muted);
+}
+.request-history-entry + .request-history-entry,
+.request-history-time-entry + .request-history-time-entry {
+  margin-top: 8px;
+}
+.request-history-entry > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.request-history-entry .request-history-details {
+  margin: 0 0 8px;
+}
+.request-history-entry > p,
+.request-history-time-entry > p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.request-history-time-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.request-history-time-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, auto);
+  gap: 8px 16px;
+}
+.request-history-time-entry > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.request-history-time-entry span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.request-history-time-entry > p {
+  grid-column: 1 / -1;
+}
+.request-history-time-total {
+  margin: 10px 0 0;
+  font-weight: 700;
+}
+.request-history-time-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
