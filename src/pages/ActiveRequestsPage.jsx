@@ -223,8 +223,8 @@ export default function ActiveRequestsPage() {
       {!loading && !error && activeTickets.length > 0 && (
         <section className="request-history-section">
           <div className="request-section-header">
-            <h2>Active Requests</h2>
-            <p>Open service requests grouped by piano.</p>
+            <h2>Active requests</h2>
+            <p>Work that still needs attention</p>
           </div>
           <RequestGroup
             pianos={pianos}
@@ -247,8 +247,8 @@ export default function ActiveRequestsPage() {
       {!loading && !error && clearedTickets.length > 0 && (
         <section className="request-history-section">
           <div className="request-section-header">
-            <h2>Request History</h2>
-            <p>Previously cleared service requests grouped by piano.</p>
+            <h2>Completed &amp; closed requests</h2>
+            <p>Previously serviced or closed requests</p>
           </div>
           <RequestGroup
             pianos={pianos}
