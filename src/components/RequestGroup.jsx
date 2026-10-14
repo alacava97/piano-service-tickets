@@ -173,6 +173,8 @@ export default function RequestGroup({
   onReopen,
   pianos,
   expandAllWithoutPianoHeader = false,
+  groupByPiano = true,
+  mixedStatus = false,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
@@ -213,6 +215,38 @@ export default function RequestGroup({
           .localeCompare(String(b.piano?.referenceId || b.pianoId))
       )
   ), [requestsByPiano]);
+
+  if (!groupByPiano) {
+    return (
+      <div className="active-request-list">
+        {tickets.map((request) => (
+          <article className="active-request-card" key={request.id}>
+            <RequestCard
+                      request={request}
+                      active={mixedStatus ? request.status === 'open' : active}
+                      technicians={technicians}
+                      onClear={onClear}
+                      clearingId={clearingId}
+                      onUpdate={onUpdate}
+                      updatingId={updatingId}
+                      onDelete={onDelete}
+                      deletingId={deletingId}
+                      onLogTime={onLogTime}
+                      loggingId={loggingId}
+                      onReopen={onReopen}
+                      pianos={pianos}
+                      editingRequestId={editingRequestId}
+                      setEditingRequestId={setEditingRequestId}
+                      clearingRequestId={clearingRequestId}
+                      setClearingRequestId={setClearingRequestId}
+                      loggingRequestId={loggingRequestId}
+                      setLoggingRequestId={setLoggingRequestId}
+            />
+          </article>
+        ))}
+      </div>
+    );
+  }
 
   if (!pianoRows.length) return null;
 
