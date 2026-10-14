@@ -14,6 +14,7 @@ const emptyForm = {
 
 export default function TicketForm({
   ticket,
+  initialPianoId = '',
   pianos,
   loading = false,
   mode = 'edit',
@@ -29,6 +30,7 @@ export default function TicketForm({
 }) {
   const [form, setForm] = useState(() => ({
     ...emptyForm,
+    pianoId: initialPianoId,
     ...(ticket
       ? {
           pianoId: ticket.pianoId || '',
@@ -142,8 +144,8 @@ export default function TicketForm({
     });
 
     if (saved && mode === 'create') {
-      setForm(emptyForm);
-      onPianoChange?.('');
+      setForm({ ...emptyForm, pianoId: initialPianoId });
+      onPianoChange?.(initialPianoId);
     }
   }
 
