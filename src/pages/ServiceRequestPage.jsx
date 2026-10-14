@@ -146,9 +146,17 @@ export default function ServiceRequestPage({ pianoId = '' }) {
         return true;
       })
       .sort((a, b) => {
-        // Keep active requests first, then sort each group newest to oldest.
+        // Keep active requests first; within each group, show the earliest due date,
+        // then the lowest numeric priority.
         const activeOrder = Number(b.status === 'open') - Number(a.status === 'open');
-        return activeOrder || timestamp(b.createdAt) - timestamp(a.createdAt);
+        if (activeOrder) return activeOrder;
+        const dueDateA = String(a.dueDate || '9999-12-31');
+        const dueDateB = String(b.dueDate || '9999-12-31');
+        const dueDateOrder = dueDateA.localeCompare(dueDateB);
+        if (dueDateOrder) return dueDateOrder;
+        const priorityA = Number.isFinite(Number(a.priority)) ? Number(a.priority) : Number.POSITIVE_INFINITY;
+        const priorityB = Number.isFinite(Number(b.priority)) ? Number(b.priority) : Number.POSITIVE_INFINITY;
+        return priorityA - priorityB;
       });
   }, [pianoTickets, statusFilter, serviceTypeFilter, dateFrom, dateTo, completedFrom, completedThrough]);
 
@@ -190,6 +198,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
         await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
+          submitterName: form.submitterName.trim(),
         });
       } else {
         const date = new Date();
@@ -206,6 +215,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
           dueDate: form.dueDate || defaultDueDate,
           priority: form.priority,
           notes: form.notes.trim(),
+          submitterName: form.submitterName.trim(),
           requestConfirmationEmail: form.requestConfirmationEmail,
         });
       }
@@ -390,12 +400,13 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                         <div className="request-history-entries">
                           <h4>Request entries</h4>
                           {[
-                            { id: 'original', dueDate: ticket.dueDate, createdAt: ticket.createdAt, note: ticket.notes },
+                            { id: 'original', dueDate: ticket.dueDate, createdAt: ticket.createdAt, note: ticket.notes, submitterName: ticket.submitterName },
                             ...(ticket.updates || []).map((update) => ({
                               id: update.id,
                               dueDate: update.dueDate,
                               createdAt: update.createdAt,
                               note: update.note,
+                              submitterName: update.submitterName,
                             })),
                           ].map((entry, index) => (
                             <div className="request-history-entry" key={entry.id}>
@@ -403,6 +414,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                               <dl className="request-history-details">
                                 <div><dt>Submitted</dt><dd>{formatDateTime(entry.createdAt)}</dd></div>
                                 <div><dt>Due date</dt><dd>{formatDate(entry.dueDate)}</dd></div>
+                                {entry.submitterName && <div><dt>Submitted by</dt><dd>{entry.submitterName}</dd></div>}
                               </dl>
                               <p>{entry.note || 'No notes provided.'}</p>
                             </div>
