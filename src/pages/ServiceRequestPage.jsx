@@ -346,44 +346,60 @@ export default function ServiceRequestPage({ pianoId = '' }) {
             <p>No requests match the selected filters.</p>
           ) : (
             <div className="piano-request-history">
-              {filteredTickets.map((ticket) => (
-                <article className="request-card" key={ticket.id}>
-                  <div className="request-section-header">
+              {[
+                { key: 'active', title: 'Active requests', description: 'Work that still needs attention', items: filteredTickets.filter((ticket) => ticket.status === 'open') },
+                { key: 'completed', title: 'Completed & closed requests', description: 'Previously serviced or closed requests', items: filteredTickets.filter((ticket) => ticket.status !== 'open') },
+              ].map((group) => group.items.length > 0 && (
+                <section className={`request-history-group request-history-group--${group.key}`} key={group.key} aria-labelledby={`history-group-${group.key}`}>
+                  <header className="request-history-group-header">
                     <div>
-                      <h3>{displayServiceType(ticket)}</h3>
-                      <p>Submitted {formatDate(ticket.createdAt)}</p>
+                      <h3 id={`history-group-${group.key}`}>{group.title}</h3>
+                      <p>{group.description}</p>
                     </div>
-                    <span className={`request-status-badge ${ticket.status === 'open' ? 'active' : 'cleared'}`}>
-                      {ticket.status === 'open' ? 'Active' : ticket.status || 'Unknown'}
-                    </span>
-                  </div>
-                  <dl className="request-history-details">
-                    <div><dt>Due date</dt><dd>{formatDate(ticket.dueDate)}</dd></div>
-                    <div><dt>Priority</dt><dd>{ticket.priority ?? '—'}</dd></div>
-                    {ticket.clearedAt && <div><dt>Completed</dt><dd>{formatDate(ticket.clearedAt)}</dd></div>}
-                  </dl>
-                  {ticket.notes && <p className="request-history-notes">{ticket.notes}</p>}
-                  {ticket.updates?.length > 0 && (
-                    <div className="request-history-updates">
-                      <h4>Updates</h4>
-                      {ticket.updates
-                        .slice()
-                        .sort((a, b) => formatDate(b.createdAt).localeCompare(formatDate(a.createdAt)))
-                        .map((update) => (
-                          <div className="request-history-update" key={update.id}>
-                            {update.note && <p>{update.note}</p>}
-                            {update.dueDate && <p>Additional due date: {formatDate(update.dueDate)}</p>}
-                            <small>{formatDate(update.createdAt)}</small>
+                    <span className="request-history-group-count">{group.items.length}</span>
+                  </header>
+                  <div className="request-history-group-list">
+                    {group.items.map((ticket) => (
+                      <article className="request-card" key={ticket.id}>
+                        <div className="request-section-header">
+                          <div>
+                            <h3>{displayServiceType(ticket)}</h3>
+                            <p>Submitted {formatDate(ticket.createdAt)}</p>
                           </div>
-                        ))}
-                    </div>
-                  )}
-                  {ticket.timeEntries?.length > 0 && (
-                    <p className="request-history-time">
-                      {ticket.timeEntries.length} work log entr{ticket.timeEntries.length === 1 ? 'y' : 'ies'}
-                    </p>
-                  )}
-                </article>
+                          <span className={`request-status-badge ${ticket.status === 'open' ? 'active' : 'cleared'}`}>
+                            {ticket.status === 'open' ? 'Active' : ticket.status || 'Unknown'}
+                          </span>
+                        </div>
+                        <dl className="request-history-details">
+                          <div><dt>Due date</dt><dd>{formatDate(ticket.dueDate)}</dd></div>
+                          <div><dt>Priority</dt><dd>{ticket.priority ?? '—'}</dd></div>
+                          {ticket.clearedAt && <div><dt>Completed</dt><dd>{formatDate(ticket.clearedAt)}</dd></div>}
+                        </dl>
+                        {ticket.notes && <p className="request-history-notes">{ticket.notes}</p>}
+                        {ticket.updates?.length > 0 && (
+                          <div className="request-history-updates">
+                            <h4>Updates</h4>
+                            {ticket.updates
+                              .slice()
+                              .sort((a, b) => formatDate(b.createdAt).localeCompare(formatDate(a.createdAt)))
+                              .map((update) => (
+                                <div className="request-history-update" key={update.id}>
+                                  {update.note && <p>{update.note}</p>}
+                                  {update.dueDate && <p>Additional due date: {formatDate(update.dueDate)}</p>}
+                                  <small>{formatDate(update.createdAt)}</small>
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                        {ticket.timeEntries?.length > 0 && (
+                          <p className="request-history-time">
+                            {ticket.timeEntries.length} work log entr{ticket.timeEntries.length === 1 ? 'y' : 'ies'}
+                          </p>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </section>
               ))}
             </div>
           )}
