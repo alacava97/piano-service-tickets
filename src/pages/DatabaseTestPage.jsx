@@ -13,16 +13,16 @@ const COLLECTIONS = [
 const TIMEOUT_MS = 15000;
 
 function withTimeout(promise, timeoutMs = TIMEOUT_MS) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => {
-      setTimeout(() => {
-        const error = new Error(`Request timed out after ${timeoutMs / 1000} seconds.`);
-        error.code = 'timeout';
-        reject(error);
-      }, timeoutMs);
-    }),
-  ]);
+  let timeoutId;
+  const timeout = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      const error = new Error(`Request timed out after ${timeoutMs / 1000} seconds.`);
+      error.code = 'timeout';
+      reject(error);
+    }, timeoutMs);
+  });
+
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timeoutId));
 }
 
 function errorMessage(error) {
