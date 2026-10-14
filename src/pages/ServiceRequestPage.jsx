@@ -257,7 +257,6 @@ export default function ServiceRequestPage({ pianoId = '' }) {
             <div>
               <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
               <p>Serial number: {selectedPiano.serialNumber || '—'} · Location: {selectedPiano.location || '—'}</p>
-              <p>{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
             </div>
             <div className="piano-detail-actions">
               <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
@@ -329,7 +328,10 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                 <input id="history-completed-through" type="date" min={completedFrom || undefined} value={completedThrough} onChange={(event) => setCompletedThrough(event.target.value)} />
               </div>
             </div>
-            <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} requests</p>
+            <div className="history-filter-summary">
+              <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} requests</p>
+              <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
+            </div>
             {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
               <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
                 Clear filters
