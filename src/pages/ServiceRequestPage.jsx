@@ -99,6 +99,37 @@ export default function ServiceRequestPage({ pianoId = '' }) {
     [tickets, selectedPianoId]
   );
   const openTickets = pianoTickets.filter((ticket) => ticket.status === 'open');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [serviceTypeFilter, setServiceTypeFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
+  const serviceTypeOptions = [...new Set(pianoTickets.map(displayServiceType))].sort((a, b) => a.localeCompare(b));
+  const filteredTickets = useMemo(() => {
+    const timestamp = (value) => {
+      if (typeof value?.toDate === 'function') return value.toDate().getTime();
+      const parsed = value ? new Date(value).getTime() : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
+    return pianoTickets
+      .filter((ticket) => {
+        const active = ticket.status === 'open';
+        if (statusFilter === 'active' && !active) return false;
+        if (statusFilter === 'closed' && active) return false;
+        if (serviceTypeFilter !== 'all' && displayServiceType(ticket) !== serviceTypeFilter) return false;
+
+        const created = timestamp(ticket.createdAt);
+        if (dateFrom && created < new Date(dateFrom + 'T00:00:00').getTime()) return false;
+        if (dateTo && created > new Date(dateTo + 'T23:59:59.999').getTime()) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        // Keep active requests first, then sort each group newest to oldest.
+        const activeOrder = Number(b.status === 'open') - Number(a.status === 'open');
+        return activeOrder || timestamp(b.createdAt) - timestamp(a.createdAt);
+      });
+  }, [pianoTickets, statusFilter, serviceTypeFilter, dateFrom, dateTo]);
 
   async function submitRequest(form, context) {
     setError('');
@@ -218,13 +249,51 @@ export default function ServiceRequestPage({ pianoId = '' }) {
             />
           )}
 
+          <section className="service-history-filters" aria-label="Filter service history">
+            <div className="form-row">
+              <div className="form-field">
+                <label htmlFor="history-status-filter">Request status</label>
+                <select id="history-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  <option value="all">All requests</option>
+                  <option value="active">Active only</option>
+                  <option value="closed">Completed / closed only</option>
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="history-type-filter">Service type</label>
+                <select id="history-type-filter" value={serviceTypeFilter} onChange={(event) => setServiceTypeFilter(event.target.value)}>
+                  <option value="all">All service types</option>
+                  {serviceTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </div>
+            </div>
+            <div className="form-row">
+              <div className="form-field">
+                <label htmlFor="history-date-from">Submitted from</label>
+                <input id="history-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="history-date-to">Submitted through</label>
+                <input id="history-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
+              </div>
+            </div>
+            <p className="form-notice">Active requests appear first; requests are then sorted by submission date, newest first. Showing {filteredTickets.length} of {pianoTickets.length} requests.</p>
+            {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo) && (
+              <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); }}>
+                Clear filters
+              </button>
+            )}
+          </section>
+
           {ticketsLoading ? (
             <p>Loading service request history…</p>
           ) : !pianoTickets.length ? (
             <p>No service requests have been recorded for this piano.</p>
+          ) : !filteredTickets.length ? (
+            <p>No requests match the selected filters.</p>
           ) : (
             <div className="piano-request-history">
-              {pianoTickets.map((ticket) => (
+              {filteredTickets.map((ticket) => (
                 <article className="request-card" key={ticket.id}>
                   <div className="request-section-header">
                     <div>
