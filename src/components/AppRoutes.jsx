@@ -3,6 +3,7 @@ import ServiceRequestPage from '../pages/ServiceRequestPage';
 import ActiveRequestsPage from '../pages/ActiveRequestsPage';
 import TechniciansPage from '../pages/TechniciansPage';
 import SettingsPage from '../pages/SettingsPage';
+import DatabaseTestPage from '../pages/DatabaseTestPage';
 
 export default function AppRoutes({ path, locations, setLocations, locationsLoading }) {
   switch (path) {
@@ -20,6 +21,8 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
           loading={locationsLoading}
         />
       );
+    case '/database-test':
+      return <DatabaseTestPage />;
     case '/pianos':
     default:
       return <PianoRecordsPage locations={locations} />;
