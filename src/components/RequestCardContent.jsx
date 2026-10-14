@@ -20,7 +20,7 @@ function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
 }
 
-export default function RequestCardContent({ request, active, showOverview = false }) {
+export default function RequestCardContent({ request, active, showOverview = false, technicians = [] }) {
   const entries = [
     {
       id: 'original',
@@ -56,6 +56,11 @@ export default function RequestCardContent({ request, active, showOverview = fal
           {request.clearedAt && <div><dt>Completed</dt><dd>{formatDate(request.clearedAt)}</dd></div>}
         </dl>
       )}
+      {!active && request.clearedAt && !showOverview && (
+        <dl className="request-summary request-meta-summary">
+          <div><dt>Cleared</dt><dd>{formatDate(request.clearedAt)}</dd></div>
+        </dl>
+      )}
 
       <div className="request-history-entries">
         <h4>Request entries</h4>
@@ -77,13 +82,17 @@ export default function RequestCardContent({ request, active, showOverview = fal
         {timeEntries.length ? (
           <>
             <div className="request-history-time-list">
-              {timeEntries.map((entry) => (
-                <div className="request-history-time-entry" key={entry.id}>
-                  <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
-                  <div><span>Hours</span><strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></div>
-                  {entry.serviceNotes && <p>{entry.serviceNotes}</p>}
-                </div>
-              ))}
+              {timeEntries.map((entry) => {
+                const technician = technicians.find((item) => item.id === entry.technicianId);
+                return (
+                  <div className="request-history-time-entry" key={entry.id}>
+                    {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
+                    <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
+                    <div><span>Hours</span><strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></div>
+                    {entry.serviceNotes && <p>{entry.serviceNotes}</p>}
+                  </div>
+                );
+              })}
             </div>
             <p className="request-history-time-total">
               Total: {totalHours.toLocaleString(undefined, { maximumFractionDigits: 2 })} hours
