@@ -15,6 +15,7 @@ const emptyForm = {
 export default function TicketForm({
   ticket,
   initialPianoId = '',
+  pianoLocked = false,
   pianos,
   loading = false,
   mode = 'edit',
@@ -159,6 +160,13 @@ export default function TicketForm({
         <label>Piano</label>
         {loading ? (
           <p>Loading pianos...</p>
+        ) : pianoLocked ? (
+          <p>{(() => {
+            const piano = pianos.find((item) => item.id === form.pianoId);
+            return piano
+              ? [[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `S/N ${piano.serialNumber}` : '', piano.location].filter(Boolean).join(' · ')
+              : 'Selected piano';
+          })()}</p>
         ) : (
           <PianoSearch
             pianos={pianos}
