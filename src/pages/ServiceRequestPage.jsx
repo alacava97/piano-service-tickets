@@ -294,8 +294,9 @@ export default function ServiceRequestPage({ pianoId = '' }) {
           )}
 
           {pianoId && (
-          <section className="service-history-filters" aria-labelledby="service-history-filters-heading">\n            <h3 id="service-history-filters-heading">Filters</h3>
-            <div className="form-row">
+          <section className="service-history-filters" aria-labelledby="service-history-filters-heading">
+            <h3 id="service-history-filters-heading">Filters</h3>
+            <div className="history-filter-grid">
               <div className="form-field">
                 <label htmlFor="history-status-filter">Request status</label>
                 <select id="history-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -311,8 +312,6 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                   {serviceTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </div>
-            </div>
-            <div className="form-row">
               <div className="form-field">
                 <label htmlFor="history-date-from">Submitted from</label>
                 <input id="history-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
