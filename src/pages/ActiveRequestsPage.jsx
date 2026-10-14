@@ -221,11 +221,15 @@ export default function ActiveRequestsPage() {
       )}
 
       {!loading && !error && activeTickets.length > 0 && (
-        <section className="request-history-section">
-          <div className="request-section-header">
-            <h2>Active requests</h2>
-            <p>Work that still needs attention</p>
-          </div>
+        <section className="request-history-group request-history-group--active">
+          <header className="request-history-group-header">
+            <div>
+              <h2>Active requests</h2>
+              <p>Work that still needs attention</p>
+            </div>
+            <span className="request-history-group-count">{activeTickets.length}</span>
+          </header>
+          <div className="request-history-group-list">
           <RequestGroup
             pianos={pianos}
             tickets={activeTickets}
@@ -241,15 +245,20 @@ export default function ActiveRequestsPage() {
             loggingId={loggingId}
             onReopen={reopenRequest}
           />
+          </div>
         </section>
       )}
 
       {!loading && !error && clearedTickets.length > 0 && (
-        <section className="request-history-section">
-          <div className="request-section-header">
-            <h2>Completed &amp; closed requests</h2>
-            <p>Previously serviced or closed requests</p>
-          </div>
+        <section className="request-history-group request-history-group--completed">
+          <header className="request-history-group-header">
+            <div>
+              <h2>Completed &amp; closed requests</h2>
+              <p>Previously serviced or closed requests</p>
+            </div>
+            <span className="request-history-group-count">{clearedTickets.length}</span>
+          </header>
+          <div className="request-history-group-list">
           <RequestGroup
             pianos={pianos}
             tickets={clearedTickets}
@@ -265,6 +274,7 @@ export default function ActiveRequestsPage() {
             loggingId={loggingId}
             onReopen={reopenRequest}
           />
+          </div>
         </section>
       )}
     </main>
