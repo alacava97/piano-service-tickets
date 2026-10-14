@@ -1,10 +1,6 @@
-import { collection, doc, getDoc as firestoreGetDoc, getDocs as firestoreGetDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 
-
-import { traceFirestoreRead } from './firestoreDiagnostics';
-const getDocs = (reference) => traceFirestoreRead('getDocs', reference, () => firestoreGetDocs(reference));
-const getDoc = (reference) => traceFirestoreRead('getDoc', reference, () => firestoreGetDoc(reference));
 export async function getServiceRequestSettings() {
   const snapshot = await getDoc(doc(db, 'settings', 'serviceRequests'));
   return snapshot.exists() ? snapshot.data() : {};
