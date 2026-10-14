@@ -26,7 +26,7 @@ function displayServiceType(ticket) {
     : ticket.serviceType || 'Service request';
 }
 
-export default function ServiceRequestPage() {
+export default function ServiceRequestPage({ pianoId = '' }) {
   const [pianos, setPianos] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,8 +35,15 @@ export default function ServiceRequestPage() {
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [defaultDueDays, setDefaultDueDays] = useState(14);
-  const [selectedPianoId, setSelectedPianoId] = useState('');
+  const [selectedPianoId, setSelectedPianoId] = useState(pianoId);
   const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    setSelectedPianoId(pianoId);
+    setShowForm(false);
+    setError('');
+    setSuccess('');
+  }, [pianoId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -138,11 +145,11 @@ export default function ServiceRequestPage() {
   return (
     <main className="app">
       <header className="page-header">
-        <h1>Service Requests</h1>
-        <p>Select a piano to view its complete service-request history or submit a new request.</p>
+        <h1>{pianoId ? 'Piano Service History' : 'Service Requests'}</h1>
+        <p>{pianoId ? 'Piano record and complete service-request history.' : 'Select a piano to view its complete service-request history or submit a new request.'}</p>
       </header>
 
-      <section className="service-request-form" aria-labelledby="piano-select-heading">
+      {!pianoId && <section className="service-request-form" aria-labelledby="piano-select-heading">
         <div className="form-field">
           <label id="piano-select-heading" htmlFor="request-piano-select">Select a piano</label>
           <select
@@ -168,7 +175,7 @@ export default function ServiceRequestPage() {
               ))}
           </select>
         </div>
-      </section>
+      </section>}
 
       {error && <p className="error" role="alert">{error}</p>}
       {success && <p className="success" role="status">{success}</p>}
@@ -261,8 +268,11 @@ export default function ServiceRequestPage() {
         </section>
       )}
 
-      {!selectedPianoId && !loading && !error && (
+      {!pianoId && !selectedPianoId && !loading && !error && (
         <p>Select a piano above to see its active requests and complete history.</p>
+      )}
+      {pianoId && !loading && !selectedPiano && !error && (
+        <p>This piano record could not be found. Return to Piano Records and select another piano.</p>
       )}
     </main>
   );
