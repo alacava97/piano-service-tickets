@@ -4,3 +4,9 @@ dist
 .env
 .env.*
 !.env.example
+
+# Local Firestore backups and exports
+firebase-backup.json
+firestore-backup.json
+firestore-export-*.json
+firestore-backups/
