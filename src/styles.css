@@ -1490,3 +1490,85 @@ textarea:focus-visible {
     flex: 1;
   }
 }
+
+
+/* Clear visual hierarchy for active vs. completed piano service history */
+.piano-request-history {
+  gap: 24px;
+}
+.request-history-group {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.request-history-group--active {
+  border-top: 4px solid #27834a;
+}
+.request-history-group--completed {
+  border-top: 4px solid #9aa3ad;
+}
+.request-history-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-muted);
+}
+.request-history-group--active .request-history-group-header {
+  background: #f0f8f2;
+}
+.request-history-group-header h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+.request-history-group-header p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.request-history-group-count {
+  display: inline-flex;
+  min-width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.request-history-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 12px;
+}
+.request-history-group-list .request-card {
+  border-radius: var(--radius-small);
+  box-shadow: none;
+}
+.request-history-group-list .request-card + .request-card {
+  margin-top: 10px;
+}
+.request-history-group--completed .request-card {
+  background: #fcfcfc;
+}
+.request-history-group--completed .request-status-badge.cleared {
+  background: #edf0f3;
+  color: #48525d;
+}
+@media (max-width: 600px) {
+  .request-history-group-header {
+    padding: 14px;
+  }
+  .request-history-group-list {
+    padding: 8px;
+  }
+}
