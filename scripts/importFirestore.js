@@ -31,7 +31,7 @@ function argValue(flag, fallback) {
 const confirmed = process.argv.includes('--confirm');
 const skipExisting = process.argv.includes('--skip-existing');
 const allowProjectMismatch = process.argv.includes('--allow-project-mismatch');
-const backupPath = path.resolve(argValue('--file', 'firestore-backup.json'));
+const backupPath = path.resolve(argValue('--file', 'firebase-backup.json'));
 const env = { ...readEnvFile('.env'), ...process.env };
 const projectId = env.VITE_FIREBASE_PROJECT_ID;
 
