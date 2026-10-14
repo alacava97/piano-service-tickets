@@ -30,6 +30,7 @@ export default function ServiceRequestPage() {
   const [pianos, setPianos] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ticketsLoading, setTicketsLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -40,30 +41,38 @@ export default function ServiceRequestPage() {
   useEffect(() => {
     let cancelled = false;
 
-    async function loadData() {
-      try {
-        const [loadedPianos, loadedTickets] = await Promise.all([getPianos(), getTickets()]);
-        if (cancelled) return;
-        setPianos(loadedPianos);
-        setTickets(loadedTickets);
-        setError('');
-      } catch (loadError) {
-        if (!cancelled) setError(loadError.message || 'Unable to load piano records and service requests.');
-      } finally {
+    getPianos()
+      .then((loadedPianos) => {
+        if (!cancelled) setPianos(loadedPianos);
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || 'Unable to load piano records.');
+      })
+      .finally(() => {
         if (!cancelled) setLoading(false);
-      }
+      });
 
-      try {
-        const settings = await getServiceRequestSettings();
+    getTickets()
+      .then((loadedTickets) => {
+        if (!cancelled) setTickets(loadedTickets);
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || 'Unable to load service request history.');
+      })
+      .finally(() => {
+        if (!cancelled) setTicketsLoading(false);
+      });
+
+    getServiceRequestSettings()
+      .then((settings) => {
         if (!cancelled && Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
           setDefaultDueDays(Number(settings.defaultDueDays));
         }
-      } catch {
+      })
+      .catch(() => {
         // Keep the established 14-day default when settings are unavailable.
-      }
-    }
+      });
 
-    loadData();
     return () => { cancelled = true; };
   }, []);
 
@@ -202,7 +211,9 @@ export default function ServiceRequestPage() {
             />
           )}
 
-          {!pianoTickets.length ? (
+          {ticketsLoading ? (
+            <p>Loading service request history…</p>
+          ) : !pianoTickets.length ? (
             <p>No service requests have been recorded for this piano.</p>
           ) : (
             <div className="piano-request-history">
