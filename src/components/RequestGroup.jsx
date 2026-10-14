@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import TicketForm from './TicketForm';
 import TimeEntryForm from './TimeEntryForm';
-import WorkLog from './WorkLog';
+import RequestCardContent from './RequestCardContent';
 
 function formatRequestType(request) {
   return request.serviceType === 'Other' && request.otherServiceType
@@ -88,8 +88,6 @@ function RequestCard({
     );
   }
 
-  const requestCount = 1 + (request.updates?.length || 0);
-
   return (
     <>
       <div className="active-request-card-main">
@@ -97,38 +95,7 @@ function RequestCard({
           <strong>{formatRequestType(request)}</strong>
           <span className="priority-label">Priority {request.priority ?? '—'}</span>
         </div>
-
-        <div className="request-details">
-          <div className="request-detail">
-            {requestCount > 1 && <strong>Request 1</strong>}
-            <dl className="request-summary">
-              <div><dt>Due</dt><dd>{formatDate(request.dueDate)}</dd></div>
-              <div><dt>Submitted</dt><dd>{formatDate(request.createdAt)}</dd></div>
-              {request.submitterName && <div><dt>Submitted by</dt><dd>{request.submitterName}</dd></div>}
-              <div><dt>Notes</dt><dd>{request.notes || 'No notes provided.'}</dd></div>
-            </dl>
-          </div>
-
-          {request.updates?.map((update, index) => (
-            <div className="request-detail" key={update.id}>
-              <strong>Request {index + 2}</strong>
-              <dl className="request-summary">
-                <div><dt>Due</dt><dd>{formatDate(update.dueDate)}</dd></div>
-                <div><dt>Submitted</dt><dd>{formatDate(update.createdAt)}</dd></div>
-                {update.submitterName && <div><dt>Submitted by</dt><dd>{update.submitterName}</dd></div>}
-                <div><dt>Notes</dt><dd>{update.note || 'No notes provided.'}</dd></div>
-              </dl>
-            </div>
-          ))}
-
-          {!active && (
-            <dl className="request-summary request-meta-summary">
-              <div><dt>Cleared</dt><dd>{formatDate(request.clearedAt)}</dd></div>
-            </dl>
-          )}
-        </div>
-
-        <WorkLog timeEntries={request.timeEntries} technicians={technicians} />
+        <RequestCardContent request={request} active={active} />
       </div>
 
       <div className="request-card-actions">
