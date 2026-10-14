@@ -149,7 +149,7 @@ async function main() {
   });
 
   writer.onWriteError((error) => {
-    if (skipExisting && error.code === 6) {
+    if (skipExisting && [6, '6', 'already-exists', 'ALREADY_EXISTS'].includes(error.code)) {
       skipped += 1;
       return false;
     }
