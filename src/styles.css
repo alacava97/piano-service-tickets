@@ -1692,3 +1692,17 @@ textarea:focus-visible {
 .piano-history-action-list .active-request-piano-header:hover {
   background: var(--surface);
 }
+
+
+/* Service Requests view selector */
+.request-view-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1.25rem;
+}
+
+.request-view-switcher button {
+  min-height: 2.5rem;
+}
