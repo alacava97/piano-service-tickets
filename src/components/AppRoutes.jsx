@@ -27,6 +27,6 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
       );
     case '/pianos':
     default:
-      return <PianoRecordsPage locations={locations} onNavigate={onNavigate} />;
+      return <PianoRecordsPage locations={locations} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
   }
 }
