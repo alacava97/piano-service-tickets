@@ -3,7 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs as firestoreGetDocs,
+  getDocs,
   runTransaction,
   serverTimestamp,
   updateDoc,
@@ -11,9 +11,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 
-
-import { traceFirestoreRead } from './firestoreDiagnostics';
-const getDocs = (reference) => traceFirestoreRead('getDocs', reference, () => firestoreGetDocs(reference));
 function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 }

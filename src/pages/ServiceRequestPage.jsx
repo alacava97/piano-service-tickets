@@ -1,138 +1,135 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import TicketForm from '../components/TicketForm';
 import { getPianos } from '../services/pianos';
 import {
   addTicketUpdate,
   createTickets,
-  getOpenTicketsForPiano,
+  getTickets,
 } from '../services/tickets';
 import { getServiceRequestSettings } from '../services/settings';
 
+function formatDate(value) {
+  if (!value) return '—';
+  const date = typeof value?.toDate === 'function'
+    ? value.toDate()
+    : value instanceof Date
+      ? value
+      : new Date(value);
+  return Number.isNaN(date.getTime())
+    ? String(value)
+    : date.toLocaleDateString();
+}
+
+function displayServiceType(ticket) {
+  return ticket.serviceType === 'Other' && ticket.otherServiceType
+    ? ticket.otherServiceType
+    : ticket.serviceType || 'Service request';
+}
+
 export default function ServiceRequestPage() {
   const [pianos, setPianos] = useState([]);
-  const [openTickets, setOpenTickets] = useState([]);
+  const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [ticketsLoading, setTicketsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [defaultDueDays, setDefaultDueDays] = useState(14);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadServiceRequestData() {
-      setError('');
-      try {
-        // Piano records are required for the form; settings are optional because
-        // the app already has a safe 14-day default if the settings read fails.
-        const loadedPianos = await getPianos();
-        if (cancelled) return;
-        setPianos(loadedPianos);
-        // The form only needs the piano list to become usable. Do not keep the
-        // loading state active while an optional settings read is pending.
-        setLoading(false);
-
-        try {
-          const settings = await getServiceRequestSettings();
-          if (cancelled) return;
-
-          if (
-            Number.isInteger(Number(settings.defaultDueDays)) &&
-            Number(settings.defaultDueDays) >= 0
-          ) {
-            setDefaultDueDays(Number(settings.defaultDueDays));
-          }
-        } catch (settingsError) {
-          // A missing cached settings document while offline should not prevent
-          // the service-request form from loading. Keep the default due date.
-          console.warn(
-            'Unable to load service request settings; using the 14-day default.',
-            settingsError?.code || settingsError?.message || settingsError
-          );
-        }
-      } catch (requestError) {
-        if (!cancelled) {
-          setError(requestError.message || 'Unable to load piano records. Check your connection and try again.');
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    loadServiceRequestData();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const [selectedPianoId, setSelectedPianoId] = useState('');
+  const [showForm, setShowForm] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
 
-    if (!selectedPianoId) {
-      setOpenTickets([]);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    getOpenTicketsForPiano(selectedPianoId)
-      .then((tickets) => {
-        if (!cancelled) {
-          setOpenTickets(tickets);
-          setError('');
-        }
+    getPianos()
+      .then((loadedPianos) => {
+        if (!cancelled) setPianos(loadedPianos);
       })
-      .catch((requestError) => {
-        if (!cancelled) {
-          setError(requestError.message || 'Unable to check existing service requests. Check your connection and try again.');
-        }
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || 'Unable to load piano records.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedPianoId]);
+    getTickets()
+      .then((loadedTickets) => {
+        if (!cancelled) setTickets(loadedTickets);
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || 'Unable to load service request history.');
+      })
+      .finally(() => {
+        if (!cancelled) setTicketsLoading(false);
+      });
+
+    getServiceRequestSettings()
+      .then((settings) => {
+        if (!cancelled && Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
+          setDefaultDueDays(Number(settings.defaultDueDays));
+        }
+      })
+      .catch(() => {
+        // Keep the established 14-day default when settings are unavailable.
+      });
+
+    return () => { cancelled = true; };
+  }, []);
+
+  const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
+  const pianoTickets = useMemo(
+    () => tickets
+      .filter((ticket) => ticket.pianoId === selectedPianoId)
+      .sort((a, b) => {
+        const dateValue = (ticket) => {
+          const value = ticket.createdAt;
+          if (typeof value?.toDate === 'function') return value.toDate().getTime();
+          const date = value ? new Date(value).getTime() : 0;
+          return Number.isFinite(date) ? date : 0;
+        };
+        return dateValue(b) - dateValue(a);
+      }),
+    [tickets, selectedPianoId]
+  );
+  const openTickets = pianoTickets.filter((ticket) => ticket.status === 'open');
 
   async function submitRequest(form, context) {
     setError('');
-    setSuccess(false);
+    setSuccess('');
     setSubmitting(true);
-
     try {
       if (context.existingTicket) {
         await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
         });
-        setOpenTickets((current) => current);
-        setSuccess('Service request submitted successfully.');
-        return true;
+      } else {
+        const date = new Date();
+        date.setDate(date.getDate() + context.defaultDueDays);
+        const defaultDueDate = [
+          date.getFullYear(),
+          String(date.getMonth() + 1).padStart(2, '0'),
+          String(date.getDate()).padStart(2, '0'),
+        ].join('-');
+
+        await createTickets({
+          pianoId: form.pianoId,
+          serviceTypes: context.generatedTypes.length ? context.generatedTypes : [form.serviceType],
+          dueDate: form.dueDate || defaultDueDate,
+          priority: form.priority,
+          notes: form.notes.trim(),
+          requestConfirmationEmail: form.requestConfirmationEmail,
+        });
       }
 
-      const date = new Date();
-      date.setDate(date.getDate() + context.defaultDueDays);
-      const defaultDueDate = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, '0'),
-        String(date.getDate()).padStart(2, '0'),
-      ].join('-');
-
-      const newRequests = await createTickets({
-        pianoId: form.pianoId,
-        serviceTypes: context.generatedTypes.length ? context.generatedTypes : [form.serviceType],
-        dueDate: form.dueDate || defaultDueDate,
-        priority: form.priority,
-        notes: form.notes.trim(),
-        requestConfirmationEmail: form.requestConfirmationEmail,
-      });
-
-      setOpenTickets((current) => [...current, ...newRequests]);
+      const refreshedTickets = await getTickets();
+      setTickets(refreshedTickets);
+      setShowForm(false);
       setSuccess('Service request submitted successfully.');
       return true;
-    } catch (requestError) {
-      setError(requestError.message || 'Unable to submit the service request.');
+    } catch (submitError) {
+      setError(submitError.message || 'Unable to submit the service request.');
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -141,22 +138,132 @@ export default function ServiceRequestPage() {
   return (
     <main className="app">
       <header className="page-header">
-        <h1>Service Request</h1>
-        <p>Submit a service request for a piano.</p>
+        <h1>Service Requests</h1>
+        <p>Select a piano to view its complete service-request history or submit a new request.</p>
       </header>
 
-      <TicketForm
-        pianos={pianos}
-        loading={loading}
-        mode="create"
-        existingTickets={openTickets}
-        defaultDueDays={defaultDueDays}
-        error={error}
-        success={success ? 'Service request submitted successfully.' : ''}
-        saving={submitting}
-        onSubmit={submitRequest}
-        onPianoChange={setSelectedPianoId}
-      />
+      <section className="service-request-form" aria-labelledby="piano-select-heading">
+        <div className="form-field">
+          <label id="piano-select-heading" htmlFor="request-piano-select">Select a piano</label>
+          <select
+            id="request-piano-select"
+            value={selectedPianoId}
+            onChange={(event) => {
+              setSelectedPianoId(event.target.value);
+              setShowForm(false);
+              setSuccess('');
+              setError('');
+            }}
+            disabled={loading}
+          >
+            <option value="">{loading ? 'Loading piano records…' : 'Choose a piano'}</option>
+            {pianos
+              .slice()
+              .sort((a, b) => [a.make, a.model, a.serialNumber].filter(Boolean).join(' ').localeCompare([b.make, b.model, b.serialNumber].filter(Boolean).join(' ')))
+              .map((piano) => (
+                <option key={piano.id} value={piano.id}>
+                  {[[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `S/N ${piano.serialNumber}` : '', piano.location]
+                    .filter(Boolean).join(' · ') || 'Piano record'}
+                </option>
+              ))}
+          </select>
+        </div>
+      </section>
+
+      {error && <p className="error" role="alert">{error}</p>}
+      {success && <p className="success" role="status">{success}</p>}
+
+      {selectedPiano && (
+        <section className="request-history-section">
+          <div className="request-section-header">
+            <div>
+              <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
+              <p>
+                {[selectedPiano.serialNumber ? `Serial number: ${selectedPiano.serialNumber}` : '', selectedPiano.location]
+                  .filter(Boolean).join(' · ')}
+              </p>
+              <p>{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
+            </div>
+            <button
+              type="button"
+              className="submit-button"
+              onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }}
+              disabled={loading}
+            >
+              {showForm ? 'Cancel new request' : 'Submit a new request'}
+            </button>
+          </div>
+
+          {showForm && (
+            <TicketForm
+              key={selectedPianoId}
+              initialPianoId={selectedPianoId}
+              pianoLocked
+              pianos={pianos}
+              loading={loading}
+              mode="create"
+              existingTickets={openTickets}
+              defaultDueDays={defaultDueDays}
+              error={error}
+              saving={submitting}
+              onSubmit={submitRequest}
+              onPianoChange={setSelectedPianoId}
+            />
+          )}
+
+          {ticketsLoading ? (
+            <p>Loading service request history…</p>
+          ) : !pianoTickets.length ? (
+            <p>No service requests have been recorded for this piano.</p>
+          ) : (
+            <div className="piano-request-history">
+              {pianoTickets.map((ticket) => (
+                <article className="request-card" key={ticket.id}>
+                  <div className="request-section-header">
+                    <div>
+                      <h3>{displayServiceType(ticket)}</h3>
+                      <p>Submitted {formatDate(ticket.createdAt)}</p>
+                    </div>
+                    <span className={`request-status-badge ${ticket.status === 'open' ? 'active' : 'cleared'}`}>
+                      {ticket.status === 'open' ? 'Active' : ticket.status || 'Unknown'}
+                    </span>
+                  </div>
+                  <dl className="request-history-details">
+                    <div><dt>Due date</dt><dd>{formatDate(ticket.dueDate)}</dd></div>
+                    <div><dt>Priority</dt><dd>{ticket.priority ?? '—'}</dd></div>
+                    {ticket.clearedAt && <div><dt>Completed</dt><dd>{formatDate(ticket.clearedAt)}</dd></div>}
+                  </dl>
+                  {ticket.notes && <p className="request-history-notes">{ticket.notes}</p>}
+                  {ticket.updates?.length > 0 && (
+                    <div className="request-history-updates">
+                      <h4>Updates</h4>
+                      {ticket.updates
+                        .slice()
+                        .sort((a, b) => formatDate(b.createdAt).localeCompare(formatDate(a.createdAt)))
+                        .map((update) => (
+                          <div className="request-history-update" key={update.id}>
+                            {update.note && <p>{update.note}</p>}
+                            {update.dueDate && <p>Additional due date: {formatDate(update.dueDate)}</p>}
+                            <small>{formatDate(update.createdAt)}</small>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                  {ticket.timeEntries?.length > 0 && (
+                    <p className="request-history-time">
+                      {ticket.timeEntries.length} work log entr{ticket.timeEntries.length === 1 ? 'y' : 'ies'}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!selectedPianoId && !loading && !error && (
+        <p>Select a piano above to see its active requests and complete history.</p>
+      )}
     </main>
   );
 }

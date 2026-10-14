@@ -1,9 +1,6 @@
-import { addDoc, collection, doc, getDocs as firestoreGetDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
-
-import { traceFirestoreRead } from './firestoreDiagnostics';
-const getDocs = (reference) => traceFirestoreRead('getDocs', reference, () => firestoreGetDocs(reference));
 export async function getActiveTechnicians() {
   const snapshot = await getDocs(collection(db, 'technicians'));
   return snapshot.docs
