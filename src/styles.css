@@ -1401,3 +1401,13 @@ textarea:focus-visible {
     flex-direction: column;
   }
 }
+
+
+.piano-card-clickable {
+  cursor: pointer;
+}
+
+.piano-card-clickable:focus-visible {
+  outline: 3px solid var(--focus-color, #2563eb);
+  outline-offset: 3px;
+}
