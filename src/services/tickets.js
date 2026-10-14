@@ -63,10 +63,11 @@ export async function getOpenTicketsForPiano(pianoId) {
   return tickets.filter(Boolean);
 }
 
-export async function addTicketUpdate(ticketId, { dueDate, note }) {
+export async function addTicketUpdate(ticketId, { dueDate, note, submitterName }) {
   await addDoc(collection(db, 'serviceRequests', ticketId, 'updates'), {
     dueDate,
     note,
+    submitterName: submitterName?.trim() || '',
     createdAt: serverTimestamp(),
   });
 }
@@ -77,6 +78,7 @@ export async function createTickets({
   dueDate,
   priority,
   notes,
+  submitterName,
   requestConfirmationEmail,
 }) {
   const ticketRefs = serviceTypes.map(() => doc(collection(db, 'serviceRequests')));
@@ -102,6 +104,7 @@ export async function createTickets({
         dueDate,
         priority: Number(priority),
         notes,
+        submitterName: submitterName?.trim() || '',
         requestConfirmationEmail,
         status: 'open',
         createdAt: serverTimestamp(),
