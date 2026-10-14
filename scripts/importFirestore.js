@@ -1,43 +1,26 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
-import {
-  getFirestore,
-  Timestamp,
-  GeoPoint,
-} from 'firebase-admin/firestore';
+import { getFirestore, Timestamp, GeoPoint } from 'firebase-admin/firestore';
 
-/**
- * Import a JSON backup produced by scripts/exportFirestore.js.
- *
- * Safety:
- * - Defaults to dry-run; pass --confirm to write.
- * - Existing documents at matching paths are overwritten.
- * - If source and target project IDs differ, pass --allow-project-mismatch.
- *
- * Usage:
- *   npm run firestore:import
- *   npm run firestore:import -- --confirm
- *   npm run firestore:import -- --file ./firestore-backup.json --confirm
- */
+const MAX_RETRIES = 5;
 
 function readEnvFile(filePath) {
-  return import('node:fs').then(({ default: fsSync }) => {
-    if (!fsSync.existsSync(filePath)) return {};
-    return Object.fromEntries(
-      fsSync.readFileSync(filePath, 'utf8')
-        .split(/\r?\n/)
-        .filter((line) => line.trim() && !line.trim().startsWith('#') && line.includes('='))
-        .map((line) => {
-          const index = line.indexOf('=');
-          const key = line.slice(0, index).trim();
-          const value = line.slice(index + 1).trim()
-            .replace(/^"(.*)"$/, '$1')
-            .replace(/^'(.*)'$/, '$1');
-          return [key, value];
-        }),
-    );
-  });
+  if (!existsSync(filePath)) return {};
+  return Object.fromEntries(
+    readFileSync(filePath, 'utf8')
+      .split(/\r?\n/)
+      .filter((line) => line.trim() && !line.trim().startsWith('#') && line.includes('='))
+      .map((line) => {
+        const index = line.indexOf('=');
+        const key = line.slice(0, index).trim();
+        const value = line.slice(index + 1).trim()
+          .replace(/^"(.*)"$/, '$1')
+          .replace(/^'(.*)'$/, '$1');
+        return [key, value];
+      }),
+  );
 }
 
 function argValue(flag, fallback) {
@@ -46,9 +29,10 @@ function argValue(flag, fallback) {
 }
 
 const confirmed = process.argv.includes('--confirm');
+const skipExisting = process.argv.includes('--skip-existing');
 const allowProjectMismatch = process.argv.includes('--allow-project-mismatch');
 const backupPath = path.resolve(argValue('--file', 'firestore-backup.json'));
-const env = { ...(await readEnvFile('.env')), ...process.env };
+const env = { ...readEnvFile('.env'), ...process.env };
 const projectId = env.VITE_FIREBASE_PROJECT_ID;
 
 if (!projectId) {
@@ -64,7 +48,7 @@ try {
   process.exit(1);
 }
 
-if (!backup || typeof backup.collections !== 'object' || !backup.collections) {
+if (!backup || !backup.collections || typeof backup.collections !== 'object' || Array.isArray(backup.collections)) {
   console.error('Invalid backup format: expected a top-level "collections" object.');
   process.exit(1);
 }
@@ -77,15 +61,8 @@ if (backup.projectId && backup.projectId !== projectId && !allowProjectMismatch)
   process.exit(1);
 }
 
-initializeApp({
-  credential: applicationDefault(),
-  projectId,
-});
-
-const db = getFirestore();
-
-function restoreValue(value) {
-  if (Array.isArray(value)) return value.map(restoreValue);
+function restoreValue(value, db) {
+  if (Array.isArray(value)) return value.map((item) => restoreValue(item, db));
   if (!value || typeof value !== 'object') return value;
 
   switch (value._type) {
@@ -93,10 +70,14 @@ function restoreValue(value) {
       if (Number.isInteger(value.seconds) && Number.isInteger(value.nanoseconds)) {
         return new Timestamp(value.seconds, value.nanoseconds);
       }
-      // Compatibility with earlier exports that stored an ISO timestamp.
-      if (typeof value.value === 'string') return Timestamp.fromDate(new Date(value.value));
+      if (typeof value.value === 'string' && !Number.isNaN(Date.parse(value.value))) {
+        return Timestamp.fromDate(new Date(value.value));
+      }
       throw new Error('Invalid timestamp value in backup.');
     case 'geopoint':
+      if (!Number.isFinite(value.latitude) || !Number.isFinite(value.longitude)) {
+        throw new Error('Invalid geopoint value in backup.');
+      }
       return new GeoPoint(value.latitude, value.longitude);
     case 'reference':
       if (typeof value.path !== 'string' || !value.path) {
@@ -104,86 +85,114 @@ function restoreValue(value) {
       }
       return db.doc(value.path);
     case 'bytes':
+      if (typeof value.base64 !== 'string') throw new Error('Invalid bytes value in backup.');
       return Buffer.from(value.base64, 'base64');
     default:
       return Object.fromEntries(
-        Object.entries(value).map(([key, item]) => [key, restoreValue(item)]),
+        Object.entries(value).map(([key, item]) => [key, restoreValue(item, db)]),
       );
   }
 }
 
-function countDocuments(collections) {
+function validateCollectionTree(collections, parentPath = '') {
+  if (!collections || typeof collections !== 'object' || Array.isArray(collections)) {
+    throw new Error(`Invalid collection tree at "${parentPath || '(root)'}".`);
+  }
+
   let count = 0;
-  for (const docs of Object.values(collections)) {
-    if (!Array.isArray(docs)) throw new Error('Invalid collection data: expected an array of documents.');
-    for (const item of docs) {
+  for (const [collectionId, documents] of Object.entries(collections)) {
+    if (!collectionId || collectionId.includes('/')) {
+      throw new Error(`Invalid collection ID "${collectionId}" at "${parentPath || '(root)'}".`);
+    }
+    if (!Array.isArray(documents)) {
+      throw new Error(`Expected an array of documents for collection "${collectionId}".`);
+    }
+    for (const item of documents) {
+      if (!item || typeof item.id !== 'string' || !item.id || item.id.includes('/') ||
+          !item.data || typeof item.data !== 'object' || Array.isArray(item.data)) {
+        throw new Error(`Invalid document entry in collection "${collectionId}".`);
+      }
       count += 1;
-      if (item.subcollections) count += countDocuments(item.subcollections);
+      if (item.subcollections !== undefined) {
+        count += validateCollectionTree(item.subcollections, `${parentPath}/${collectionId}/${item.id}`);
+      }
     }
   }
   return count;
 }
 
+initializeApp({ credential: applicationDefault(), projectId });
+const db = getFirestore();
+
 async function main() {
-  const collectionEntries = Object.entries(backup.collections);
-  const totalDocuments = countDocuments(backup.collections);
+  const totalDocuments = validateCollectionTree(backup.collections);
 
   console.log(`Backup file: ${backupPath}`);
+  console.log(`Source project: ${backup.projectId ?? '(not recorded)'}`);
   console.log(`Target Firestore project: ${projectId}`);
-  console.log(`Root collections: ${collectionEntries.length}`);
   console.log(`Documents including subcollections: ${totalDocuments}`);
+  console.log(`Mode: ${confirmed ? (skipExisting ? 'import, skipping existing docs' : 'import, overwrite matching docs') : 'dry run'}`);
 
   if (!confirmed) {
     console.log('\nDry run only. No data was written.');
-    console.log('Review the target project, then run with --confirm to import.');
+    console.log('Use --confirm to import; add --skip-existing to preserve existing destination documents.');
     return;
   }
 
   const writer = db.bulkWriter();
-  let written = 0;
+  let succeeded = 0;
+  let skipped = 0;
   let failed = 0;
 
+  writer.onWriteResult(() => {
+    succeeded += 1;
+  });
+
   writer.onWriteError((error) => {
-    if (error.failedAttempts < 3) return true;
+    if (skipExisting && error.code === 6) {
+      skipped += 1;
+      return false;
+    }
+    if (error.failedAttempts < MAX_RETRIES) {
+      console.warn(`Retrying ${error.documentRef.path} (attempt ${error.failedAttempts + 1}/${MAX_RETRIES}): ${error.message}`);
+      return true;
+    }
     failed += 1;
-    console.error(`Write failed at ${error.documentRef.path}: ${error.message}`);
+    console.error(`Write permanently failed at ${error.documentRef.path} [${error.code}]: ${error.message}`);
     return false;
   });
 
-  async function queueCollection(collectionPath, documents) {
-    if (!Array.isArray(documents)) {
-      throw new Error(`Invalid document list for collection "${collectionPath}".`);
-    }
-
+  function queueCollection(collectionPath, documents) {
     for (const item of documents) {
-      if (!item || typeof item.id !== 'string' || !item.id || !item.data || typeof item.data !== 'object') {
-        throw new Error(`Invalid document entry in collection "${collectionPath}".`);
-      }
-
       const documentPath = `${collectionPath}/${item.id}`;
-      writer.set(db.doc(documentPath), restoreValue(item.data));
-      written += 1;
+      const ref = db.doc(documentPath);
+      const data = restoreValue(item.data, db);
+
+      if (skipExisting) writer.create(ref, data);
+      else writer.set(ref, data);
 
       for (const [subcollectionId, subdocuments] of Object.entries(item.subcollections ?? {})) {
-        await queueCollection(`${documentPath}/${subcollectionId}`, subdocuments);
+        queueCollection(`${documentPath}/${subcollectionId}`, subdocuments);
       }
     }
   }
 
   try {
-    for (const [collectionId, documents] of collectionEntries) {
+    for (const [collectionId, documents] of Object.entries(backup.collections)) {
       console.log(`Queueing collection: ${collectionId}`);
-      await queueCollection(collectionId, documents);
+      queueCollection(collectionId, documents);
     }
-
     await writer.close();
   } catch (error) {
-    await writer.close();
+    try { await writer.close(); } catch { /* Preserve the original error. */ }
     throw error;
   }
 
-  console.log(`\nImport finished. Documents queued: ${written}. Failed writes: ${failed}.`);
-  if (failed > 0) process.exitCode = 1;
+  console.log(`\nImport complete. Successful writes: ${succeeded}; skipped existing documents: ${skipped}; failed writes: ${failed}.`);
+  if (failed > 0) {
+    console.error('Some documents were not imported. Review the errors above and rerun after resolving them.');
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => {
