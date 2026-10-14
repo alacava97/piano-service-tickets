@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import TicketForm from '../components/TicketForm';
-import { getPianos } from '../services/pianos';
+import { getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
   createTickets,
@@ -37,6 +37,9 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [selectedPianoId, setSelectedPianoId] = useState(pianoId);
   const [showForm, setShowForm] = useState(false);
+  const [editingPiano, setEditingPiano] = useState(false);
+  const [pianoSaving, setPianoSaving] = useState(false);
+  const [pianoForm, setPianoForm] = useState({ make: '', model: '', serialNumber: '', location: '' });
 
   useEffect(() => {
     setSelectedPianoId(pianoId);
@@ -103,6 +106,8 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   const [serviceTypeFilter, setServiceTypeFilter] = useState('all');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [completedFrom, setCompletedFrom] = useState('');
+  const [completedThrough, setCompletedThrough] = useState('');
 
   const serviceTypeOptions = [...new Set(pianoTickets.map(displayServiceType))].sort((a, b) => a.localeCompare(b));
   const filteredTickets = useMemo(() => {
@@ -122,6 +127,12 @@ export default function ServiceRequestPage({ pianoId = '' }) {
         const created = timestamp(ticket.createdAt);
         if (dateFrom && created < new Date(dateFrom + 'T00:00:00').getTime()) return false;
         if (dateTo && created > new Date(dateTo + 'T23:59:59.999').getTime()) return false;
+        if (completedFrom || completedThrough) {
+          if (!ticket.clearedAt) return false;
+          const completed = timestamp(ticket.clearedAt);
+          if (completedFrom && completed < new Date(completedFrom + 'T00:00:00').getTime()) return false;
+          if (completedThrough && completed > new Date(completedThrough + 'T23:59:59.999').getTime()) return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -129,7 +140,36 @@ export default function ServiceRequestPage({ pianoId = '' }) {
         const activeOrder = Number(b.status === 'open') - Number(a.status === 'open');
         return activeOrder || timestamp(b.createdAt) - timestamp(a.createdAt);
       });
-  }, [pianoTickets, statusFilter, serviceTypeFilter, dateFrom, dateTo]);
+  }, [pianoTickets, statusFilter, serviceTypeFilter, dateFrom, dateTo, completedFrom, completedThrough]);
+
+  function startEditingPiano() {
+    setPianoForm({ make: selectedPiano?.make || '', model: selectedPiano?.model || '', serialNumber: selectedPiano?.serialNumber || '', location: selectedPiano?.location || '' });
+    setEditingPiano(true);
+    setError('');
+    setSuccess('');
+  }
+
+  async function savePiano(event) {
+    event.preventDefault();
+    if (!selectedPiano) return;
+    setError('');
+    setPianoSaving(true);
+    try {
+      const updated = await updatePiano(selectedPiano.id, {
+        make: pianoForm.make.trim(),
+        model: pianoForm.model.trim(),
+        serialNumber: pianoForm.serialNumber.trim(),
+        location: pianoForm.location.trim(),
+      });
+      setPianos((current) => current.map((piano) => piano.id === updated.id ? updated : piano));
+      setEditingPiano(false);
+      setSuccess('Piano record updated.');
+    } catch (saveError) {
+      setError(saveError.message || 'Unable to update the piano record.');
+    } finally {
+      setPianoSaving(false);
+    }
+  }
 
   async function submitRequest(form, context) {
     setError('');
@@ -213,24 +253,28 @@ export default function ServiceRequestPage({ pianoId = '' }) {
 
       {selectedPiano && (
         <section className="request-history-section">
-          <div className="request-section-header">
+          <div className="request-section-header piano-detail-header">
             <div>
               <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
-              <p>
-                {[selectedPiano.serialNumber ? `Serial number: ${selectedPiano.serialNumber}` : '', selectedPiano.location]
-                  .filter(Boolean).join(' · ')}
-              </p>
+              <p>Serial number: {selectedPiano.serialNumber || '—'} · Location: {selectedPiano.location || '—'}</p>
               <p>{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
             </div>
-            <button
-              type="button"
-              className="submit-button"
-              onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }}
-              disabled={loading}
-            >
-              {showForm ? 'Cancel new request' : 'Submit a new request'}
-            </button>
+            <div className="piano-detail-actions">
+              <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
+              <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel new request' : 'Submit a new request'}</button>
+            </div>
           </div>
+          {editingPiano && (
+            <form className="service-request-form piano-detail-edit-form" onSubmit={savePiano}>
+              <div className="form-row">
+                <div className="form-field"><label htmlFor="detail-piano-make">Make</label><input id="detail-piano-make" value={pianoForm.make} onChange={(event) => setPianoForm((form) => ({ ...form, make: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-model">Model</label><input id="detail-piano-model" value={pianoForm.model} onChange={(event) => setPianoForm((form) => ({ ...form, model: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-serial">Serial number</label><input id="detail-piano-serial" value={pianoForm.serialNumber} onChange={(event) => setPianoForm((form) => ({ ...form, serialNumber: event.target.value }))} required /></div>
+                <div className="form-field"><label htmlFor="detail-piano-location">Location</label><select id="detail-piano-location" value={pianoForm.location} onChange={(event) => setPianoForm((form) => ({ ...form, location: event.target.value }))}><option value="">Select a location</option>{[...new Set(pianos.map((piano) => piano.location).filter(Boolean))].map((location) => <option key={location} value={location}>{location}</option>)}</select></div>
+              </div>
+              <div className="piano-detail-actions"><button className="submit-button" type="submit" disabled={pianoSaving}>{pianoSaving ? 'Saving…' : 'Save piano record'}</button><button className="clear-request-button" type="button" onClick={() => setEditingPiano(false)} disabled={pianoSaving}>Cancel</button></div>
+            </form>
+          )}
 
           {showForm && (
             <TicketForm
@@ -250,8 +294,9 @@ export default function ServiceRequestPage({ pianoId = '' }) {
           )}
 
           {pianoId && (
-          <section className="service-history-filters" aria-label="Filter service history">
-            <div className="form-row">
+          <section className="service-history-filters" aria-labelledby="service-history-filters-heading">
+            <h3 id="service-history-filters-heading">Filters</h3>
+            <div className="history-filter-grid">
               <div className="form-field">
                 <label htmlFor="history-status-filter">Request status</label>
                 <select id="history-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -267,8 +312,6 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                   {serviceTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
                 </select>
               </div>
-            </div>
-            <div className="form-row">
               <div className="form-field">
                 <label htmlFor="history-date-from">Submitted from</label>
                 <input id="history-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
@@ -277,10 +320,18 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                 <label htmlFor="history-date-to">Submitted through</label>
                 <input id="history-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
               </div>
+              <div className="form-field">
+                <label htmlFor="history-completed-from">Completed from</label>
+                <input id="history-completed-from" type="date" max={completedThrough || undefined} value={completedFrom} onChange={(event) => setCompletedFrom(event.target.value)} />
+              </div>
+              <div className="form-field">
+                <label htmlFor="history-completed-through">Completed through</label>
+                <input id="history-completed-through" type="date" min={completedFrom || undefined} value={completedThrough} onChange={(event) => setCompletedThrough(event.target.value)} />
+              </div>
             </div>
-            <p className="form-notice">Active requests appear first; requests are then sorted by submission date, newest first. Showing {filteredTickets.length} of {pianoTickets.length} requests.</p>
-            {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo) && (
-              <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); }}>
+            <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} requests</p>
+            {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
+              <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
                 Clear filters
               </button>
             )}
