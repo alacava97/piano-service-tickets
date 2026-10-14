@@ -189,6 +189,7 @@ export default function ServiceRequestPage() {
             <TicketForm
               key={selectedPianoId}
               initialPianoId={selectedPianoId}
+              pianoLocked
               pianos={pianos}
               loading={loading}
               mode="create"
