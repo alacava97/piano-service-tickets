@@ -1294,3 +1294,47 @@ textarea:focus-visible {
     animation-duration: 2s;
   }
 }
+
+/* Database diagnostics */
+.database-test-panel,
+.database-test-result {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.database-test-panel h2,
+.database-test-results h2 {
+  margin: 0 0 16px;
+  font-size: 21px;
+}
+
+.database-test-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+}
+
+.database-test-meta div { min-width: 0; }
+.database-test-meta dt { margin-bottom: 5px; color: var(--text-muted); font-size: 13px; }
+.database-test-meta dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
+.database-test-note { color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+.database-test-results { margin-top: 28px; }
+.database-test-results-heading,
+.database-test-result-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.database-test-results-heading p { color: var(--text-muted); font-size: 14px; }
+.database-test-result { margin-bottom: 10px; padding: 16px 20px; }
+.database-test-result p { margin: 10px 0; overflow-wrap: anywhere; line-height: 1.5; }
+.database-test-result small { color: var(--text-muted); }
+.database-test-result code { display: block; margin-bottom: 8px; color: var(--danger); overflow-wrap: anywhere; }
+.database-test-status { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.database-test-status--success { background: #e7f5ec; color: #17663a; }
+.database-test-status--error { background: #fdecea; color: #a32118; }
+
+@media (max-width: 640px) {
+  .database-test-meta { grid-template-columns: minmax(0, 1fr); }
+  .database-test-results-heading,
+  .database-test-result-heading { align-items: flex-start; }
+}
