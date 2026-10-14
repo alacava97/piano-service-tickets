@@ -231,14 +231,6 @@ export default function PianoRecordsPage({ locations, onNavigate }) {
                 <button
                   type="button"
                   className="clear-request-button"
-                  onClick={(event) => { event.stopPropagation(); startEditPiano(piano); }}
-                  disabled={deletingId === piano.id}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="clear-request-button"
                   onClick={(event) => { event.stopPropagation(); handleDeletePiano(piano.id); }}
                   disabled={deletingId === piano.id}
                 >
