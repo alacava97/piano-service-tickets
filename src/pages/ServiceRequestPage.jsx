@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
-import RequestCardContent from '../components/RequestCardContent';
+import RequestGroup from '../components/RequestGroup';
+import { getActiveTechnicians } from '../services/technicians';
 import { getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
+  clearTicket,
   createTickets,
+  deleteTicket,
   getTickets,
+  logTicketTime,
+  reopenTicket,
+  updateTicket,
 } from '../services/tickets';
 import { getServiceRequestSettings } from '../services/settings';
 
@@ -43,6 +49,11 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   const [editingPiano, setEditingPiano] = useState(false);
   const [pianoSaving, setPianoSaving] = useState(false);
   const [pianoForm, setPianoForm] = useState({ make: '', model: '', serialNumber: '', location: '' });
+  const [technicians, setTechnicians] = useState([]);
+  const [clearingId, setClearingId] = useState('');
+  const [updatingId, setUpdatingId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
+  const [loggingId, setLoggingId] = useState('');
 
   useEffect(() => {
     setSelectedPianoId(pianoId);
@@ -75,6 +86,10 @@ export default function ServiceRequestPage({ pianoId = '' }) {
       .finally(() => {
         if (!cancelled) setTicketsLoading(false);
       });
+
+    getActiveTechnicians()
+      .then((loadedTechnicians) => { if (!cancelled) setTechnicians(loadedTechnicians); })
+      .catch(() => { /* Request actions remain available if technician loading fails. */ });
 
     getServiceRequestSettings()
       .then((settings) => {
@@ -180,6 +195,82 @@ export default function ServiceRequestPage({ pianoId = '' }) {
     } finally {
       setPianoSaving(false);
     }
+  }
+
+  async function clearRequest(ticketId, entry) {
+    setError('');
+    setClearingId(ticketId);
+    try {
+      const ticket = tickets.find((item) => item.id === ticketId);
+      if (!ticket) throw new Error('Service request not found.');
+      const timeEntry = await clearTicket(ticket, entry);
+      setTickets((current) => current.map((item) => item.id === ticketId
+        ? { ...item, status: 'cleared', clearedAt: { toDate: () => new Date() }, timeEntries: timeEntry ? [...(item.timeEntries || []), timeEntry] : (item.timeEntries || []) }
+        : item));
+      return true;
+    } catch (actionError) {
+      setError(actionError.message || 'Unable to clear the service request.');
+      return false;
+    } finally { setClearingId(''); }
+  }
+
+  async function logTime(ticketId, entry) {
+    setError('');
+    setLoggingId(ticketId);
+    try {
+      const timeEntry = await logTicketTime(ticketId, entry);
+      setTickets((current) => current.map((item) => item.id === ticketId
+        ? { ...item, timeEntries: [...(item.timeEntries || []), timeEntry] }
+        : item));
+      return true;
+    } catch (actionError) {
+      setError(actionError.message || 'Unable to log service time.');
+      return false;
+    } finally { setLoggingId(''); }
+  }
+
+  async function reopenRequest(ticketId) {
+    setError('');
+    setUpdatingId(ticketId);
+    try {
+      const ticket = tickets.find((item) => item.id === ticketId);
+      if (!ticket) throw new Error('Service request not found.');
+      await reopenTicket(ticket);
+      setTickets((current) => current.map((item) => item.id === ticketId ? { ...item, status: 'open', clearedAt: null } : item));
+      return true;
+    } catch (actionError) {
+      setError(actionError.message || 'Unable to reopen the service request.');
+      return false;
+    } finally { setUpdatingId(''); }
+  }
+
+  async function updateRequest(ticketId, updates) {
+    setError('');
+    setUpdatingId(ticketId);
+    try {
+      const ticket = tickets.find((item) => item.id === ticketId);
+      if (!ticket) throw new Error('Service request not found.');
+      await updateTicket(ticket, updates);
+      const refreshed = await getTickets();
+      setTickets(refreshed);
+      return true;
+    } catch (actionError) {
+      setError(actionError.message || 'Unable to update the service request.');
+      return false;
+    } finally { setUpdatingId(''); }
+  }
+
+  async function deleteRequest(ticketId) {
+    setError('');
+    setDeletingId(ticketId);
+    try {
+      const ticket = tickets.find((item) => item.id === ticketId);
+      if (!ticket) throw new Error('Service request not found.');
+      await deleteTicket(ticket);
+      setTickets((current) => current.filter((item) => item.id !== ticketId));
+    } catch (actionError) {
+      setError(actionError.message || 'Unable to delete the service request.');
+    } finally { setDeletingId(''); }
   }
 
   async function submitRequest(form, context) {
@@ -375,21 +466,22 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                     </div>
                     <span className="request-history-group-count">{group.items.length}</span>
                   </header>
-                  <div className="request-history-group-list">
-                    {group.items.map((ticket) => (
-                      <article className="request-card" key={ticket.id}>
-                        <div className="request-section-header">
-                          <div>
-                            <h3>{displayServiceType(ticket)}</h3>
-                            <p>Submitted {formatDate(ticket.createdAt)}</p>
-                          </div>
-                          <span className={`request-status-badge ${ticket.status === 'open' ? 'active' : 'cleared'}`}>
-                            {ticket.status === 'open' ? 'Active' : ticket.status || 'Unknown'}
-                          </span>
-                        </div>
-                        <RequestCardContent request={ticket} active={ticket.status === 'open'} showOverview />
-                      </article>
-                    ))}
+                  <div className="request-history-group-list piano-history-action-list">
+                    <RequestGroup
+                      pianos={pianos}
+                      tickets={group.items}
+                      active={group.key === 'active'}
+                      onClear={clearRequest}
+                      clearingId={clearingId}
+                      onUpdate={updateRequest}
+                      updatingId={updatingId}
+                      onDelete={deleteRequest}
+                      deletingId={deletingId}
+                      technicians={technicians}
+                      onLogTime={logTime}
+                      loggingId={loggingId}
+                      onReopen={reopenRequest}
+                    />
                   </div>
                 </section>
               ))}
