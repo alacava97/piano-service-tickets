@@ -470,6 +470,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
                     <RequestGroup
                       pianos={pianos}
                       tickets={group.items}
+                      expandAllWithoutPianoHeader
                       active={group.key === 'active'}
                       onClear={clearRequest}
                       clearingId={clearingId}
