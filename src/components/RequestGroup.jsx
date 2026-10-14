@@ -172,6 +172,7 @@ export default function RequestGroup({
   loggingId,
   onReopen,
   pianos,
+  expandAllWithoutPianoHeader = false,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
@@ -218,28 +219,30 @@ export default function RequestGroup({
   return (
     <div className="active-request-list">
       {pianoRows.map(({ piano, pianoId, requests: pianoRequests }) => {
-        const expanded = expandedPianoId === pianoId;
+        const expanded = expandAllWithoutPianoHeader || expandedPianoId === pianoId;
 
         return (
           <section className="active-request-piano" key={pianoId}>
-            <button
-              type="button"
-              className="active-request-piano-header"
-              onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}
-            >
-              <span className="active-request-piano-info">
-                <strong>
-                  {piano
-                    ? [piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found'
-                    : 'Piano record not found'}
-                  {piano?.serialNumber ? ` - ${piano.serialNumber}` : ''}
-                </strong>
-              </span>
-              <span className="active-request-piano-meta">
-                {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
-                <span className="expand-indicator">{expanded ? '−' : '+'}</span>
-              </span>
-            </button>
+            {!expandAllWithoutPianoHeader && (
+              <button
+                type="button"
+                className="active-request-piano-header"
+                onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}
+              >
+                <span className="active-request-piano-info">
+                  <strong>
+                    {piano
+                      ? [piano.make, piano.model].filter(Boolean).join(' ') || 'Piano record not found'
+                      : 'Piano record not found'}
+                    {piano?.serialNumber ? ` - ${piano.serialNumber}` : ''}
+                  </strong>
+                </span>
+                <span className="active-request-piano-meta">
+                  {pianoRequests.length} request{pianoRequests.length === 1 ? '' : 's'}
+                  <span className="expand-indicator">{expanded ? '−' : '+'}</span>
+                </span>
+              </button>
+            )}
 
             {expanded && (
               <div className="active-request-details">
