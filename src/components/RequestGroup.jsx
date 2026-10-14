@@ -81,7 +81,6 @@ function RequestCard({
           dueDate: form.dueDate,
           priority: Number(form.priority),
           notes: form.notes.trim(),
-          submitterName: form.submitterName.trim(),
           requestConfirmationEmail: form.requestConfirmationEmail,
         })}
         onCancel={() => setEditingRequestId('')}
