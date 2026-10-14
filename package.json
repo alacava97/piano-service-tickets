@@ -8,12 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "seed:service-requests": "node scripts/seedServiceRequests.js",
-    "firestore:init": "node scripts/initializeFirestore.js",
-    "firestore:init:demo": "node scripts/initializeFirestore.js --demo"
+    "firestore:init": "node scripts/initializeFirestoreAdmin.js",
+    "firestore:init:demo": "node scripts/initializeFirestoreAdmin.js --demo"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
     "firebase": "^12.19.0",
+    "firebase-admin": "^14.5.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "vite": "^7.1.7"
