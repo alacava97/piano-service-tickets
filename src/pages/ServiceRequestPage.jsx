@@ -249,6 +249,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
             />
           )}
 
+          {pianoId && (
           <section className="service-history-filters" aria-label="Filter service history">
             <div className="form-row">
               <div className="form-field">
@@ -284,6 +285,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
               </button>
             )}
           </section>
+          )}
 
           {ticketsLoading ? (
             <p>Loading service request history…</p>
