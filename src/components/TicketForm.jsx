@@ -8,6 +8,7 @@ const emptyForm = {
   otherServiceType: '',
   dueDate: '',
   priority: '5',
+  submitterName: '',
   notes: '',
   requestConfirmationEmail: true,
 };
@@ -39,6 +40,7 @@ export default function TicketForm({
           otherServiceType: ticket.otherServiceType || '',
           dueDate: ticket.dueDate || '',
           priority: String(ticket.priority ?? 5),
+          submitterName: ticket.submitterName || '',
           notes: ticket.notes || '',
           requestConfirmationEmail: ticket.requestConfirmationEmail !== false,
         }
@@ -55,6 +57,7 @@ export default function TicketForm({
       otherServiceType: ticket.otherServiceType || '',
       dueDate: ticket.dueDate || '',
       priority: String(ticket.priority ?? 5),
+      submitterName: ticket.submitterName || '',
       notes: ticket.notes || '',
       requestConfirmationEmail: ticket.requestConfirmationEmail !== false,
     });
@@ -114,6 +117,11 @@ export default function TicketForm({
 
     if (!form.pianoId || !form.serviceType) {
       setLocalError('Please select a piano and service type.');
+      return;
+    }
+
+    if (!form.submitterName.trim()) {
+      setLocalError('Please enter the name of the person submitting this request.');
       return;
     }
 
@@ -230,6 +238,19 @@ export default function TicketForm({
             ))}
           </select>
         </div>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor={`${mode}-submitter-name`}>Submitted by</label>
+        <input
+          id={`${mode}-submitter-name`}
+          name="submitterName"
+          value={form.submitterName}
+          onChange={updateField}
+          autoComplete="name"
+          placeholder="Enter your name"
+          required
+        />
       </div>
 
       <div className="form-field">
