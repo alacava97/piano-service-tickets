@@ -30,6 +30,7 @@ function argValue(flag, fallback) {
 
 const confirmed = process.argv.includes('--confirm');
 const skipExisting = process.argv.includes('--skip-existing');
+const replaceDatabase = process.argv.includes('--replace');
 const allowProjectMismatch = process.argv.includes('--allow-project-mismatch');
 const backupPath = path.resolve(argValue('--file', 'firestore-backup.json'));
 const env = { ...readEnvFile('.env'), ...process.env };
@@ -153,12 +154,28 @@ async function main() {
   console.log(`Source project: ${sourceProjectId ?? '(not recorded)'}`);
   console.log(`Target Firestore project: ${projectId}`);
   console.log(`Documents including subcollections: ${totalDocuments}`);
-  console.log(`Mode: ${confirmed ? (skipExisting ? 'import, skipping existing docs' : 'import, overwrite matching docs') : 'dry run'}`);
+  console.log(`Mode: ${confirmed ? (replaceDatabase ? 'REPLACE destination database, then import backup' : (skipExisting ? 'import, skipping existing docs' : 'import, overwrite matching docs')) : 'dry run'}`);
+  if (replaceDatabase && !confirmed) {
+    console.log('Replace mode selected: dry run only. No data was deleted or written.');
+  }
+  if (replaceDatabase && skipExisting) {
+    throw new Error('Do not combine --replace with --skip-existing; replacement mode must reproduce the backup contents.');
+  }
 
   if (!confirmed) {
     console.log('\nDry run only. No data was written.');
-    console.log('Use --confirm to import; add --skip-existing to preserve existing destination documents.');
+    console.log('Use --confirm to import. Use --confirm --replace to delete all existing top-level collections (including nested subcollections) before importing the backup exactly.');
     return;
+  }
+
+  if (replaceDatabase) {
+    console.warn('REPLACEMENT MODE: deleting every existing top-level collection and its nested subcollections from the target database.');
+    const collections = await db.listCollections();
+    for (const collection of collections) {
+      console.warn(`Deleting destination collection: ${collection.id}`);
+      await db.recursiveDelete(collection);
+    }
+    console.log(`Deleted ${collections.length} top-level collection(s).`);
   }
 
   const writer = db.bulkWriter();
