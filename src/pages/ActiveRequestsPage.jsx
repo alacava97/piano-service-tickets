@@ -21,7 +21,7 @@ export default function ActiveRequestsPage() {
   const [deletingId, setDeletingId] = useState('');
   const [loggingId, setLoggingId] = useState('');
   const [technicians, setTechnicians] = useState([]);
-  const [viewMode, setViewMode] = useState('piano');
+  const [viewMode, setViewMode] = useState('dueDate');
 
   useEffect(() => {
     Promise.all([getTickets(), getActiveTechnicians()])
@@ -213,28 +213,11 @@ export default function ActiveRequestsPage() {
         </p>
       </header>
 
-      {!loading && !error && <RequestFilters pianos={pianos} onChange={setFilters} />}
+      {!loading && !error && (
+        <RequestFilters pianos={pianos} onChange={setFilters} viewMode={viewMode} onViewModeChange={setViewMode} />
+      )}
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
-
-      <div className="request-view-switcher" role="group" aria-label="Service request view">
-        <button
-          type="button"
-          className={viewMode === 'piano' ? 'submit-button' : 'clear-request-button'}
-          aria-pressed={viewMode === 'piano'}
-          onClick={() => setViewMode('piano')}
-        >
-          Group by Piano
-        </button>
-        <button
-          type="button"
-          className={viewMode === 'dueDate' ? 'submit-button' : 'clear-request-button'}
-          aria-pressed={viewMode === 'dueDate'}
-          onClick={() => setViewMode('dueDate')}
-        >
-          Sort by Due Date
-        </button>
-      </div>
 
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
@@ -256,6 +239,8 @@ export default function ActiveRequestsPage() {
             <RequestGroup
               pianos={pianos}
               tickets={[...activeTickets, ...clearedTickets].sort((a, b) => {
+                const statusOrder = Number(b.status === 'open') - Number(a.status === 'open');
+                if (statusOrder) return statusOrder;
                 const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
