@@ -1659,3 +1659,23 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 13px;
 }
+
+
+/* Separate active and completed request panels on the main Service Requests page */
+.request-history-group + .request-history-group {
+  margin-top: 28px;
+}
+
+/* RequestGroup already provides its own panel structure inside piano history */
+.piano-history-action-list {
+  padding: 12px;
+}
+.piano-history-action-list .active-request-list {
+  gap: 10px;
+}
+.piano-history-action-list .active-request-piano-header {
+  cursor: default;
+}
+.piano-history-action-list .active-request-piano-header:hover {
+  background: var(--surface);
+}
