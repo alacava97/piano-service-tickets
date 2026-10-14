@@ -17,6 +17,7 @@ function AuthenticatedApp() {
       <Navigation path={path} onNavigate={navigate} />
       <AppRoutes
         path={path}
+        onNavigate={navigate}
         locations={locations}
         setLocations={setLocations}
         locationsLoading={locationsLoading}

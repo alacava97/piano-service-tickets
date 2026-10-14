@@ -4,7 +4,12 @@ import ActiveRequestsPage from '../pages/ActiveRequestsPage';
 import TechniciansPage from '../pages/TechniciansPage';
 import SettingsPage from '../pages/SettingsPage';
 
-export default function AppRoutes({ path, locations, setLocations, locationsLoading }) {
+export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
+  const pianoMatch = path.match(/^\/pianos\/([^/]+)$/);
+  if (pianoMatch) {
+    return <ServiceRequestPage pianoId={decodeURIComponent(pianoMatch[1])} />;
+  }
+
   switch (path) {
     case '/service-request':
       return <ServiceRequestPage />;
@@ -22,6 +27,6 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
       );
     case '/pianos':
     default:
-      return <PianoRecordsPage locations={locations} />;
+      return <PianoRecordsPage locations={locations} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
   }
 }
