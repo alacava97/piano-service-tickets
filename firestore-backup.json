@@ -1,0 +1,860 @@
+{
+  "projectId": "piano-service-ticketing",
+  "exportedAt": "2026-10-14T12:14:33.539Z",
+  "collections": {
+    "activeServiceRequests": [
+      {
+        "id": "test-piano-002__Tuning",
+        "data": {
+          "requestId": "jVNNTH1MwJNRLshJl29i",
+          "pianoId": "test-piano-002",
+          "serviceType": "Tuning",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791330707,
+            "nanoseconds": 160000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-003__Initial Prep",
+        "data": {
+          "requestId": "yXR6haLvlyZxcJgEKSjE",
+          "pianoId": "test-piano-003",
+          "serviceType": "Initial Prep",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324610,
+            "nanoseconds": 931000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-003__Initial Tuning",
+        "data": {
+          "requestId": "lWm1eHDJlGCX7iYvhDol",
+          "pianoId": "test-piano-003",
+          "serviceType": "Initial Tuning",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324610,
+            "nanoseconds": 931000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-004__Initial Case Prep",
+        "data": {
+          "requestId": "c2S0Vd7PvxfASjZfRW3M",
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Case Prep",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-004__Initial Prep",
+        "data": {
+          "requestId": "cqHnv6W0a3mbOW19mM1d",
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Prep",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-004__Initial Tuning",
+        "data": {
+          "requestId": "8FMbxydIDp472fWEYaRa",
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Tuning",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      }
+    ],
+    "locations": [
+      {
+        "id": "LO3e9hUChcNkKkvpwML8",
+        "data": {
+          "name": "Waltham",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791319085,
+            "nanoseconds": 69000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "q7uk2mUOIIUdE1OMDY4b",
+        "data": {
+          "name": "Newton",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791319085,
+            "nanoseconds": 42000000
+          }
+        },
+        "subcollections": {}
+      }
+    ],
+    "pianos": [
+      {
+        "id": "test-piano-001",
+        "data": {
+          "id": "test-piano-001",
+          "referenceId": "PIANO-1001",
+          "make": "Steinway & Sons",
+          "model": "B",
+          "serialNumber": "284731",
+          "year": 1988,
+          "type": "GRAND",
+          "status": "ACTIVE",
+          "size": "6'11\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Ebony",
+          "caseFinish": "Polished",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": true,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 4,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2026-06-14",
+          "calculatedLastService": "2026-06-14",
+          "calculatedNextService": "2027-06-14",
+          "tags": [
+            "showroom",
+            "concert-grand"
+          ],
+          "notes": "Well-maintained inventory piano.",
+          "location": "Newton"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-002",
+        "data": {
+          "id": "test-piano-002",
+          "referenceId": "PIANO-1002",
+          "make": "Yamaha",
+          "model": "C3",
+          "serialNumber": "6128451",
+          "year": 2004,
+          "type": "GRAND",
+          "status": "ACTIVE",
+          "size": "6'1\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Ebony",
+          "caseFinish": "Polished",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": true,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 3,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2026-08-03",
+          "calculatedLastService": "2026-08-03",
+          "calculatedNextService": "2027-08-03",
+          "tags": [
+            "showroom"
+          ],
+          "notes": "",
+          "location": "Waltham"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-003",
+        "data": {
+          "id": "test-piano-003",
+          "referenceId": "PIANO-1003",
+          "make": "Kawai",
+          "model": "RX-2",
+          "serialNumber": "K218945",
+          "year": 1996,
+          "type": "GRAND",
+          "status": "ACTIVE",
+          "size": "5'10\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Mahogany",
+          "caseFinish": "Satin",
+          "consignment": true,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": false,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": true,
+          "potentialPerformanceLevel": 2,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2025-11-18",
+          "calculatedLastService": "2025-11-18",
+          "calculatedNextService": "2026-11-18",
+          "tags": [
+            "warehouse",
+            "consignment"
+          ],
+          "notes": "Action needed on several bass strings and regulation.",
+          "location": "Waltham"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-004",
+        "data": {
+          "id": "test-piano-004",
+          "referenceId": "PIANO-1004",
+          "make": "Steinway & Sons",
+          "model": "K-52",
+          "serialNumber": "K521734",
+          "year": 2012,
+          "type": "UPRIGHT",
+          "status": "ACTIVE",
+          "size": "52\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Ebony",
+          "caseFinish": "Satin",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": true,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 3,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2026-07-22",
+          "calculatedLastService": "2026-07-22",
+          "calculatedNextService": "2027-07-22",
+          "tags": [
+            "showroom",
+            "upright"
+          ],
+          "notes": "",
+          "location": "Newton"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-005",
+        "data": {
+          "id": "test-piano-005",
+          "referenceId": "PIANO-1005",
+          "make": "Bösendorfer",
+          "model": "200",
+          "serialNumber": "48921",
+          "year": 1978,
+          "type": "GRAND",
+          "status": "ACTIVE",
+          "size": "6'7\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Walnut",
+          "caseFinish": "Satin",
+          "consignment": true,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": true,
+          "damppChaserInstalled": false,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": true,
+          "potentialPerformanceLevel": 5,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2024-10-12",
+          "calculatedLastService": "2024-10-12",
+          "calculatedNextService": "2025-10-12",
+          "tags": [
+            "service",
+            "consignment",
+            "rebuild"
+          ],
+          "notes": "Restoration candidate. Action currently pending.",
+          "location": "Newton"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-006",
+        "data": {
+          "id": "test-piano-006",
+          "referenceId": "PIANO-1006",
+          "make": "Yamaha",
+          "model": "U1",
+          "serialNumber": "5864210",
+          "year": 1999,
+          "type": "UPRIGHT",
+          "status": "ACTIVE",
+          "size": "48\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Ebony",
+          "caseFinish": "Satin",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": true,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 3,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2026-05-09",
+          "calculatedLastService": "2026-05-09",
+          "calculatedNextService": "2027-05-09",
+          "tags": [
+            "warehouse",
+            "upright"
+          ],
+          "notes": "Recently serviced.",
+          "location": "Waltham"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-007",
+        "data": {
+          "id": "test-piano-007",
+          "referenceId": "PIANO-1007",
+          "make": "Kawai",
+          "model": "K-300",
+          "serialNumber": "F312904",
+          "year": 2021,
+          "type": "CONSOLE",
+          "status": "ACTIVE",
+          "size": "48\"",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "White",
+          "caseFinish": "Polished",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": false,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 3,
+          "serviceIntervalMonths": 12,
+          "manualLastService": "2026-09-01",
+          "calculatedLastService": "2026-09-01",
+          "calculatedNextService": "2027-09-01",
+          "tags": [
+            "showroom",
+            "console"
+          ],
+          "notes": "",
+          "location": "Waltham"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-piano-008",
+        "data": {
+          "id": "test-piano-008",
+          "referenceId": "PIANO-1008",
+          "make": "Roland",
+          "model": "LX708",
+          "serialNumber": "Z8H104927",
+          "year": 2022,
+          "type": "DIGITAL",
+          "status": "ACTIVE",
+          "size": "Digital",
+          "useType": "Inventory",
+          "lifecycleState": "active",
+          "caseColor": "Black",
+          "caseFinish": "Polished",
+          "consignment": false,
+          "rental": false,
+          "totalLoss": false,
+          "hasIvory": false,
+          "damppChaserInstalled": false,
+          "playerInstalled": false,
+          "needsRepairOrRebuilding": false,
+          "potentialPerformanceLevel": 2,
+          "serviceIntervalMonths": 12,
+          "manualLastService": null,
+          "calculatedLastService": null,
+          "calculatedNextService": null,
+          "tags": [
+            "showroom",
+            "digital"
+          ],
+          "notes": "Digital piano test record.",
+          "location": "Waltham"
+        },
+        "subcollections": {}
+      }
+    ],
+    "serviceRequests": [
+      {
+        "id": "06heiIYT2fPxa0ZUmcuW",
+        "data": {
+          "pianoId": "test-piano-001",
+          "serviceType": "Tuning",
+          "otherServiceType": "",
+          "dueDate": "2026-10-31",
+          "priority": 5,
+          "notes": "This is a test, the test piano needs to be tuned.",
+          "requestConfirmationEmail": true,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317793,
+            "nanoseconds": 945000000
+          },
+          "clearedAt": {
+            "_type": "timestamp",
+            "seconds": 1791317919,
+            "nanoseconds": 847000000
+          },
+          "status": "cleared"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "8FMbxydIDp472fWEYaRa",
+        "data": {
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Tuning",
+          "otherServiceType": "",
+          "dueDate": "",
+          "priority": 5,
+          "notes": "",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "c2S0Vd7PvxfASjZfRW3M",
+        "data": {
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Case Prep",
+          "otherServiceType": "",
+          "dueDate": "",
+          "priority": 5,
+          "notes": "",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "cqHnv6W0a3mbOW19mM1d",
+        "data": {
+          "pianoId": "test-piano-004",
+          "serviceType": "Initial Prep",
+          "otherServiceType": "",
+          "dueDate": "",
+          "priority": 5,
+          "notes": "",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324766,
+            "nanoseconds": 457000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "jVNNTH1MwJNRLshJl29i",
+        "data": {
+          "pianoId": "test-piano-002",
+          "serviceType": "Tuning",
+          "otherServiceType": "",
+          "dueDate": "2026-10-20",
+          "priority": 5,
+          "notes": "Sounds bad",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791330707,
+            "nanoseconds": 160000000
+          }
+        },
+        "subcollections": {
+          "updates": [
+            {
+              "id": "q7WhNLrOHnzh3WEWHia0",
+              "data": {
+                "dueDate": "2026-10-10",
+                "note": "Need tuned by saturday",
+                "createdAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791330738,
+                  "nanoseconds": 413000000
+                }
+              },
+              "subcollections": {}
+            }
+          ]
+        }
+      },
+      {
+        "id": "lWm1eHDJlGCX7iYvhDol",
+        "data": {
+          "pianoId": "test-piano-003",
+          "serviceType": "Initial Tuning",
+          "otherServiceType": "",
+          "dueDate": "",
+          "priority": 5,
+          "notes": "",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324610,
+            "nanoseconds": 931000000
+          }
+        },
+        "subcollections": {
+          "timeEntries": [
+            {
+              "id": "dRrZdmm5Yd37nnj0xZe2",
+              "data": {
+                "hours": 1,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791326520,
+                  "nanoseconds": 0
+                },
+                "serviceNotes": "Started tuning, got tired, will come back tomorrow.",
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791326566,
+                  "nanoseconds": 71000000
+                }
+              },
+              "subcollections": {}
+            }
+          ]
+        }
+      },
+      {
+        "id": "test-request-001",
+        "data": {
+          "pianoId": "test-piano-001",
+          "serviceType": "Tuning",
+          "otherServiceType": "",
+          "dueDate": "2026-10-08",
+          "priority": 4,
+          "notes": "Concert preparation tuning. Check pitch stability and make minor adjustments as needed.",
+          "requestConfirmationEmail": true,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 2000000
+          },
+          "clearedAt": {
+            "_type": "timestamp",
+            "seconds": 1791317919,
+            "nanoseconds": 173000000
+          },
+          "status": "cleared"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-request-002",
+        "data": {
+          "pianoId": "test-piano-001",
+          "serviceType": "Voicing",
+          "otherServiceType": "",
+          "dueDate": "2026-10-15",
+          "priority": 2,
+          "notes": "Review treble voicing and even out the upper register before the next showroom event.",
+          "requestConfirmationEmail": false,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 116000000
+          },
+          "clearedAt": {
+            "_type": "timestamp",
+            "seconds": 1791317917,
+            "nanoseconds": 172000000
+          },
+          "status": "cleared"
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-request-003",
+        "data": {
+          "pianoId": "test-piano-003",
+          "serviceType": "Repair",
+          "otherServiceType": "",
+          "dueDate": "2026-10-10",
+          "priority": 5,
+          "notes": "Inspect bass strings and regulation. Piano is already flagged as needing repair.",
+          "requestConfirmationEmail": true,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 231000000
+          },
+          "clearedAt": {
+            "_type": "timestamp",
+            "seconds": 1791318641,
+            "nanoseconds": 156000000
+          },
+          "status": "cleared"
+        },
+        "subcollections": {
+          "timeEntries": [
+            {
+              "id": "Qv5s7MAB9SzHmL8VF6Hy",
+              "data": {
+                "hours": 1,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791318600,
+                  "nanoseconds": 0
+                },
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791318633,
+                  "nanoseconds": 277000000
+                }
+              },
+              "subcollections": {}
+            },
+            {
+              "id": "StISdChSDuZaFjvcfeET",
+              "data": {
+                "hours": 3,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791318600,
+                  "nanoseconds": 0
+                },
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791318641,
+                  "nanoseconds": 156000000
+                }
+              },
+              "subcollections": {}
+            }
+          ]
+        }
+      },
+      {
+        "id": "test-request-004",
+        "data": {
+          "pianoId": "test-piano-003",
+          "serviceType": "Regulation",
+          "otherServiceType": "",
+          "dueDate": "2026-10-20",
+          "priority": 3,
+          "notes": "Complete action and regulation assessment after repair work is evaluated.",
+          "requestConfirmationEmail": false,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 376000000
+          }
+        },
+        "subcollections": {
+          "timeEntries": [
+            {
+              "id": "siTIxGlbac8WKzjRGUql",
+              "data": {
+                "hours": 4,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791235800,
+                  "nanoseconds": 0
+                },
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791318655,
+                  "nanoseconds": 877000000
+                }
+              },
+              "subcollections": {}
+            }
+          ],
+          "updates": [
+            {
+              "id": "sa606d6eHiDkgtKnPHyO",
+              "data": {
+                "dueDate": "2026-10-23",
+                "note": "test test",
+                "createdAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791323384,
+                  "nanoseconds": 289000000
+                }
+              },
+              "subcollections": {}
+            }
+          ]
+        }
+      },
+      {
+        "id": "test-request-005",
+        "data": {
+          "pianoId": "test-piano-005",
+          "serviceType": "Repair",
+          "otherServiceType": "",
+          "dueDate": "2026-10-12",
+          "priority": 5,
+          "notes": "Evaluate restoration candidate and document recommended rebuilding work.",
+          "requestConfirmationEmail": true,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 499000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "test-request-006",
+        "data": {
+          "pianoId": "test-piano-007",
+          "serviceType": "Case Cleaning",
+          "otherServiceType": "",
+          "dueDate": "2026-10-22",
+          "priority": 1,
+          "notes": "Clean and polish the white case before the next showroom rotation.",
+          "requestConfirmationEmail": false,
+          "status": "open",
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791317898,
+            "nanoseconds": 576000000
+          }
+        },
+        "subcollections": {}
+      },
+      {
+        "id": "yXR6haLvlyZxcJgEKSjE",
+        "data": {
+          "pianoId": "test-piano-003",
+          "serviceType": "Initial Prep",
+          "otherServiceType": "",
+          "dueDate": "",
+          "priority": 5,
+          "notes": "",
+          "requestConfirmationEmail": true,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791324610,
+            "nanoseconds": 931000000
+          },
+          "clearedAt": {
+            "_type": "timestamp",
+            "seconds": 1791330631,
+            "nanoseconds": 521000000
+          },
+          "status": "cleared"
+        },
+        "subcollections": {
+          "timeEntries": [
+            {
+              "id": "2IMlU0yx47FOP5MxzE18",
+              "data": {
+                "hours": 2,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791330600,
+                  "nanoseconds": 0
+                },
+                "serviceNotes": "",
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791330631,
+                  "nanoseconds": 521000000
+                }
+              },
+              "subcollections": {}
+            },
+            {
+              "id": "Bb4FyCiqHJqiKkU7TGos",
+              "data": {
+                "hours": 2,
+                "technicianId": "vlzDiuIUaV1UYhHUVrKU",
+                "workedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791210720,
+                  "nanoseconds": 0
+                },
+                "serviceNotes": "test",
+                "loggedAt": {
+                  "_type": "timestamp",
+                  "seconds": 1791330610,
+                  "nanoseconds": 983000000
+                }
+              },
+              "subcollections": {}
+            }
+          ]
+        }
+      }
+    ],
+    "technicians": [
+      {
+        "id": "vlzDiuIUaV1UYhHUVrKU",
+        "data": {
+          "name": "Alex LaCava",
+          "email": "alexl@msteinert.com",
+          "active": true,
+          "createdAt": {
+            "_type": "timestamp",
+            "seconds": 1791318077,
+            "nanoseconds": 302000000
+          }
+        },
+        "subcollections": {}
+      }
+    ]
+  }
+}
