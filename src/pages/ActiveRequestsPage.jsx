@@ -219,9 +219,6 @@ export default function ActiveRequestsPage() {
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
 
-      {loading && <p>Loading service requests...</p>}
-      {error && <p className="error">{error}</p>}
-
       {!loading && !error && !activeTickets.length && !clearedTickets.length && (
         <p>No service requests match the selected filters.</p>
       )}
@@ -243,7 +240,7 @@ export default function ActiveRequestsPage() {
                 const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
                 const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
-                return validB - validA;
+                return validA - validB;
               })}
               active
               groupByPiano={false}
