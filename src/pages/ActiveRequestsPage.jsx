@@ -301,7 +301,7 @@ export default function ActiveRequestsPage() {
         <section className="request-history-group request-history-group--completed">
           <header className="request-history-group-header">
             <div>
-              <h2>Completed &amp; closed requests</h2>
+              <h2>Completed requests</h2>
               <p>Completed work, sorted by due date</p>
             </div>
             <span className="request-history-group-count">{clearedTickets.length}</span>

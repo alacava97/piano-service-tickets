@@ -43,7 +43,6 @@ export default function RequestFilters({ pianos, onChange, viewMode, onViewModeC
   return (
     <div className="request-filters">
       <div className="request-filter-view-mode" role="group" aria-label="Service request view">
-        <span className="request-filter-view-label">View</span>
         <button type="button" className={viewMode === 'dueDate' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'dueDate'} onClick={() => onViewModeChange('dueDate')}>Sort by Due Date</button>
         <button type="button" className={viewMode === 'piano' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'piano'} onClick={() => onViewModeChange('piano')}>Group by Piano</button>
       </div>
