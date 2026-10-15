@@ -172,6 +172,7 @@ export default function TicketForm({
             pianos={pianos}
             value={form.pianoId}
             onChange={handlePianoChange}
+            showRemove={mode !== 'edit'}
           />
         )}
       </div>
