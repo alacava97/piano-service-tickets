@@ -1648,13 +1648,16 @@ textarea:focus-visible {
   }
 
   .request-collapsible-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 10px 12px;
   }
 
-  .request-collapsible-toggle {
-    align-self: flex-end;
+  .request-collapsible-summary {
+    align-self: center;
+    gap: 4px 10px;
   }
 
   .request-collapsible-piano {
@@ -1662,15 +1665,12 @@ textarea:focus-visible {
   }
 
   .request-collapsible-toggle {
+    align-self: center;
     font-size: 0;
   }
 
   .request-collapsible-toggle .expand-indicator {
     font-size: 20px;
-  }
-
-  .request-collapsible-piano {
-    flex-basis: 100%;
   }
 
   .request-collapsible-content {
