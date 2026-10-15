@@ -1661,6 +1661,18 @@ textarea:focus-visible {
     flex-basis: 100%;
   }
 
+  .request-collapsible-toggle {
+    font-size: 0;
+  }
+
+  .request-collapsible-toggle .expand-indicator {
+    font-size: 20px;
+  }
+
+  .request-collapsible-piano {
+    flex-basis: 100%;
+  }
+
   .request-collapsible-content {
     flex-direction: column;
   }
