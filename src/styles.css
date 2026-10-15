@@ -650,10 +650,6 @@ textarea:focus-visible {
   gap: 10px;
 }
 
-.request-edit-actions .submit-button {
-  border: 0;
-}
-
 /* Time logs */
 
 .request-time-log {
@@ -1314,7 +1310,7 @@ textarea:focus-visible {
 .piano-request-history {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 24px;
 }
 
 .piano-request-history .request-card {
@@ -1504,9 +1500,6 @@ textarea:focus-visible {
 }
 
 /* Clear visual hierarchy for active vs. completed piano service history */
-.piano-request-history {
-  gap: 24px;
-}
 .request-history-group {
   overflow: hidden;
   border: 1px solid var(--border);
