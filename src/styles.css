@@ -620,7 +620,6 @@ textarea:focus-visible {
 }
 
 .active-request-card p {
-  margin: 0;
   overflow-wrap: anywhere;
   color: #444;
   white-space: pre-wrap;
