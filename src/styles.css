@@ -16,13 +16,6 @@
   --success: #16794a;
   --radius: 6px;
   --radius-small: 4px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
   --control-height: 44px;
   --shadow-dropdown: 0 4px 12px rgb(0 0 0 / 12%);
 }
@@ -903,33 +896,6 @@ textarea:focus-visible {
 /* Responsive */
 
 @media (max-width: 640px) {
-  .request-history-time-entry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .request-history-time-entry > p {
-    grid-column: 1 / -1;
-  }
-  .request-collapsible-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .request-collapsible-piano {
-    width: 100%;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .request-collapsible-toggle {
-    align-self: flex-end;
-  }
-  .request-collapsible-content {
-    flex-direction: column;
-  }
-  .request-collapsible-content .request-card-actions {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
 
   .piano-card {
     align-items: stretch;
@@ -1654,9 +1620,6 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 12px;
 }
-.request-history-time-entry > p {
-  grid-column: auto;
-}
 .request-history-time-total {
   margin: 10px 0 0;
   font-weight: 700;
@@ -1810,3 +1773,41 @@ textarea:focus-visible {
   color: #fff;
 }
 
+
+
+/* Responsive rules for request-history components declared later in this file. */
+@media (max-width: 640px) {
+  .request-history-time-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .request-history-time-entry > p {
+    grid-column: 1 / -1;
+  }
+
+  .request-collapsible-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .request-collapsible-piano {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .request-collapsible-toggle {
+    align-self: flex-end;
+  }
+
+  .request-collapsible-content {
+    flex-direction: column;
+  }
+
+  .request-collapsible-content .request-card-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
