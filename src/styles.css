@@ -408,12 +408,9 @@ textarea:focus-visible {
 }
 
 .piano-table th {
-  white-space: nowrap;
-}
-
-.piano-table th {
   background: var(--surface-muted);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .piano-table tbody tr:last-child td {
@@ -769,12 +766,6 @@ textarea:focus-visible {
   overflow-wrap: normal;
 }
 
-.piano-card-details strong {
-  overflow-wrap: normal;
-  word-break: normal;
-  white-space: normal;
-}
-
 .piano-card-details span {
   display: block;
   margin-bottom: 4px;
@@ -785,7 +776,6 @@ textarea:focus-visible {
 .piano-card-details strong {
   display: block;
   overflow-wrap: break-word;
-  word-break: normal;
 }
 
 .piano-card-actions {
@@ -963,7 +953,6 @@ textarea:focus-visible {
   .piano-card-actions .clear-request-button {
     flex: 1;
   }
-
 
   .navigation-inner {
     position: relative;
@@ -1162,7 +1151,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Google sign-in */
 .auth-loading,
 .login-page {
@@ -1322,7 +1310,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Piano-centered service request history */
 .piano-request-history {
   display: flex;
@@ -1429,7 +1416,6 @@ textarea:focus-visible {
   }
 }
 
-
 .piano-card-clickable {
   cursor: pointer;
 }
@@ -1438,7 +1424,6 @@ textarea:focus-visible {
   outline: 3px solid var(--focus-color, #2563eb);
   outline-offset: 3px;
 }
-
 
 /* Compact, clearly labeled piano-history filters and piano detail editing */
 .service-history-filters {
@@ -1517,7 +1502,6 @@ textarea:focus-visible {
     flex: 1;
   }
 }
-
 
 /* Clear visual hierarchy for active vs. completed piano service history */
 .piano-request-history {
@@ -1600,7 +1584,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Keep the piano's overall status totals beside the active filter result count */
 .history-filter-summary {
   display: flex;
@@ -1617,7 +1600,6 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 13px;
 }
-
 
 /* Consistent request-entry rows and detailed time logs in piano history */
 .request-history-entries,
@@ -1691,8 +1673,6 @@ textarea:focus-visible {
   color: var(--text-muted);
   font-size: 13px;
 }
-
-
 
 /* Collapsible request rows in due-date view */
 .request-collapsible-card {
@@ -1795,8 +1775,6 @@ textarea:focus-visible {
   background: var(--surface);
 }
 
-
-
 /* View selector is integrated with the request filters. */
 .request-filter-view-mode {
   grid-column: 1 / -1;
@@ -1839,9 +1817,3 @@ textarea:focus-visible {
   color: #fff;
 }
 
-@media (max-width: 560px) {
-  .request-filter-view-mode {
-    min-width: 0;
-    width: 100%;
-  }
-}
