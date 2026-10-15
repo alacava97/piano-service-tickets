@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-export default function PianoSearch({ pianos, value, onChange }) {
+export default function PianoSearch({ pianos, value, onChange, showRemove = true }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const selected = pianos.find((piano) => piano.id === value);
@@ -36,9 +36,11 @@ export default function PianoSearch({ pianos, value, onChange }) {
             {selected.serialNumber ? ` - ${selected.serialNumber}` : ''}
           </strong>
         </span>
-        <button type="button" className="clear-button" onClick={() => onChange('')}>
-          Remove
-        </button>
+        {showRemove && (
+          <button type="button" className="clear-button" onClick={() => onChange('')}>
+            Remove
+          </button>
+        )}
       </div>
     );
   }
