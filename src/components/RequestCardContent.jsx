@@ -20,6 +20,16 @@ function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
 }
 
+function formatSubmittedDate(value) {
+  if (!value) return '—';
+  const date = typeof value?.toDate === 'function'
+    ? value.toDate()
+    : value instanceof Date
+      ? value
+      : new Date(value);
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
+}
+
 export default function RequestCardContent({ request, active, showOverview = false, technicians = [] }) {
   const entries = [
     {
@@ -68,7 +78,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
           <div className="request-history-entry" key={entry.id}>
             <strong>Request {index + 1}</strong>
             <dl className="request-history-details">
-              <div><dt>Submitted</dt><dd>{formatDateTime(entry.createdAt)}</dd></div>
+              <div><dt>Submitted</dt><dd>{formatSubmittedDate(entry.createdAt)}</dd></div>
               <div><dt>Due date</dt><dd>{formatDate(entry.dueDate)}</dd></div>
               {entry.submitterName && <div><dt>Submitted by</dt><dd>{entry.submitterName}</dd></div>}
             </dl>

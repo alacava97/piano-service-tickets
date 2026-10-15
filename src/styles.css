@@ -1517,9 +1517,35 @@ textarea:focus-visible {
   background: var(--surface-hover);
 }
 .request-collapsible-summary {
+  display: flex;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   overflow-wrap: anywhere;
+}
+
+.request-collapsible-piano {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.request-collapsible-serial {
+  color: var(--text-muted);
+}
+
+.request-collapsible-service,
+.request-collapsible-due-date {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.request-collapsible-service {
+  font-weight: 600;
 }
 .request-collapsible-toggle {
   display: inline-flex;
