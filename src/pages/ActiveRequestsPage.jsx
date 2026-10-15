@@ -10,6 +10,7 @@ import {
   updateTicket,
 } from '../services/tickets';
 import { getActiveTechnicians } from '../services/technicians';
+import { getServiceRequestSettings } from '../services/settings';
 
 export default function ActiveRequestsPage() {
   const [tickets, setTickets] = useState([]);
@@ -22,6 +23,18 @@ export default function ActiveRequestsPage() {
   const [loggingId, setLoggingId] = useState('');
   const [technicians, setTechnicians] = useState([]);
   const [viewMode, setViewMode] = useState('dueDate');
+  const [defaultDueDays, setDefaultDueDays] = useState(14);
+
+  useEffect(() => {
+    getServiceRequestSettings()
+      .then((settings) => {
+        const days = Number(settings.defaultDueDays);
+        if (Number.isInteger(days) && days >= 0) setDefaultDueDays(days);
+      })
+      .catch(() => {
+        // Keep the established 14-day default when settings are unavailable.
+      });
+  }, []);
 
   useEffect(() => {
     Promise.all([getTickets(), getActiveTechnicians()])
@@ -158,6 +171,30 @@ export default function ActiveRequestsPage() {
     }
   }
 
+  const displayTickets = useMemo(() => tickets.map((ticket) => {
+    if (ticket.dueDate) return ticket;
+
+    const submittedAt = typeof ticket.createdAt?.toDate === 'function'
+      ? ticket.createdAt.toDate()
+      : ticket.createdAt instanceof Date
+        ? ticket.createdAt
+        : ticket.createdAt
+          ? new Date(ticket.createdAt)
+          : null;
+
+    if (!submittedAt || Number.isNaN(submittedAt.getTime())) return ticket;
+
+    const dueDate = new Date(submittedAt);
+    dueDate.setDate(dueDate.getDate() + defaultDueDays);
+    const effectiveDueDate = [
+      dueDate.getFullYear(),
+      String(dueDate.getMonth() + 1).padStart(2, '0'),
+      String(dueDate.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    return { ...ticket, effectiveDueDate };
+  }), [tickets, defaultDueDays]);
+
   const pianos = useMemo(() => {
     const unique = new Map();
     tickets.forEach((ticket) => {
@@ -193,13 +230,13 @@ export default function ActiveRequestsPage() {
   };
 
   const activeTickets = useMemo(
-    () => tickets.filter((ticket) => ticket.status === 'open' && matchesFilters(ticket)),
-    [tickets, filters]
+    () => displayTickets.filter((ticket) => ticket.status === 'open' && matchesFilters(ticket)),
+    [displayTickets, filters]
   );
 
   const clearedTickets = useMemo(
-    () => tickets.filter((ticket) => ticket.status === 'cleared' && matchesFilters(ticket)),
-    [tickets, filters]
+    () => displayTickets.filter((ticket) => ticket.status === 'cleared' && matchesFilters(ticket)),
+    [displayTickets, filters]
   );
 
   return (
@@ -236,8 +273,8 @@ export default function ActiveRequestsPage() {
             <RequestGroup
               pianos={pianos}
               tickets={[...activeTickets].sort((a, b) => {
-                const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
-                const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const dueA = (a.effectiveDueDate || a.dueDate) ? new Date(a.effectiveDueDate || a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const dueB = (b.effectiveDueDate || b.dueDate) ? new Date(b.effectiveDueDate || b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
                 const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
                 return validA - validB;
