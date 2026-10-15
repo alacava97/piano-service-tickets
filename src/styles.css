@@ -1657,6 +1657,10 @@ textarea:focus-visible {
     align-self: flex-end;
   }
 
+  .request-collapsible-piano {
+    flex-basis: 100%;
+  }
+
   .request-collapsible-content {
     flex-direction: column;
   }
