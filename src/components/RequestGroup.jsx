@@ -197,8 +197,8 @@ export default function RequestGroup({
     });
 
     groups.forEach((items) => items.sort((a, b) => {
-      const dueDateA = String(a.dueDate || '9999-12-31');
-      const dueDateB = String(b.dueDate || '9999-12-31');
+      const dueDateA = String(a.effectiveDueDate || a.dueDate || '9999-12-31');
+      const dueDateB = String(b.effectiveDueDate || b.dueDate || '9999-12-31');
       const dueDateDifference = dueDateA.localeCompare(dueDateB);
       if (dueDateDifference) return dueDateDifference;
 
@@ -249,7 +249,7 @@ export default function RequestGroup({
                       [piano?.make, piano?.model].filter(Boolean).join(' ') || 'Unknown piano',
                       piano?.serialNumber || '—',
                       requestType,
-                      `Due ${formatDate(request.dueDate)}`,
+                      `Due ${formatDate(request.effectiveDueDate || request.dueDate)}`,
                     ].join(' · ')}
                   </span>
                   <span className="request-collapsible-toggle">
