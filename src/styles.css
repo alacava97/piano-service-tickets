@@ -1697,11 +1697,15 @@ textarea:focus-visible {
 
 /* View selector is integrated with the request filters. */
 .request-filter-view-mode {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
-  min-width: max-content;
+  min-width: 0;
+  width: 100%;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-light);
 }
 
 .request-filter-view-label {
