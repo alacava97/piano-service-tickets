@@ -1268,7 +1268,7 @@ textarea:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .auth-loading-spinner {
-    animation-duration: 2s;
+    animation: none;
   }
 }
 
@@ -1772,8 +1772,6 @@ textarea:focus-visible {
   background: var(--primary, #344054);
   color: #fff;
 }
-
-
 
 /* Responsive rules for request-history components declared later in this file. */
 @media (max-width: 640px) {
