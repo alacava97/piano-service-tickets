@@ -918,6 +918,34 @@ textarea:focus-visible {
 /* Responsive */
 
 @media (max-width: 640px) {
+  .request-history-time-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .request-history-time-entry > p {
+    grid-column: 1 / -1;
+  }
+  .request-collapsible-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .request-collapsible-piano {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .request-collapsible-toggle {
+    align-self: flex-end;
+  }
+  .request-collapsible-content {
+    flex-direction: column;
+  }
+  .request-collapsible-content .request-card-actions {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
   .piano-card {
     align-items: stretch;
     flex-direction: column;
@@ -1635,20 +1663,25 @@ textarea:focus-visible {
 }
 .request-history-time-entry {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(80px, auto);
-  gap: 8px 16px;
+  grid-template-columns: minmax(140px, auto) minmax(190px, auto) minmax(80px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 20px;
 }
 .request-history-time-entry > div {
   display: flex;
+  min-width: 0;
   flex-direction: column;
   gap: 3px;
+}
+.request-history-time-entry strong {
+  overflow-wrap: anywhere;
 }
 .request-history-time-entry span {
   color: var(--text-muted);
   font-size: 12px;
 }
 .request-history-time-entry > p {
-  grid-column: 1 / -1;
+  grid-column: auto;
 }
 .request-history-time-total {
   margin: 10px 0 0;
@@ -1660,6 +1693,76 @@ textarea:focus-visible {
   font-size: 13px;
 }
 
+
+
+/* Collapsible request rows in due-date view */
+.request-collapsible-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.request-collapsible-header {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 18px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.request-collapsible-header:hover {
+  background: var(--surface-hover);
+}
+.request-collapsible-piano {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.request-collapsible-piano > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.request-collapsible-piano small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.request-collapsible-piano strong {
+  overflow-wrap: anywhere;
+}
+.request-collapsible-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.request-collapsible-content {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface-muted);
+}
+.request-collapsible-content .active-request-card-main {
+  min-width: 0;
+  flex: 1;
+}
+.request-collapsible-content .request-card-actions {
+  flex: 0 0 auto;
+}
 
 /* Separate active and completed request panels on the main Service Requests page */
 .request-history-group + .request-history-group {
