@@ -175,11 +175,13 @@ export default function RequestGroup({
   expandAllWithoutPianoHeader = false,
   groupByPiano = true,
   mixedStatus = false,
+  collapseRequests = false,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
   const [clearingRequestId, setClearingRequestId] = useState('');
   const [loggingRequestId, setLoggingRequestId] = useState('');
+  const [expandedRequestIds, setExpandedRequestIds] = useState(() => new Set());
 
   const requestsByPiano = useMemo(() => {
     const groups = new Map();
@@ -219,31 +221,64 @@ export default function RequestGroup({
   if (!groupByPiano) {
     return (
       <div className="active-request-list">
-        {tickets.map((request) => (
-          <article className="active-request-card" key={request.id}>
-            <RequestCard
-                      request={request}
-                      active={mixedStatus ? request.status === 'open' : active}
-                      technicians={technicians}
-                      onClear={onClear}
-                      clearingId={clearingId}
-                      onUpdate={onUpdate}
-                      updatingId={updatingId}
-                      onDelete={onDelete}
-                      deletingId={deletingId}
-                      onLogTime={onLogTime}
-                      loggingId={loggingId}
-                      onReopen={onReopen}
-                      pianos={pianos}
-                      editingRequestId={editingRequestId}
-                      setEditingRequestId={setEditingRequestId}
-                      clearingRequestId={clearingRequestId}
-                      setClearingRequestId={setClearingRequestId}
-                      loggingRequestId={loggingRequestId}
-                      setLoggingRequestId={setLoggingRequestId}
-            />
-          </article>
-        ))}
+        {tickets.map((request) => {
+          const expanded = expandedRequestIds.has(request.id);
+          const piano = request.piano;
+          const requestType = formatRequestType(request) || 'Service request';
+          return (
+            <article className={collapseRequests ? 'request-collapsible-card' : 'active-request-card'} key={request.id}>
+              {collapseRequests && (
+                <button
+                  type="button"
+                  className="request-collapsible-header"
+                  aria-expanded={expanded}
+                  onClick={() => setExpandedRequestIds((current) => {
+                    const next = new Set(current);
+                    if (next.has(request.id)) next.delete(request.id);
+                    else next.add(request.id);
+                    return next;
+                  })}
+                >
+                  <span className="request-collapsible-piano">
+                    <span><small>Make</small><strong>{piano?.make || '—'}</strong></span>
+                    <span><small>Model</small><strong>{piano?.model || '—'}</strong></span>
+                    <span><small>Serial</small><strong>{piano?.serialNumber || '—'}</strong></span>
+                    <span><small>Request type</small><strong>{requestType}</strong></span>
+                  </span>
+                  <span className="request-collapsible-toggle">
+                    {expanded ? 'Hide details' : 'View details'}
+                    <span className="expand-indicator">{expanded ? '−' : '+'}</span>
+                  </span>
+                </button>
+              )}
+              {(!collapseRequests || expanded || editingRequestId === request.id || clearingRequestId === request.id || loggingRequestId === request.id) && (
+                <div className={collapseRequests ? 'request-collapsible-content' : undefined}>
+                  <RequestCard
+                    request={request}
+                    active={mixedStatus ? request.status === 'open' : active}
+                    technicians={technicians}
+                    onClear={onClear}
+                    clearingId={clearingId}
+                    onUpdate={onUpdate}
+                    updatingId={updatingId}
+                    onDelete={onDelete}
+                    deletingId={deletingId}
+                    onLogTime={onLogTime}
+                    loggingId={loggingId}
+                    onReopen={onReopen}
+                    pianos={pianos}
+                    editingRequestId={editingRequestId}
+                    setEditingRequestId={setEditingRequestId}
+                    clearingRequestId={clearingRequestId}
+                    setClearingRequestId={setClearingRequestId}
+                    loggingRequestId={loggingRequestId}
+                    setLoggingRequestId={setLoggingRequestId}
+                  />
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
     );
   }

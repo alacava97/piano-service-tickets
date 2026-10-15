@@ -247,6 +247,7 @@ export default function ActiveRequestsPage() {
               })}
               active
               groupByPiano={false}
+              collapseRequests
               onClear={clearRequest}
               clearingId={clearingId}
               onUpdate={updateRequest}
@@ -283,6 +284,7 @@ export default function ActiveRequestsPage() {
               })}
               active={false}
               groupByPiano={false}
+              collapseRequests
               onClear={clearRequest}
               clearingId={clearingId}
               onUpdate={updateRequest}
