@@ -11,13 +11,18 @@ function formatRequestType(request) {
 
 function formatDate(value) {
   if (!value) return '—';
+  let date;
+
   if (typeof value === 'string') {
     const [year, month, day] = value.split('-').map(Number);
-    if (year && month && day) {
-      return new Date(year, month - 1, day).toLocaleDateString();
-    }
+    if (year && month && day) date = new Date(year, month - 1, day);
+  } else if (value?.toDate) {
+    date = value.toDate();
   }
-  return value?.toDate ? value.toDate().toLocaleDateString() : '—';
+
+  return date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
+    : '—';
 }
 
 function RequestCard({
@@ -239,12 +244,13 @@ export default function RequestGroup({
                     return next;
                   })}
                 >
-                  <span className="request-collapsible-piano">
-                    <span><small>Make</small><strong>{piano?.make || '—'}</strong></span>
-                    <span><small>Model</small><strong>{piano?.model || '—'}</strong></span>
-                    <span><small>Serial</small><strong>{piano?.serialNumber || '—'}</strong></span>
-                    <span><small>Request type</small><strong>{requestType}</strong></span>
-                    <span><small>Due date</small><strong>{formatDate(request.dueDate)}</strong></span>
+                  <span className="request-collapsible-summary">
+                    {[
+                      [piano?.make, piano?.model].filter(Boolean).join(' ') || 'Unknown piano',
+                      piano?.serialNumber || '—',
+                      requestType,
+                      `Due ${formatDate(request.dueDate)}`,
+                    ].join(' · ')}
                   </span>
                   <span className="request-collapsible-toggle">
                     {expanded ? 'Hide details' : 'View details'}
