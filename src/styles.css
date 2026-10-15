@@ -1641,3 +1641,132 @@ textarea:focus-visible {
     flex-wrap: wrap;
   }
 }
+
+
+/* Mobile layout safeguards: keep dense desktop grids usable on narrow screens. */
+@media (max-width: 760px) {
+  .request-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .request-time-log-entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    gap: 8px 12px;
+  }
+
+  .request-time-log-notes {
+    grid-column: 1 / -1;
+  }
+
+  .request-history-time-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+  }
+
+  .piano-card-details {
+    gap: 12px;
+  }
+
+  .request-history-group-header {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .request-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .request-filter-view-mode {
+    align-items: stretch;
+  }
+
+  .request-filter-view-button {
+    flex: 1 1 auto;
+  }
+
+  .request-history-time-entry,
+  .request-time-log-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .request-time-log-notes,
+  .request-history-time-entry > p {
+    grid-column: auto;
+  }
+
+  .request-history-details {
+    gap: 8px 14px;
+  }
+
+  .request-history-details div {
+    min-width: 0;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .piano-request-history .request-card {
+    padding: 14px;
+  }
+
+  .request-collapsible-header {
+    padding: 12px;
+  }
+
+  .request-collapsible-content {
+    gap: 16px;
+    padding: 12px;
+  }
+
+  .request-collapsible-content .request-card-actions {
+    flex-direction: column;
+  }
+
+  .piano-detail-actions {
+    flex-wrap: wrap;
+  }
+
+  .login-page {
+    padding: 20px 14px;
+  }
+
+  .login-card {
+    width: 100%;
+    padding: 28px 18px 24px;
+  }
+}
+
+/* Allow long values and action groups to wrap instead of widening the viewport. */
+.request-filters > *,
+.request-history-group-header > *,
+.piano-detail-header > *,
+.piano-detail-actions > *,
+.settings-item > *,
+.request-edit-actions > * {
+  min-width: 0;
+}
+
+.request-history-group-header h3,
+.request-history-group-header p,
+.settings-item,
+.piano-detail-header,
+.request-summary dd {
+  overflow-wrap: anywhere;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .navigation a,
+  .navigation-logout-button,
+  .submit-button,
+  .clear-request-button,
+  .request-filter-view-button,
+  .piano-search-option,
+  .active-request-piano-header,
+  .request-collapsible-header {
+    touch-action: manipulation;
+  }
+}
