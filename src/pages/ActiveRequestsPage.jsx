@@ -226,21 +226,55 @@ export default function ActiveRequestsPage() {
         <p>No service requests match the selected filters.</p>
       )}
 
-      {!loading && !error && viewMode === 'dueDate' && (activeTickets.length + clearedTickets.length > 0) && (
-        <section className="request-history-group">
+      {!loading && !error && viewMode === 'dueDate' && activeTickets.length > 0 && (
+        <section className="request-history-group request-history-group--active">
           <header className="request-history-group-header">
             <div>
-              <h2>All requests by due date</h2>
-              <p>Latest due dates first · active and completed requests together</p>
+              <h2>Active requests</h2>
+              <p>Open work, sorted by due date</p>
             </div>
-            <span className="request-history-group-count">{activeTickets.length + clearedTickets.length}</span>
+            <span className="request-history-group-count">{activeTickets.length}</span>
           </header>
           <div className="request-history-group-list">
             <RequestGroup
               pianos={pianos}
-              tickets={[...activeTickets, ...clearedTickets].sort((a, b) => {
-                const statusOrder = Number(b.status === 'open') - Number(a.status === 'open');
-                if (statusOrder) return statusOrder;
+              tickets={[...activeTickets].sort((a, b) => {
+                const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
+                const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
+                const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
+                return validB - validA;
+              })}
+              active
+              groupByPiano={false}
+              onClear={clearRequest}
+              clearingId={clearingId}
+              onUpdate={updateRequest}
+              updatingId={updatingId}
+              onDelete={deleteRequest}
+              deletingId={deletingId}
+              technicians={technicians}
+              onLogTime={logTime}
+              loggingId={loggingId}
+              onReopen={reopenRequest}
+            />
+          </div>
+        </section>
+      )}
+
+      {!loading && !error && viewMode === 'dueDate' && clearedTickets.length > 0 && (
+        <section className="request-history-group request-history-group--completed">
+          <header className="request-history-group-header">
+            <div>
+              <h2>Completed &amp; closed requests</h2>
+              <p>Completed work, sorted by due date</p>
+            </div>
+            <span className="request-history-group-count">{clearedTickets.length}</span>
+          </header>
+          <div className="request-history-group-list">
+            <RequestGroup
+              pianos={pianos}
+              tickets={[...clearedTickets].sort((a, b) => {
                 const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
@@ -248,7 +282,6 @@ export default function ActiveRequestsPage() {
                 return validB - validA;
               })}
               active={false}
-              mixedStatus
               groupByPiano={false}
               onClear={clearRequest}
               clearingId={clearingId}
