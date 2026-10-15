@@ -244,6 +244,7 @@ export default function RequestGroup({
                     <span><small>Model</small><strong>{piano?.model || '—'}</strong></span>
                     <span><small>Serial</small><strong>{piano?.serialNumber || '—'}</strong></span>
                     <span><small>Request type</small><strong>{requestType}</strong></span>
+                    <span><small>Due date</small><strong>{formatDate(request.dueDate)}</strong></span>
                   </span>
                   <span className="request-collapsible-toggle">
                     {expanded ? 'Hide details' : 'View details'}
