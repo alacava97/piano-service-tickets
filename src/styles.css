@@ -1605,10 +1605,6 @@ textarea:focus-visible {
   grid-template-columns: minmax(140px, auto) minmax(190px, auto) minmax(80px, auto) minmax(0, 1fr);
   align-items: center;
   gap: 8px 20px;
-  padding: 12px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-small);
-  background: var(--surface-muted);
 }
 .request-history-time-entry > div {
   display: flex;
