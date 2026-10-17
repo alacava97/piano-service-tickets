@@ -3,7 +3,7 @@ import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
 import RequestGroup from '../components/RequestGroup';
 import { getActiveTechnicians } from '../services/technicians';
-import { getPianos, updatePiano } from '../services/pianos';
+import { deletePiano, getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
   clearTicket,
@@ -35,7 +35,7 @@ function displayServiceType(ticket) {
     : ticket.serviceType || 'Service request';
 }
 
-export default function ServiceRequestPage({ pianoId = '' }) {
+export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
   const [pianos, setPianos] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,6 +48,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   const [showForm, setShowForm] = useState(false);
   const [editingPiano, setEditingPiano] = useState(false);
   const [pianoSaving, setPianoSaving] = useState(false);
+  const [deletingPiano, setDeletingPiano] = useState(false);
   const [pianoForm, setPianoForm] = useState({ make: '', model: '', serialNumber: '', location: '' });
   const [technicians, setTechnicians] = useState([]);
   const [clearingId, setClearingId] = useState('');
@@ -173,6 +174,20 @@ export default function ServiceRequestPage({ pianoId = '' }) {
     setEditingPiano(true);
     setError('');
     setSuccess('');
+  }
+
+  async function handleDeletePiano() {
+    if (!selectedPiano || !window.confirm('Delete this piano record?')) return;
+    setError('');
+    setDeletingPiano(true);
+    try {
+      await deletePiano(selectedPiano.id);
+      onNavigate?.('/pianos');
+    } catch (deleteError) {
+      setError(deleteError.message || 'Unable to delete the piano record.');
+    } finally {
+      setDeletingPiano(false);
+    }
   }
 
   async function savePiano(event) {
@@ -322,6 +337,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
   return (
     <main className="app">
       <header className="page-header">
+        {pianoId && <button type="button" className="clear-request-button" onClick={() => onNavigate?.('/pianos')}>Back to Piano List</button>}
         <h1>{pianoId ? 'Piano Service History' : 'Service Requests'}</h1>
         <p>{pianoId ? 'Piano record and complete service-request history.' : 'Select a piano to view its complete service-request history or submit a new request.'}</p>
       </header>
@@ -367,6 +383,7 @@ export default function ServiceRequestPage({ pianoId = '' }) {
             <div className="piano-detail-actions">
               <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
               <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel request' : 'New request'}</button>
+              <button type="button" className="clear-request-button" onClick={handleDeletePiano} disabled={deletingPiano}>{deletingPiano ? 'Deleting…' : 'Delete piano'}</button>
             </div>
           </div>
           {editingPiano && (
