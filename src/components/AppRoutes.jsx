@@ -7,12 +7,12 @@ import SettingsPage from '../pages/SettingsPage';
 export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
   const pianoMatch = path.match(/^\/pianos\/([^/]+)$/);
   if (pianoMatch) {
-    return <ServiceRequestPage pianoId={decodeURIComponent(pianoMatch[1])} />;
+    return <ServiceRequestPage pianoId={decodeURIComponent(pianoMatch[1])} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
   }
 
   switch (path) {
     case '/service-request':
-      return <ServiceRequestPage />;
+      return <ServiceRequestPage onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
     case '/active-requests':
       return <ActiveRequestsPage />;
     case '/technicians':
