@@ -11,6 +11,7 @@ export default function Navigation({ path, onNavigate }) {
     ['/pianos', 'Pianos'],
     ['/technicians', 'Technicians'],
     ['/settings', 'Settings'],
+    ['/help', 'Help'],
   ];
 
   function handleNavigate(event, href) {
