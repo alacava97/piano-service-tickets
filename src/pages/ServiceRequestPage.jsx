@@ -337,7 +337,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
   return (
     <main className="app">
       <header className="page-header">
-        {pianoId && <button type="button" className="clear-request-button" onClick={() => onNavigate?.('/pianos')}>Back to Piano List</button>}
+        {pianoId && <a href="/pianos" className="back-to-pianos-link" onClick={(event) => { event.preventDefault(); onNavigate?.('/pianos'); }}>← Back to Pianos</a>}
         <h1>{pianoId ? 'Piano Service History' : 'Service Requests'}</h1>
         <p>{pianoId ? 'Piano record and complete service-request history.' : 'Select a piano to view its complete service-request history or submit a new request.'}</p>
       </header>
