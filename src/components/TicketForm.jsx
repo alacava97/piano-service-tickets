@@ -125,12 +125,6 @@ export default function TicketForm({
         return;
       }
 
-      if (existingGeneratedTicket) {
-        setLocalError(
-          `An active ${form.serviceType.toLowerCase()} request has already created its related service requests for this piano. Please add information to the existing requests from the Active Requests page.`
-        );
-        return;
-      }
     }
 
     if (form.serviceType === 'Other' && !form.otherServiceType.trim()) {
@@ -143,6 +137,9 @@ export default function TicketForm({
       existingGeneratedTicket,
       hasExistingRequest,
       generatedTypes,
+      existingGeneratedTickets: existingTickets.filter(
+        (item) => item.status === 'open' && item.pianoId === form.pianoId && generatedTypes.includes(item.serviceType)
+      ),
       defaultDueDays,
     });
 
