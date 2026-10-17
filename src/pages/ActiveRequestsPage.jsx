@@ -277,7 +277,11 @@ export default function ActiveRequestsPage() {
                 const dueB = (b.effectiveDueDate || b.dueDate) ? new Date(b.effectiveDueDate || b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
                 const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
-                return validA - validB;
+                if (validA !== validB) return validA - validB;
+
+                const serialA = String(a.piano?.serialNumber ?? a.piano?.serial ?? '').trim();
+                const serialB = String(b.piano?.serialNumber ?? b.piano?.serial ?? '').trim();
+                return serialA.localeCompare(serialB, undefined, { numeric: true, sensitivity: 'base' });
               })}
               active
               groupByPiano={false}
@@ -314,7 +318,11 @@ export default function ActiveRequestsPage() {
                 const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
                 const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
                 const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
-                return validB - validA;
+                if (validA !== validB) return validB - validA;
+
+                const serialA = String(a.piano?.serialNumber ?? a.piano?.serial ?? '').trim();
+                const serialB = String(b.piano?.serialNumber ?? b.piano?.serial ?? '').trim();
+                return serialA.localeCompare(serialB, undefined, { numeric: true, sensitivity: 'base' });
               })}
               active={false}
               groupByPiano={false}
