@@ -63,6 +63,7 @@ export default function TicketForm({
   const generatedTypes = {
     'Newly Unboxed': ['Initial Tuning', 'Initial Prep'],
     'Newly Received': ['Initial Tuning', 'Initial Prep', 'Initial Case Prep'],
+    'Sold Piano': ['Sold Tuning', 'Sold Prep', 'Sold Case Prep'],
   }[form.serviceType] || [];
 
   const existingTicket = mode === 'create' && form.serviceType === 'Tuning'
@@ -77,6 +78,7 @@ export default function TicketForm({
   const existingGeneratedTicket = mode === 'create' && form.serviceType in {
     'Newly Unboxed': true,
     'Newly Received': true,
+    'Sold Piano': true,
   }
     ? existingTickets.find(
         (item) =>
@@ -125,7 +127,7 @@ export default function TicketForm({
 
       if (existingGeneratedTicket) {
         setLocalError(
-          `An active ${form.serviceType.toLowerCase()} request has already created the initial service requests for this piano. Please add information to the existing requests from the Active Requests page.`
+          `An active ${form.serviceType.toLowerCase()} request has already created its related service requests for this piano. Please add information to the existing requests from the Active Requests page.`
         );
         return;
       }
