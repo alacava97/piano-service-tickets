@@ -383,7 +383,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
             <div className="piano-detail-actions">
               <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
               <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel request' : 'New request'}</button>
-              <button type="button" className="clear-request-button" onClick={handleDeletePiano} disabled={deletingPiano}>{deletingPiano ? 'Deleting…' : 'Delete piano'}</button>
+              {pianoId && <button type="button" className="clear-request-button" onClick={handleDeletePiano} disabled={deletingPiano}>{deletingPiano ? 'Deleting…' : 'Delete piano'}</button>}
             </div>
           </div>
           {editingPiano && (
