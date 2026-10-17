@@ -1812,3 +1812,20 @@ textarea:focus-visible {
     touch-action: manipulation;
   }
 }
+
+
+/* Simple text navigation link on the piano detail page. */
+.back-to-pianos-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  color: var(--primary, #344054);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-to-pianos-link:hover {
+  text-decoration: underline;
+}
