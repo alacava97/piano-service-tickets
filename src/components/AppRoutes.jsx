@@ -3,6 +3,7 @@ import ServiceRequestPage from '../pages/ServiceRequestPage';
 import ActiveRequestsPage from '../pages/ActiveRequestsPage';
 import TechniciansPage from '../pages/TechniciansPage';
 import SettingsPage from '../pages/SettingsPage';
+import HelpPage from '../pages/HelpPage';
 
 export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
   const pianoMatch = path.match(/^\/pianos\/([^/]+)$/);
@@ -17,6 +18,8 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
       return <ActiveRequestsPage />;
     case '/technicians':
       return <TechniciansPage />;
+    case '/help':
+      return <HelpPage />;
     case '/settings':
       return (
         <SettingsPage
