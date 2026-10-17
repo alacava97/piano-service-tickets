@@ -295,7 +295,17 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
     setSuccess('');
     setSubmitting(true);
     try {
-      if (context.existingTicket) {
+      if (context.existingGeneratedTicket) {
+        const matchingRequests = context.existingGeneratedTickets?.length
+          ? context.existingGeneratedTickets
+          : [context.existingGeneratedTicket];
+
+        await Promise.all(matchingRequests.map((ticket) => addTicketUpdate(ticket.id, {
+          dueDate: form.dueDate || '',
+          note: form.notes.trim(),
+          submitterName,
+        })));
+      } else if (context.existingTicket) {
         await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
@@ -324,7 +334,9 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
       const refreshedTickets = await getTickets();
       setTickets(refreshedTickets);
       setShowForm(false);
-      setSuccess('Service request submitted successfully.');
+      setSuccess(context.hasExistingRequest
+        ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
+        : 'Service request submitted successfully.');
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
