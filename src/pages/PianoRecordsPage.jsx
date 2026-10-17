@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createPiano, deletePiano, getPianos, updatePiano } from '../services/pianos';
+import { createPiano, getPianos, updatePiano } from '../services/pianos';
 
 const emptyForm = { make: '', model: '', serialNumber: '', location: '' };
 
@@ -57,7 +57,6 @@ export default function PianoRecordsPage({ locations, onNavigate }) {
   const [editingId, setEditingId] = useState('');
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState('');
 
   useEffect(() => {
     getPianos()
@@ -142,23 +141,6 @@ export default function PianoRecordsPage({ locations, onNavigate }) {
     }
   }
 
-  async function handleDeletePiano(pianoId) {
-    if (!window.confirm('Delete this piano record?')) return;
-
-    setError('');
-    setDeletingId(pianoId);
-
-    try {
-      await deletePiano(pianoId);
-      setPianos((current) => current.filter((piano) => piano.id !== pianoId));
-      if (editingId === pianoId) cancelPianoEdit();
-    } catch (requestError) {
-      setError(requestError.message || 'Unable to delete the piano record.');
-    } finally {
-      setDeletingId('');
-    }
-  }
-
   return (
     <main className="app">
       <header className="page-header">
@@ -226,16 +208,6 @@ export default function PianoRecordsPage({ locations, onNavigate }) {
                 <div><span>Model</span><strong>{piano.model || '—'}</strong></div>
                 <div><span>Serial Number</span><strong>{piano.serialNumber || '—'}</strong></div>
                 <div><span>Location</span><strong>{piano.location || '—'}</strong></div>
-              </div>
-              <div className="piano-card-actions">
-                <button
-                  type="button"
-                  className="clear-request-button"
-                  onClick={(event) => { event.stopPropagation(); handleDeletePiano(piano.id); }}
-                  disabled={deletingId === piano.id}
-                >
-                  {deletingId === piano.id ? 'Deleting...' : 'Delete'}
-                </button>
               </div>
             </article>
           ))}
