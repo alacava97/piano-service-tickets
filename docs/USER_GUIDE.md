@@ -37,17 +37,18 @@ In due-date view, click a request's summary bar to expand its details. On mobile
 
 ### Submit a new request
 
-You can start from the Service Requests page or from a piano's detail/history page.
+To submit a service request, navigate to the pianos page.
 
-1. Select the relevant piano. On a piano history page, the piano is already selected.
-2. Select a **Service type**.
-3. Set a due date if needed. If left blank, the app calculates one using **Settings → Service Request Defaults**.
-4. Choose a priority from 1 (highest) to 5.
-5. Add notes describing the work or issue.
-6. Leave **Request confirmation email** selected if a confirmation email is wanted.
-7. Select **Submit Service Request**.
+1. Select the relevant piano.
+2. On the piano details page select **New request**
+3. Select a **Service type**.
+4. Set a due date if needed. If left blank, the app calculates one using **Settings → Service Request Defaults**.
+5. Choose a priority from 1 (highest) to 5 (lowest).
+6. Add notes describing the work or issue.
+7. Leave **Request confirmation email** selected if a confirmation email is wanted.
+8. Select **Submit Service Request**.
 
-The submitter is taken from the signed-in account. When the app detects an existing active request for the same piano and service, it may offer **Add to Existing Request** instead. Use that to add a note and/or an additional due date to the existing request rather than creating a duplicate. At least a note or a due date must be provided.
+When the app detects an existing active request for the same piano and service, it may offer **Add to Existing Request** instead. Use that to add a note and/or an additional due date to the existing request rather than creating a duplicate. At least a note or a due date must be provided.
 
 ### Service types that create multiple requests
 
@@ -137,16 +138,7 @@ Locations appear in the location dropdown on piano records.
 - **Delete** removes a location only when it is not in use. If service requests already reference it, the app disables the location instead to preserve historical records.
 - **Enable** reactivates a disabled location.
 
-## 7. Common problems
-
-- **Can't sign in:** use a verified `@msteinert.com` Google account and allow pop-ups.
-- **Piano or request list does not load:** refresh the page and check that you are online. If the issue persists, report the exact error message to the app administrator; do not repeatedly submit the same request.
-- **No matching requests appear:** clear the filters and check whether the request is under Active or Completed/closed.
-- **A request already exists:** use **Add to Existing Request** to attach the new note or due-date information to the existing active request.
-- **A technician is missing from the time-entry dropdown:** ask an administrator to add or reactivate the technician.
-- **A location is missing:** check Settings to see whether it is disabled, and enable it if appropriate.
-
-## 8. Good recordkeeping practices
+## 7. Good recordkeeping practices
 
 - Search for the piano and check its active requests before submitting another request.
 - Use notes to describe the problem, work performed, and any useful follow-up.
