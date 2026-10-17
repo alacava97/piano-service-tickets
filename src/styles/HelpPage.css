@@ -1,0 +1,128 @@
+.help-page {
+  max-width: 1000px;
+}
+
+.help-intro {
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-soft);
+}
+
+.help-intro p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.help-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-section {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.help-section summary {
+  position: relative;
+  padding: 18px 48px 18px 20px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+
+.help-section summary::-webkit-details-marker {
+  display: none;
+}
+
+.help-section summary::after {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  content: '+';
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.help-section[open] summary::after {
+  content: '−';
+}
+
+.help-section summary:hover {
+  background: var(--surface-hover);
+}
+
+.help-section summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.help-section-content {
+  padding: 4px 20px 20px;
+  border-top: 1px solid var(--border-light);
+  color: var(--text-soft);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.help-section-content h3 {
+  margin: 18px 0 8px;
+  color: var(--text);
+  font-size: 16px;
+}
+
+.help-section-content p {
+  margin: 12px 0;
+}
+
+.help-section-content ul,
+.help-section-content ol {
+  padding-left: 24px;
+}
+
+.help-section-content li {
+  margin: 7px 0;
+}
+
+.help-section-content strong {
+  color: var(--text);
+}
+
+.help-section-content code {
+  overflow-wrap: anywhere;
+}
+
+.help-footer {
+  margin-top: 22px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+  .help-intro {
+    padding: 15px 16px;
+  }
+
+  .help-section summary {
+    padding: 16px 44px 16px 16px;
+    font-size: 16px;
+  }
+
+  .help-section summary::after {
+    right: 16px;
+  }
+
+  .help-section-content {
+    padding: 2px 16px 16px;
+  }
+}
