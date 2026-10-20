@@ -7,6 +7,22 @@ import SettingsPage from '../pages/SettingsPage';
 import HelpPage from '../pages/HelpPage';
 
 export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
+  const gazelleMatch = path.match(/^\/gazelle-pianos\/([^/?]+)/);
+  if (gazelleMatch) {
+    const params = new URLSearchParams(window.location.search);
+    const gazelleId = decodeURIComponent(gazelleMatch[1]);
+    const externalPiano = {
+      id: `gazelle__${gazelleId}`,
+      make: params.get('make') || '',
+      model: params.get('model') || '',
+      serialNumber: params.get('serialNumber') || '',
+      location: params.get('location') || '',
+      gazelleId,
+      source: 'gazelle',
+    };
+    return <ServiceRequestPage pianoId={externalPiano.id} externalPiano={externalPiano} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
+  }
+
   const pianoMatch = path.match(/^\/pianos\/([^/]+)$/);
   if (pianoMatch) {
     return <ServiceRequestPage pianoId={decodeURIComponent(pianoMatch[1])} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
