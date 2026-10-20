@@ -77,8 +77,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const requestIdRef = useRef('');
-  const startedRef = useRef(false);
 
   const activeLocations = useMemo(
     () => locations.filter((location) => location.active !== false && location.gazelleClientId),
