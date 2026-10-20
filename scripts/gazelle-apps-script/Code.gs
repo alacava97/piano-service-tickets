@@ -40,6 +40,7 @@ function doPost(e) {
     if (action === 'authorize') result = beginAuthorization(token);
     else if (action === 'status') result = getConnectionStatus(token);
     else if (action === 'pianos') result = getPianos(token);
+    else if (action === 'clients') result = getClients(token);
     else throw new Error('Unsupported Gazelle action.');
 
     message = { type: 'gazelle-bridge-result', requestId: requestId, action: action, result: result };
@@ -140,6 +141,37 @@ function getPianos(firebaseIdToken) {
     throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
   }
 
+  return parsed.data || parsed;
+}
+
+
+/** Retrieve Gazelle client records for location mapping. */
+function getClients(firebaseIdToken) {
+  requireAllowedUser_(firebaseIdToken);
+  const accessToken = getGazelleAccessToken_();
+  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({
+      query: 'query GetClients { allClients(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id name } } }',
+    }),
+    muteHttpExceptions: true,
+  });
+
+  const status = response.getResponseCode();
+  let parsed;
+  try {
+    parsed = JSON.parse(response.getContentText());
+  } catch (error) {
+    throw new Error('Gazelle returned a non-JSON client response (HTTP ' + status + ').');
+  }
+  if (status < 200 || status >= 300) {
+    throw new Error('Gazelle rejected the client query (HTTP ' + status + ').');
+  }
+  if (parsed.errors && parsed.errors.length) {
+    throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+  }
   return parsed.data || parsed;
 }
 
