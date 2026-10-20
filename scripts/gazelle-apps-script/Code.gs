@@ -40,6 +40,7 @@ function doPost(e) {
     if (action === 'authorize') result = beginAuthorization(token);
     else if (action === 'status') result = getConnectionStatus(token);
     else if (action === 'pianos') result = getPianos(token);
+    else if (action === 'refreshPianos') result = refreshGazellePianos(token);
     else if (action === 'clients') result = getClients(token);
     else throw new Error('Unsupported Gazelle action.');
 
@@ -111,6 +112,16 @@ function beginAuthorization(firebaseIdToken) {
  */
 function getPianos(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
+  const cached = readGazellePianoCache_();
+  if (cached && cached.allPianos && cached.allPianos.nodes.length) return cached;
+
+  // Bootstrap the cache only once, when no successful snapshot exists yet.
+  const snapshot = fetchPianosFromGazelle_();
+  writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount);
+  return snapshot;
+}
+
+function fetchPianosFromGazelle_() {
   const accessToken = getGazelleAccessToken_();
 
   // Retry a complete snapshot if the connection's totalCount and unique IDs
@@ -232,7 +243,10 @@ function getPianos(firebaseIdToken) {
       duplicateIdSamples: Object.keys(duplicateIds).slice(0, 10),
     };
 
-    if (true) {
+    const completeSnapshot = missingIdCount === 0 && (totalCount === null
+      ? pianos.length === allPianos.length
+      : pianos.length === totalCount);
+    if (completeSnapshot) {
       attachLastTunedDates_(pianos, accessToken);
       return {
         allPianos: {
@@ -326,6 +340,240 @@ function attachLastTunedDates_(pianos, accessToken) {
   pianos.forEach((piano) => {
     if (piano && piano.id != null) piano.lastTuned = latestByPiano.get(String(piano.id)) || null;
   });
+}
+
+
+/**
+ * Refresh the Firestore cache after validating the signed-in app user.
+ * The existing cache is not touched until Gazelle retrieval is complete.
+ */
+function refreshGazellePianos(firebaseIdToken) {
+  requireAllowedUser_(firebaseIdToken);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) {
+    throw new Error('A Gazelle piano refresh is already running. Please wait and try again.');
+  }
+  try {
+    const snapshot = fetchPianosFromGazelle_();
+    const nodes = snapshot.allPianos.nodes;
+    writeGazellePianoCache_(nodes, snapshot.allPianos.sourceTotalCount);
+    return {
+      success: true,
+      count: nodes.length,
+      refreshedAt: new Date().toISOString(),
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Scheduled trigger entry point. Install once with installDailyGazelleRefresh(). */
+function refreshGazellePianosScheduled() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) {
+    console.warn('Skipping scheduled Gazelle refresh because another refresh is running.');
+    return;
+  }
+  try {
+    const snapshot = fetchPianosFromGazelle_();
+    writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount);
+    console.log('Gazelle piano cache refreshed: ' + snapshot.allPianos.nodes.length + ' records.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Run manually once from the Apps Script editor to install the daily trigger. */
+function installDailyGazelleRefresh() {
+  ScriptApp.getProjectTriggers().forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === 'refreshGazellePianosScheduled') {
+      ScriptApp.deleteTrigger(trigger);
+    }
+  });
+  ScriptApp.newTrigger('refreshGazellePianosScheduled')
+    .timeBased()
+    .everyDays(1)
+    .atHour(3)
+    .create();
+}
+
+/** Store each piano under its stable Gazelle ID using Firestore REST batch commits. */
+function writeGazellePianoCache_(pianos, sourceTotalCount) {
+  if (!Array.isArray(pianos) || !pianos.length) {
+    throw new Error('Gazelle returned no piano records; the existing cache was left unchanged.');
+  }
+  if (sourceTotalCount !== null && sourceTotalCount !== undefined && Number(sourceTotalCount) !== pianos.length) {
+    throw new Error('Refusing to cache an incomplete Gazelle snapshot: expected ' + sourceTotalCount + ', got ' + pianos.length + '.');
+  }
+
+  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
+  const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
+    '/databases/(default)/documents';
+  const collectionName = 'gazellePianosCache';
+  const now = new Date().toISOString();
+  const desiredIds = {};
+  const writes = [];
+
+  pianos.forEach(function (piano) {
+    const id = String(piano && piano.id != null ? piano.id : '').trim();
+    if (!id || id.indexOf('/') >= 0) throw new Error('Gazelle returned a piano with an invalid document ID.');
+    if (desiredIds[id]) return;
+    desiredIds[id] = true;
+    const fields = Object.assign({}, piano, {
+      cacheUpdatedAt: now,
+      source: 'gazelle',
+    });
+    writes.push({
+      update: {
+        name: base + '/' + collectionName + '/' + encodeURIComponent(id),
+        fields: firestoreEncodeFields_(fields),
+      },
+    });
+  });
+
+  if (Object.keys(desiredIds).length !== pianos.length) {
+    throw new Error('Gazelle returned duplicate piano IDs; the existing cache was left unchanged.');
+  }
+
+  for (let i = 0; i < writes.length; i += 400) {
+    firestoreCommitWrites_(base, writes.slice(i, i + 400));
+  }
+
+  const existingIds = firestoreListDocumentIds_(base, collectionName);
+  const staleWrites = existingIds.filter(function (id) {
+    return !desiredIds[id];
+  }).map(function (id) {
+    return { delete: base + '/' + collectionName + '/' + encodeURIComponent(id) };
+  });
+  for (let i = 0; i < staleWrites.length; i += 400) {
+    firestoreCommitWrites_(base, staleWrites.slice(i, i + 400));
+  }
+
+  firestoreCommitWrites_(base, [{
+    update: {
+      name: base + '/gazellePianoCacheMetadata/current',
+      fields: firestoreEncodeFields_({
+        lastSuccessfulRefresh: now,
+        pianoCount: pianos.length,
+        sourceTotalCount: sourceTotalCount == null ? pianos.length : Number(sourceTotalCount),
+        status: 'success',
+      }),
+    },
+  }]);
+}
+
+function readGazellePianoCache_() {
+  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
+  const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
+    '/databases/(default)/documents';
+  const nodes = [];
+  let pageToken = '';
+  do {
+    const query = base + '/gazellePianosCache?pageSize=1000' +
+      (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    const response = firestoreFetch_(query, 'get');
+    const result = JSON.parse(response.getContentText());
+    (result.documents || []).forEach(function (document) {
+      const id = document.name.split('/').pop();
+      const data = firestoreDecodeFields_(document.fields || {});
+      nodes.push(Object.assign({}, data, { id: data.id || id }));
+    });
+    pageToken = result.nextPageToken || '';
+  } while (pageToken);
+
+  if (!nodes.length) return null;
+  return {
+    allPianos: {
+      totalCount: nodes.length,
+      sourceTotalCount: nodes.length,
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: nodes,
+    },
+  };
+}
+
+function firestoreListDocumentIds_(base, collectionName) {
+  const ids = [];
+  let pageToken = '';
+  do {
+    const url = base + '/' + collectionName + '?pageSize=1000' +
+      (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    const response = firestoreFetch_(url, 'get');
+    const result = JSON.parse(response.getContentText());
+    (result.documents || []).forEach(function (document) {
+      ids.push(document.name.split('/').pop());
+    });
+    pageToken = result.nextPageToken || '';
+  } while (pageToken);
+  return ids;
+}
+
+function firestoreCommitWrites_(base, writes) {
+  if (!writes.length) return;
+  const response = firestoreFetch_(base + ':commit', 'post', { writes: writes });
+  const result = JSON.parse(response.getContentText());
+  if (result.writeResults && result.writeResults.length !== writes.length) {
+    throw new Error('Firestore did not confirm every write in a batch.');
+  }
+}
+
+function firestoreFetch_(url, method, payload) {
+  const options = {
+    method: method,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true,
+  };
+  if (payload !== undefined) {
+    options.contentType = 'application/json';
+    options.payload = JSON.stringify(payload);
+  }
+  const response = UrlFetchApp.fetch(url, options);
+  const status = response.getResponseCode();
+  if (status < 200 || status >= 300) {
+    const detail = response.getContentText().slice(0, 500);
+    throw new Error('Firestore API request failed (HTTP ' + status + '): ' + detail);
+  }
+  return response;
+}
+
+function firestoreEncodeFields_(object) {
+  const fields = {};
+  Object.keys(object || {}).forEach(function (key) {
+    if (object[key] !== undefined) fields[key] = firestoreEncodeValue_(object[key]);
+  });
+  return fields;
+}
+
+function firestoreEncodeValue_(value) {
+  if (value === null) return { nullValue: null };
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map(firestoreEncodeValue_) } };
+  }
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') {
+    return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
+  }
+  if (typeof value === 'object') return { mapValue: { fields: firestoreEncodeFields_(value) } };
+  return { stringValue: String(value) };
+}
+
+function firestoreDecodeFields_(fields) {
+  const result = {};
+  Object.keys(fields || {}).forEach(function (key) {
+    result[key] = firestoreDecodeValue_(fields[key]);
+  });
+  return result;
+}
+
+function firestoreDecodeValue_(value) {
+  if ('nullValue' in value) return null;
+  if ('stringValue' in value) return value.stringValue;
+  if ('booleanValue' in value) return value.booleanValue;
+  if ('integerValue' in value) return Number(value.integerValue);
+  if ('doubleValue' in value) return value.doubleValue;
+  if ('arrayValue' in value) return (value.arrayValue.values || []).map(firestoreDecodeValue_);
+  if ('mapValue' in value) return firestoreDecodeFields_(value.mapValue.fields || {});
+  return null;
 }
 
 /** Retrieve Gazelle client records for location mapping. */
