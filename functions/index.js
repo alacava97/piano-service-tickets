@@ -18,7 +18,7 @@ function cookieValue(req, name) {
 const gazelleSecret = defineSecret('GAZELLE_APPLICATION_SECRET');
 const clientId = 'bEBeIfUTNkIux1wKbAND2VKFfQBZYqgZIruIFJ15BD4';
 const appOrigin = 'https://piano-service-d09e8.web.app';
-const callbackUrl = `${appOrigin}/api/gazelle/callback`;
+const callbackUrl = `${appOrigin}/gazelle/callback`;
 const tokenUrl = 'https://gazelleapp.io/developer/oauth/token';
 const authorizeUrl = 'https://gazelleapp.io/developer/oauth/authorize';
 
