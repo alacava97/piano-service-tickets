@@ -3,6 +3,7 @@ import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
 import RequestGroup from '../components/RequestGroup';
 import { getActiveTechnicians } from '../services/technicians';
+import { notifyServiceRequestActivity } from '../services/messaging';
 import { deletePiano, getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
@@ -224,8 +225,15 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
       const timeEntry = await clearTicket(ticket, entry);
+      const clearedTicket = {
+        ...ticket,
+        status: 'cleared',
+        clearedAt: new Date(),
+        timeEntries: timeEntry ? [...(ticket.timeEntries || []), timeEntry] : (ticket.timeEntries || []),
+      };
+      await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
       setTickets((current) => current.map((item) => item.id === ticketId
-        ? { ...item, status: 'cleared', clearedAt: { toDate: () => new Date() }, timeEntries: timeEntry ? [...(item.timeEntries || []), timeEntry] : (item.timeEntries || []) }
+        ? { ...item, ...clearedTicket, clearedAt: { toDate: () => new Date() } }
         : item));
       return true;
     } catch (actionError) {
@@ -296,6 +304,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   async function submitRequest(form, context) {
     const authenticatedUser = auth.currentUser;
     const submitterName = authenticatedUser?.displayName?.trim() || authenticatedUser?.email?.trim() || '';
+    const submitterEmail = authenticatedUser?.email?.trim() || '';
+    const createdTicketIds = [];
     setError('');
     setSuccess('');
     setSubmitting(true);
@@ -320,16 +330,18 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           const date = new Date();
           date.setDate(date.getDate() + context.defaultDueDays);
           const defaultDueDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
-          await createTickets({
+          const createdTickets = await createTickets({
             pianoId: form.pianoId,
             serviceTypes: missingTypes,
             dueDate: form.dueDate || defaultDueDate,
             priority: form.priority,
             notes: form.notes.trim(),
             submitterName,
+            submitterEmail,
             requestConfirmationEmail: form.requestConfirmationEmail,
             serviceTypeSettings,
           });
+          createdTicketIds.push(...createdTickets.map((item) => item.id));
         }
       } else if (context.existingTicket) {
         await addTicketUpdate(context.existingTicket.id, {
@@ -346,20 +358,26 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           String(date.getDate()).padStart(2, '0'),
         ].join('-');
 
-        await createTickets({
+        const createdTickets = await createTickets({
           pianoId: form.pianoId,
           serviceTypes: context.triggerMultiple ? context.generatedTypes : [form.serviceType],
           dueDate: form.dueDate || defaultDueDate,
           priority: form.priority,
           notes: form.notes.trim(),
           submitterName,
+          submitterEmail,
           requestConfirmationEmail: form.requestConfirmationEmail,
           serviceTypeSettings,
         });
+        createdTicketIds.push(...createdTickets.map((item) => item.id));
       }
 
       const refreshedTickets = await getTickets();
       setTickets(refreshedTickets);
+      await Promise.all(createdTicketIds.map((createdId) => {
+        const createdTicket = refreshedTickets.find((item) => item.id === createdId);
+        return createdTicket ? notifyServiceRequestActivity('created', createdTicket, technicians) : Promise.resolve();
+      }));
       setShowForm(false);
       setSuccess(context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
