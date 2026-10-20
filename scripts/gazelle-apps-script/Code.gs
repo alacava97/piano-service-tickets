@@ -155,7 +155,7 @@ function getClients(firebaseIdToken) {
   const seenCursors = {};
 
   do {
-    const query = 'query GetClients($after: String) { allClients(first: 100, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName company { name } clientType searchString defaultContact { firstName lastName } } } }';
+    const query = 'query GetClients($after: String) { allClients(first: 100, after: $after, sortBy: [CLIENT_NAME_ASC]) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName defaultContact { firstName lastName } } } }';
     const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
       method: 'post',
       contentType: 'application/json',
@@ -199,13 +199,33 @@ function getClients(firebaseIdToken) {
     after = nextCursor;
   } while (true);
 
-  const clients = allClients.map((client) => {
+  // Use only fields documented by Gazelle's Private GraphQL API. In particular,
+  // do not query the UI's "type" label: it is not a field on PrivateClient and
+  // an invalid selection makes the entire GraphQL request fail.
+  const clientsById = new Map();
+  allClients.forEach((client) => {
+    if (!client || client.id == null || String(client.id).trim() === '') return;
     const contact = client.defaultContact || {};
-    const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
-    return Object.assign({}, client, {
-      name: String(client.companyName || contactName || 'Unnamed client').trim(),
-    });
+    const contactName = [contact.firstName, contact.lastName]
+      .filter((part) => typeof part === 'string' && part.trim())
+      .join(' ')
+      .trim();
+    const companyName = typeof client.companyName === 'string' ? client.companyName.trim() : '';
+    clientsById.set(String(client.id), Object.assign({}, client, {
+      id: String(client.id),
+      name: companyName || contactName || 'Unnamed client',
+      kind: companyName ? 'Company / institution' : 'Private client',
+    }));
   });
+  const clients = Array.from(clientsById.values())
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  // Do not silently present a partial list as complete if Gazelle reports a
+  // total count but pagination ended early.
+  if (totalCount !== null && clients.length !== totalCount) {
+    throw new Error('Gazelle client list is incomplete: expected ' + totalCount +
+      ' records but received ' + clients.length + '. Try loading clients again.');
+  }
 
   return {
     allClients: {
