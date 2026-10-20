@@ -15,10 +15,11 @@ function normalizeClientSearch(value) {
 }
 
 function getClientSearchText(client) {
+  // Search actual client data, not the synthetic "Company / institution"
+  // label; otherwise generic words can match every company record.
   return normalizeClientSearch([
     client.name,
     client.detail,
-    client.kind,
     client.clientType,
     client.searchString,
   ].filter(Boolean).join(' '));
