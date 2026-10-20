@@ -42,6 +42,7 @@ function doPost(e) {
     else if (action === 'pianos') result = getPianos(token);
     else if (action === 'refreshPianos') result = refreshGazellePianos(token);
     else if (action === 'clients') result = getClients(token);
+    else if (action === 'notifyServiceRequest') result = notifyServiceRequestAction_(token, params.notification);
     else throw new Error('Unsupported Gazelle action.');
 
     message = { type: 'gazelle-bridge-result', requestId: requestId, action: action, result: result };
@@ -60,6 +61,25 @@ function doPost(e) {
     'window.top.postMessage(' + payload + ',' + JSON.stringify(APP_ORIGIN) + ');' +
     '</script></body></html>'
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+
+/**
+ * Authenticated entry point for service-request activity emails.
+ * Recipients are further restricted to the Workspace domain in Messaging.gs.
+ */
+function notifyServiceRequestAction_(firebaseIdToken, serializedNotification) {
+  requireAllowedUser_(firebaseIdToken);
+  if (!serializedNotification || String(serializedNotification).length > 30000) {
+    throw new Error('Missing or oversized service-request notification.');
+  }
+  let notification;
+  try {
+    notification = JSON.parse(serializedNotification);
+  } catch (error) {
+    throw new Error('Invalid service-request notification payload.');
+  }
+  return notifyServiceRequestActivity_(notification);
 }
 
 function doGet(e) {
