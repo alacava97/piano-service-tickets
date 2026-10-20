@@ -11,6 +11,7 @@ import {
   createTickets,
   deleteTicket,
   getTickets,
+  subscribeTickets,
   logTicketTime,
   reopenTicket,
   updateTicket,
@@ -80,16 +81,20 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         if (!cancelled) setLoading(false);
       });
 
-    getTickets()
-      .then((loadedTickets) => {
-        if (!cancelled) setTickets(loadedTickets);
-      })
-      .catch((loadError) => {
-        if (!cancelled) setError(loadError.message || 'Unable to load service request history.');
-      })
-      .finally(() => {
-        if (!cancelled) setTicketsLoading(false);
-      });
+    const unsubscribeTickets = subscribeTickets(
+      (loadedTickets) => {
+        if (!cancelled) {
+          setTickets(loadedTickets);
+          setTicketsLoading(false);
+        }
+      },
+      (loadError) => {
+        if (!cancelled) {
+          setError(loadError.message || 'Unable to receive live service request updates.');
+          setTicketsLoading(false);
+        }
+      }
+    );
 
     getActiveTechnicians()
       .then((loadedTechnicians) => { if (!cancelled) setTechnicians(loadedTechnicians); })
@@ -109,7 +114,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         // Keep the established 14-day default when settings are unavailable.
       });
 
-    return () => { cancelled = true; };
+    return () => { cancelled = true; unsubscribeTickets(); };
   }, [externalPiano]);
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
