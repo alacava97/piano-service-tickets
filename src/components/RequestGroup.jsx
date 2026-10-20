@@ -48,9 +48,9 @@ function RequestCard({
   pianos,
   serviceTypeSettings = [],
 }) {
-  const hasLoggedTime = (request.timeEntries?.length || 0) > 0;
+  const hasLoggedTime = (request.timeEntries || []).some((entry) => Number(entry.hours) > 0);
 
-  if (clearingRequestId === request.id && !hasLoggedTime) {
+  if (clearingRequestId === request.id) {
     return (
       <TimeEntryForm
         technicians={technicians}
@@ -59,6 +59,7 @@ function RequestCard({
         saving={clearingId === request.id}
         submissionStage={actionStage?.ticketId === request.id ? actionStage.message : ''}
         submitLabel="Clear Request"
+        allowClearWithoutEntry={hasLoggedTime}
       />
     );
   }
@@ -133,13 +134,7 @@ function RequestCard({
               type="button"
               className="clear-request-button"
               disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => {
-                if (hasLoggedTime) {
-                  onClear(request.id);
-                } else {
-                  setClearingRequestId(request.id);
-                }
-              }}
+              onClick={() => setClearingRequestId(request.id)}
             >
               Clear Request
             </button>
