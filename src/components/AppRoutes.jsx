@@ -46,7 +46,7 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
         />
       );
     case '/gazelle-pianos':
-      return <GazellePianosPage locations={locations} locationsLoading={locationsLoading} />;
+      return <GazellePianosPage locations={locations} locationsLoading={locationsLoading} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
     case '/pianos':
     default:
       return <PianoRecordsPage locations={locations} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
