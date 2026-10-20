@@ -1829,3 +1829,47 @@ textarea:focus-visible {
 .back-to-pianos-link:hover {
   text-decoration: underline;
 }
+
+
+/* Searchable Gazelle client picker in Settings → Locations */
+.gazelle-client-field {
+  position: relative;
+}
+.gazelle-client-options {
+  position: absolute;
+  z-index: 12;
+  top: calc(100% - 18px);
+  right: 0;
+  left: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow-dropdown);
+}
+.gazelle-client-option {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.gazelle-client-option:last-of-type {
+  border-bottom: 0;
+}
+.gazelle-client-option:hover,
+.gazelle-client-option:focus-visible {
+  background: var(--surface-muted);
+}
+.gazelle-client-options .settings-help {
+  padding: 10px 12px;
+}
+.settings-client-selection {
+  margin-top: 6px;
+}
