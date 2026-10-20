@@ -30,6 +30,32 @@ function firstValue(...values) {
   return value === undefined ? '' : String(value).trim();
 }
 
+function readPianoStatus(piano) {
+  return firstValue(
+    piano.status?.name,
+    piano.status?.label,
+    piano.status,
+    piano.pianoStatus?.name,
+    piano.pianoStatus?.label,
+    piano.pianoStatus,
+    piano.state?.name,
+    piano.state?.label,
+    piano.state,
+  );
+}
+
+function isActivePiano(piano) {
+  const status = readPianoStatus(piano).toLocaleLowerCase();
+  if (status) return status === 'active';
+
+  const activeFlag = piano.isActive ?? piano.active;
+  if (typeof activeFlag === 'boolean') return activeFlag;
+  if (typeof activeFlag === 'string') return activeFlag.trim().toLocaleLowerCase() === 'true';
+
+  // Never show a piano as active when Gazelle did not provide a status.
+  return false;
+}
+
 function normalizePiano(piano, clientName) {
   return {
     id: firstValue(piano.id, piano.referenceId, piano.serialNumber, piano.serial),
@@ -37,6 +63,7 @@ function normalizePiano(piano, clientName) {
     model: firstValue(piano.model, piano.modelName),
     serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
     name: firstValue(piano.name, piano.displayName),
+    status: readPianoStatus(piano) || (piano.isActive === true || piano.active === true ? 'Active' : 'Unknown'),
     clientName,
     raw: piano,
   };
@@ -90,7 +117,8 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       if (event.data.type !== 'gazelle-bridge-result') return;
 
       const rows = unwrapPianos(event.data.result);
-      const matching = rows
+      const activeRows = rows.filter(isActivePiano);
+      const matching = activeRows
         .map((piano) => {
           const clientId = readClientId(piano);
           const clientName = activeClientNames.get(clientId);
@@ -101,9 +129,15 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       if (!disposed) {
         setDiagnostics({
           returnedCount: rows.length,
+          activeCount: activeRows.length,
+          inactiveOrUnknownCount: rows.length - activeRows.length,
           responseKeys: event.data.result && typeof event.data.result === 'object' ? Object.keys(event.data.result) : [],
           sample: rows.slice(0, 10).map((piano) => ({
             pianoKeys: Object.keys(piano || {}),
+            status: readPianoStatus(piano) || null,
+            isActive: piano.isActive ?? null,
+            active: piano.active ?? null,
+            consideredActive: isActivePiano(piano),
             id: firstValue(piano.id, piano.referenceId, piano.serialNumber, piano.serial),
             serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
             clientId: piano.clientId ?? null,
@@ -120,8 +154,10 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
           .sort((a, b) => a.clientName.localeCompare(b.clientName) ||
             a.make.localeCompare(b.make) || a.model.localeCompare(b.model) ||
             a.serialNumber.localeCompare(b.serialNumber)));
-        if (rows.length && !matching.length) {
-          setError('Gazelle returned piano records, but none could be matched to an active linked location. The client association fields in the response need to be checked.');
+        if (rows.length && !activeRows.length) {
+          setError('Gazelle returned piano records, but none included an explicit Active status. Check the piano status field requested by the Apps Script query.');
+        } else if (activeRows.length && !matching.length) {
+          setError('Gazelle returned active piano records, but none could be matched to an active linked location. The client association fields in the response need to be checked.');
         } else {
           setError('');
         }
@@ -178,7 +214,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     <main className="app">
       <header className="page-header">
         <h1>Gazelle Pianos</h1>
-        <p>{filteredPianos.length} of {pianos.length} pianos at active linked locations</p>
+        <p>{filteredPianos.length} of {pianos.length} active pianos at active linked locations</p>
       </header>
 
       <section className="gazelle-active-clients" aria-labelledby="gazelle-active-clients-heading">
@@ -227,6 +263,8 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         <details className="settings-section gazelle-piano-diagnostics">
           <summary>Gazelle response diagnostics</summary>
           <p>Records returned by the Apps Script bridge: <strong>{diagnostics.returnedCount}</strong></p>
+          <p>Records explicitly marked active: <strong>{diagnostics.activeCount}</strong></p>
+          <p>Inactive or missing an explicit active status: <strong>{diagnostics.inactiveOrUnknownCount}</strong></p>
           <p>Top-level response fields: <code>{diagnostics.responseKeys.join(', ') || '(none)'}</code></p>
           <p>First {diagnostics.sample.length} record(s), showing available field names and possible client associations:</p>
           <pre>{JSON.stringify(diagnostics.sample, null, 2)}</pre>
