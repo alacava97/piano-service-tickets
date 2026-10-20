@@ -7,16 +7,17 @@ const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW
  * Email failures must not roll back or make a saved service request appear to fail.
  */
 export async function notifyServiceRequestActivity(eventType, ticket, technicians = []) {
-  const user = auth.currentUser;
-  if (!user || !ticket?.id) return;
+  try {
+    const user = auth.currentUser;
+    if (!user || !ticket?.id) return;
 
-  const recipients = technicians
+    const recipients = technicians
     .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
     .map((technician) => String(technician.email || '').trim())
     .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
 
-  const idToken = await user.getIdToken();
-  const payload = {
+    const idToken = await user.getIdToken();
+    const payload = {
     action: 'notifyServiceRequest',
     requestId: `${eventType}-${ticket.id}-${Date.now()}`,
     idToken,
@@ -42,7 +43,7 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
 
   // Apps Script's web app accepts form POSTs; no-cors avoids a cross-origin
   // preflight. The server validates the Firebase ID token before sending mail.
-  const form = new URLSearchParams({
+    const form = new URLSearchParams({
     action: payload.action,
     requestId: payload.requestId,
     idToken: payload.idToken,
@@ -53,7 +54,6 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
     }),
   });
 
-  try {
     await fetch(SCRIPT_URL, {
       method: 'POST',
       mode: 'no-cors',
