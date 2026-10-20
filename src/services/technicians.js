@@ -9,15 +9,22 @@ export async function getActiveTechnicians() {
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
 }
 
-export async function createTechnician(name, email) {
+export async function createTechnician(name, email, receiveRequestEmails = false) {
   const document = await addDoc(collection(db, 'technicians'), {
     name,
     email,
+    receiveRequestEmails: Boolean(receiveRequestEmails),
     active: true,
     createdAt: serverTimestamp(),
   });
 
-  return { id: document.id, name, email, active: true, createdAt: null };
+  return { id: document.id, name, email, receiveRequestEmails: Boolean(receiveRequestEmails), active: true, createdAt: null };
+}
+
+export async function setTechnicianRequestEmailPreference(technicianId, receiveRequestEmails) {
+  await updateDoc(doc(db, 'technicians', technicianId), {
+    receiveRequestEmails: Boolean(receiveRequestEmails),
+  });
 }
 
 export async function deactivateTechnician(technicianId) {
