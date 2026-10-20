@@ -20,6 +20,7 @@ function getClientSearchText(client) {
     client.detail,
     client.kind,
     client.clientType,
+    client.searchString,
   ].filter(Boolean).join(' '));
 }
 
