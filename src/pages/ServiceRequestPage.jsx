@@ -35,7 +35,7 @@ function displayServiceType(ticket) {
     : ticket.serviceType || 'Service request';
 }
 
-export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
+export default function ServiceRequestPage({ pianoId = '', externalPiano = null, onNavigate }) {
   const [pianos, setPianos] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +44,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [defaultDueDays, setDefaultDueDays] = useState(14);
-  const [selectedPianoId, setSelectedPianoId] = useState(pianoId);
+  const [selectedPianoId, setSelectedPianoId] = useState(externalPiano?.id || pianoId);
   const [showForm, setShowForm] = useState(false);
   const [editingPiano, setEditingPiano] = useState(false);
   const [pianoSaving, setPianoSaving] = useState(false);
@@ -57,7 +57,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
   const [loggingId, setLoggingId] = useState('');
 
   useEffect(() => {
-    setSelectedPianoId(pianoId);
+    setSelectedPianoId(externalPiano?.id || pianoId);
     setShowForm(false);
     setError('');
     setSuccess('');
@@ -68,7 +68,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
 
     getPianos()
       .then((loadedPianos) => {
-        if (!cancelled) setPianos(loadedPianos);
+        if (!cancelled) setPianos(externalPiano ? [...loadedPianos.filter((p) => p.id !== externalPiano.id), externalPiano] : loadedPianos);
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message || 'Unable to load piano records.');
@@ -103,7 +103,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
       });
 
     return () => { cancelled = true; };
-  }, []);
+  }, [externalPiano]);
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
@@ -349,7 +349,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
   return (
     <main className="app">
       <header className="page-header">
-        {pianoId && <a href="/pianos" className="back-to-pianos-link" onClick={(event) => { event.preventDefault(); onNavigate?.('/pianos'); }}>← Back to Pianos</a>}
+        {(pianoId || externalPiano) && <a href={externalPiano ? '/gazelle-pianos' : '/pianos'} className="back-to-pianos-link" onClick={(event) => { event.preventDefault(); onNavigate?.(externalPiano ? '/gazelle-pianos' : '/pianos'); }}>← Back to {externalPiano ? 'Gazelle Pianos' : 'Pianos'}</a>}
         <h1>{pianoId ? 'Piano Service History' : 'Service Requests'}</h1>
         <p>{pianoId ? 'Piano record and complete service-request history.' : 'Select a piano to view its complete service-request history or submit a new request.'}</p>
       </header>
@@ -394,11 +394,11 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
             </div>
             <div className="piano-detail-actions">
               <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel request' : 'New request'}</button>
-              <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>
-              {pianoId && <button type="button" className="clear-request-button" onClick={handleDeletePiano} disabled={deletingPiano}>{deletingPiano ? 'Deleting…' : 'Delete piano'}</button>}
+              {!externalPiano && <button type="button" className="clear-request-button" onClick={editingPiano ? () => setEditingPiano(false) : startEditingPiano}>{editingPiano ? 'Cancel edit' : 'Edit piano record'}</button>}
+              {pianoId && !externalPiano && <button type="button" className="clear-request-button" onClick={handleDeletePiano} disabled={deletingPiano}>{deletingPiano ? 'Deleting…' : 'Delete piano'}</button>}
             </div>
           </div>
-          {editingPiano && (
+          {editingPiano && !externalPiano && (
             <form className="service-request-form piano-detail-edit-form" onSubmit={savePiano}>
               <div className="form-row">
                 <div className="form-field"><label htmlFor="detail-piano-make">Make</label><input id="detail-piano-make" value={pianoForm.make} onChange={(event) => setPianoForm((form) => ({ ...form, make: event.target.value }))} required /></div>
@@ -427,7 +427,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
             />
           )}
 
-          {pianoId && (
+          {(pianoId || externalPiano) && (
           <section className="service-history-filters" aria-labelledby="service-history-filters-heading">
             <h3 id="service-history-filters-heading">Filters</h3>
             <div className="history-filter-grid">
@@ -523,7 +523,7 @@ export default function ServiceRequestPage({ pianoId = '', onNavigate }) {
       {!pianoId && !selectedPianoId && !loading && !error && (
         <p>Select a piano above to see its active requests and complete history.</p>
       )}
-      {pianoId && !loading && !selectedPiano && !error && (
+      {(pianoId || externalPiano) && !loading && !selectedPiano && !error && (
         <p>This piano record could not be found. Return to Piano Records and select another piano.</p>
       )}
     </main>
