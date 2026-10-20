@@ -154,7 +154,7 @@ function getClients(firebaseIdToken) {
     contentType: 'application/json',
     headers: { Authorization: 'Bearer ' + accessToken },
     payload: JSON.stringify({
-      query: 'query GetClients { allClients(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id name } } }',
+      query: 'query GetClients { allClients(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName defaultContact { firstName lastName } } } }',
     }),
     muteHttpExceptions: true,
   });
@@ -172,7 +172,18 @@ function getClients(firebaseIdToken) {
   if (parsed.errors && parsed.errors.length) {
     throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
   }
-  return parsed.data || parsed;
+  const data = parsed.data || parsed;
+  const connection = data.allClients;
+  if (connection && Array.isArray(connection.nodes)) {
+    connection.nodes = connection.nodes.map((client) => {
+      const contact = client.defaultContact || {};
+      const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
+      return Object.assign({}, client, {
+        name: String(client.companyName || contactName || 'Unnamed client').trim(),
+      });
+    });
+  }
+  return data;
 }
 
 function getConnectionStatus(firebaseIdToken) {
