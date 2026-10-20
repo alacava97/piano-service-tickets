@@ -165,6 +165,9 @@ function formatCompletionDate_(value) {
   if (!value) return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMM d, yyyy');
   let date = value;
   if (date && typeof date.toDate === 'function') date = date.toDate();
+  if (date && typeof date === 'object' && Number.isFinite(Number(date.seconds))) {
+    date = new Date(Number(date.seconds) * 1000);
+  }
   if (!(date instanceof Date)) date = new Date(date);
   if (isNaN(date.getTime())) return String(value);
   return Utilities.formatDate(date, Session.getScriptTimeZone(), 'MMM d, yyyy');
