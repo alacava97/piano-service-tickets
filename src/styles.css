@@ -631,29 +631,6 @@ textarea:focus-visible {
 
 /* Piano records */
 
-.gazelle-piano-list {
-  display: grid;
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-
-.piano-record-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.piano-record-actions .piano-search {
-  flex: 1;
-  max-width: 560px;
-}
-
-.piano-record-actions .submit-button {
-  white-space: nowrap;
-}
-
 .piano-list {
   display: grid;
   gap: 12px;
@@ -2004,6 +1981,48 @@ textarea:focus-visible {
   gap: 16px;
   margin-bottom: 24px;
 }
+.gazelle-piano-sort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gazelle-piano-sort > span {
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.gazelle-piano-sort button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.gazelle-piano-sort button:hover {
+  border-color: var(--text-soft);
+}
+
+.gazelle-piano-sort button.active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.gazelle-piano-sort button:focus-visible {
+  outline: 2px solid var(--text-soft);
+  outline-offset: 2px;
+}
+
 
 .piano-record-actions .piano-search {
   width: 100%;
@@ -2120,6 +2139,18 @@ textarea:focus-visible {
   .piano-record-actions {
     gap: 12px;
     margin-bottom: 20px;
+  }
+
+  .gazelle-piano-sort {
+    align-items: stretch;
+  }
+
+  .gazelle-piano-sort > span {
+    flex-basis: 100%;
+  }
+
+  .gazelle-piano-sort button {
+    flex: 1 1 auto;
   }
 
   .gazelle-piano-filters {
