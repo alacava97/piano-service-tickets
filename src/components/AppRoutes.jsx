@@ -1,4 +1,3 @@
-import PianoRecordsPage from '../pages/PianoRecordsPage';
 import GazellePianosPage from '../pages/GazellePianosPage';
 import ServiceRequestPage from '../pages/ServiceRequestPage';
 import ActiveRequestsPage from '../pages/ActiveRequestsPage';
@@ -45,10 +44,9 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
           loading={locationsLoading}
         />
       );
-    case '/gazelle-pianos':
-      return <GazellePianosPage locations={locations} locationsLoading={locationsLoading} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
     case '/pianos':
+    case '/gazelle-pianos':
     default:
-      return <PianoRecordsPage locations={locations} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
+      return <GazellePianosPage locations={locations} locationsLoading={locationsLoading} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
   }
 }
