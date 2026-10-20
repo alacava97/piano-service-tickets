@@ -115,8 +115,7 @@ export async function createTickets({
       if (active) {
         activeByType.set(serviceType, { ref: owner.ref, data: owner.snapshot.data() });
       } else if (lockSnapshot.exists()) {
-        // A lock with no matching open request is stale; replace it below.
-        transaction.delete(lockRefs[index]);
+        // A lock with no matching open request is stale; the new request overwrites it below.
       }
     });
 
