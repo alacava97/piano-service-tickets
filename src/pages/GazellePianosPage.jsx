@@ -372,6 +372,13 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
           ))}
         </div>
       )}
+      <aside className="gazelle-piano-list-help" aria-label="Missing piano help">
+        <p>
+          <strong>Don't see the piano you're looking for?</strong> It might not be in Gazelle yet.
+          Contact <a href="mailto:service@msteinert.com">service@msteinert.com</a> or speak to any
+          Service Team member to confirm or update the list.
+        </p>
+      </aside>
       <iframe title="Gazelle pianos data bridge" name="gazellePianosBridgeFrame" hidden />
     </main>
   );
