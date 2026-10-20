@@ -112,111 +112,149 @@ function beginAuthorization(firebaseIdToken) {
 function getPianos(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
   const accessToken = getGazelleAccessToken_();
-  const allPianos = [];
-  let after = null;
-  let totalCount = null;
-  const seenCursors = {};
 
-  // Gazelle's allPianos field is a paginated PrivatePianoConnection. The
-  // piano's owning client must be explicitly selected; otherwise the UI has
-  // no client ID to match against the active linked locations.
-  do {
-    const query = `
-      query GetPianos($after: String) {
-        allPianos(first: 100, after: $after) {
-          totalCount
-          pageInfo { hasNextPage endCursor }
-          nodes {
-            id
-            referenceId
-            make
-            model
-            serialNumber
-            year
-            type
-            size
-            location
-            status
-            lifecycleState
-            notes
-            client {
+  // Retry a complete snapshot if the connection's totalCount and unique IDs
+  // disagree. A cursor run can become inconsistent if the underlying inventory
+  // changes while pages are being read.
+  const MAX_ATTEMPTS = 3;
+  const PAGE_SIZE = 50;
+  let lastDiagnostic = null;
+
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const allPianos = [];
+    let after = null;
+    let totalCount = null;
+    let pageCount = 0;
+    const seenCursors = {};
+    const rawIds = {};
+    const duplicateIds = {};
+    let missingIdCount = 0;
+
+    do {
+      const query = `
+        query GetPianos($after: String) {
+          allPianos(first: ${PAGE_SIZE}, after: $after) {
+            totalCount
+            pageInfo { hasNextPage endCursor }
+            nodes {
               id
-              companyName
-              defaultContact { firstName lastName }
+              referenceId
+              make
+              model
+              serialNumber
+              year
+              type
+              size
+              location
+              status
+              lifecycleState
+              notes
+              client {
+                id
+                companyName
+                defaultContact { firstName lastName }
+              }
             }
           }
         }
+      `;
+      const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+        method: 'post',
+        contentType: 'application/json',
+        headers: { Authorization: 'Bearer ' + accessToken },
+        payload: JSON.stringify({ query: query, variables: { after: after } }),
+        muteHttpExceptions: true,
+      });
+
+      const status = response.getResponseCode();
+      const body = response.getContentText();
+      let parsed;
+      try {
+        parsed = JSON.parse(body);
+      } catch (error) {
+        throw new Error('Gazelle returned a non-JSON piano response (HTTP ' + status + ').');
       }
-    `;
-    const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
-      method: 'post',
-      contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + accessToken },
-      payload: JSON.stringify({ query: query, variables: { after: after } }),
-      muteHttpExceptions: true,
+      if (status < 200 || status >= 300) {
+        const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
+        throw new Error('Gazelle rejected the piano query: ' + detail);
+      }
+      if (parsed.errors && parsed.errors.length) {
+        throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+      }
+
+      const data = parsed.data || parsed;
+      const connection = data.allPianos;
+      if (!connection || !Array.isArray(connection.nodes)) {
+        throw new Error('Gazelle returned an unexpected piano-list response.');
+      }
+      if (totalCount === null && Number.isFinite(Number(connection.totalCount))) {
+        totalCount = Number(connection.totalCount);
+      }
+
+      pageCount++;
+      connection.nodes.forEach(function (piano) {
+        allPianos.push(piano);
+        const id = piano && piano.id != null ? String(piano.id).trim() : '';
+        if (!id) {
+          missingIdCount++;
+        } else if (rawIds[id]) {
+          duplicateIds[id] = (duplicateIds[id] || 1) + 1;
+        } else {
+          rawIds[id] = true;
+        }
+      });
+
+      const pageInfo = connection.pageInfo || {};
+      if (!pageInfo.hasNextPage) break;
+      const nextCursor = pageInfo.endCursor;
+      if (!nextCursor || seenCursors[nextCursor]) {
+        throw new Error('Gazelle piano pagination did not return a new cursor.');
+      }
+      seenCursors[nextCursor] = true;
+      after = nextCursor;
+    } while (true);
+
+    const pianosById = new Map();
+    allPianos.forEach(function (piano) {
+      if (!piano || piano.id == null || String(piano.id).trim() === '') return;
+      pianosById.set(String(piano.id), piano);
     });
+    const pianos = Array.from(pianosById.values());
+    lastDiagnostic = {
+      attempt: attempt,
+      expected: totalCount,
+      rawRecords: allPianos.length,
+      uniqueRecords: pianos.length,
+      pageCount: pageCount,
+      missingIdCount: missingIdCount,
+      duplicateIdCount: Object.keys(duplicateIds).length,
+      duplicateIdSamples: Object.keys(duplicateIds).slice(0, 10),
+    };
 
-    const status = response.getResponseCode();
-    const body = response.getContentText();
-    let parsed;
-    try {
-      parsed = JSON.parse(body);
-    } catch (error) {
-      throw new Error('Gazelle returned a non-JSON piano response (HTTP ' + status + ').');
+    if (totalCount === null || pianos.length === totalCount) {
+      return {
+        allPianos: {
+          totalCount: totalCount === null ? pianos.length : totalCount,
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: pianos,
+        },
+      };
     }
 
-    if (status < 200 || status >= 300) {
-      const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
-      throw new Error('Gazelle rejected the piano query: ' + detail);
-    }
-    if (parsed.errors && parsed.errors.length) {
-      throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
-    }
-
-    const data = parsed.data || parsed;
-    const connection = data.allPianos;
-    if (!connection || !Array.isArray(connection.nodes)) {
-      throw new Error('Gazelle returned an unexpected piano-list response.');
-    }
-
-    if (totalCount === null && Number.isFinite(Number(connection.totalCount))) {
-      totalCount = Number(connection.totalCount);
-    }
-    allPianos.push.apply(allPianos, connection.nodes);
-
-    const pageInfo = connection.pageInfo || {};
-    if (!pageInfo.hasNextPage) break;
-    const nextCursor = pageInfo.endCursor;
-    if (!nextCursor || seenCursors[nextCursor]) {
-      throw new Error('Gazelle piano pagination did not return a new cursor.');
-    }
-    seenCursors[nextCursor] = true;
-    after = nextCursor;
-  } while (true);
-
-  // Preserve the GraphQL connection shape expected by GazellePianosPage and
-  // report a hard error rather than silently returning a truncated inventory.
-  const pianosById = new Map();
-  allPianos.forEach((piano) => {
-    if (!piano || piano.id == null || String(piano.id).trim() === '') return;
-    pianosById.set(String(piano.id), piano);
-  });
-  const pianos = Array.from(pianosById.values());
-
-  if (totalCount !== null && pianos.length !== totalCount) {
-    throw new Error('Gazelle piano list is incomplete: expected ' + totalCount +
-      ' records but received ' + pianos.length + '. Try loading pianos again.');
+    console.warn('Gazelle piano pagination count mismatch: ' + JSON.stringify(lastDiagnostic));
+    if (attempt < MAX_ATTEMPTS) Utilities.sleep(400 * attempt);
   }
 
-  return {
-    allPianos: {
-      totalCount: totalCount === null ? pianos.length : totalCount,
-      pageInfo: { hasNextPage: false, endCursor: null },
-      nodes: pianos,
-    },
-  };
+  throw new Error(
+    'Gazelle piano list is incomplete after ' + MAX_ATTEMPTS + ' attempts. ' +
+    'Expected ' + lastDiagnostic.expected + ' records; received ' + lastDiagnostic.uniqueRecords +
+    ' unique records from ' + lastDiagnostic.rawRecords + ' raw records across ' +
+    lastDiagnostic.pageCount + ' pages. Missing IDs: ' + lastDiagnostic.missingIdCount +
+    '; duplicate IDs: ' + lastDiagnostic.duplicateIdCount +
+    (lastDiagnostic.duplicateIdSamples.length ? ' (sample IDs: ' + lastDiagnostic.duplicateIdSamples.join(', ') + ')' : '') +
+    '. See Apps Script execution logs for per-attempt diagnostics.'
+  );
 }
-
 
 /** Retrieve Gazelle client records for location mapping. */
 function getClients(firebaseIdToken) {
