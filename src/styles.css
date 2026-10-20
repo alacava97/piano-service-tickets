@@ -2183,36 +2183,36 @@ textarea:focus-visible {
 }
 
 
-/* Refined Gazelle piano panels: calmer spacing and clearer information hierarchy. */
+/* Compact Gazelle piano panels: keep all six fields on one desktop row. */
 .gazelle-piano-list {
-  gap: 14px;
+  gap: 10px;
 }
 
 .gazelle-piano-list .piano-card {
   align-items: stretch;
-  gap: 24px;
-  padding: 22px 24px;
+  gap: 12px;
+  padding: 12px 14px;
   border: 1px solid #e1e5e9;
-  border-radius: 12px;
+  border-radius: 9px;
   box-shadow: 0 1px 2px rgb(16 24 40 / 3%);
 }
 
 .gazelle-piano-list .piano-card:hover {
   border-color: #c5ccd4;
-  box-shadow: 0 4px 12px rgb(16 24 40 / 6%);
+  box-shadow: 0 3px 9px rgb(16 24 40 / 5%);
 }
 
 .gazelle-piano-list .piano-card-details {
   align-content: center;
-  align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.2fr);
+  align-items: center;
+  grid-template-columns: minmax(0, .85fr) minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.55fr);
   column-gap: 0;
-  row-gap: 18px;
+  row-gap: 0;
 }
 
 .gazelle-piano-list .piano-card-details > div {
   min-width: 0;
-  padding: 2px 16px;
+  padding: 2px 10px;
   border-left: 1px solid #edf0f2;
 }
 
@@ -2221,21 +2221,26 @@ textarea:focus-visible {
   border-left: 0;
 }
 
+/* The location is secondary, so give it the most flexible space at the right. */
+.gazelle-piano-list .piano-card-details > div:last-child {
+  padding-right: 0;
+}
+
 .gazelle-piano-list .piano-card-details span {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   color: #77808b;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: .055em;
-  line-height: 1.3;
+  letter-spacing: .035em;
+  line-height: 1.25;
   text-transform: uppercase;
 }
 
 .gazelle-piano-list .piano-card-details strong {
   color: #252b33;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
@@ -2251,11 +2256,11 @@ textarea:focus-visible {
 }
 
 .gazelle-piano-list .piano-card-actions .clear-request-button {
-  min-height: 38px;
-  padding: 8px 12px;
+  min-height: 34px;
+  padding: 6px 10px;
   border-color: #d4d9df;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -2264,40 +2269,41 @@ textarea:focus-visible {
   background: #f7f8fa;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
   .gazelle-piano-list .piano-card {
-    gap: 18px;
-    padding: 20px;
+    gap: 14px;
+    padding: 14px 16px;
   }
 
   .gazelle-piano-list .piano-card-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
   }
 
   .gazelle-piano-list .piano-card-details > div {
-    padding: 0 12px;
+    padding: 0 10px;
     border-left: 0;
   }
 
-  .gazelle-piano-list .piano-card-details > div:nth-child(odd) {
+  .gazelle-piano-list .piano-card-details > div:nth-child(3n + 1) {
     padding-left: 0;
   }
 }
 
 @media (max-width: 640px) {
   .gazelle-piano-list {
-    gap: 12px;
+    gap: 10px;
   }
 
   .gazelle-piano-list .piano-card {
-    gap: 18px;
-    padding: 18px;
-    border-radius: 10px;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 9px;
   }
 
   .gazelle-piano-list .piano-card-details {
-    gap: 18px 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
   }
 
   .gazelle-piano-list .piano-card-details > div {
@@ -2305,12 +2311,12 @@ textarea:focus-visible {
   }
 
   .gazelle-piano-list .piano-card-details span {
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     font-size: 10px;
   }
 
   .gazelle-piano-list .piano-card-details strong {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .gazelle-piano-list .piano-card-actions {
@@ -2319,16 +2325,16 @@ textarea:focus-visible {
   }
 
   .gazelle-piano-list .piano-card-actions .clear-request-button {
-    min-height: 42px;
+    min-height: 40px;
   }
 }
 
 @media (max-width: 360px) {
   .gazelle-piano-list .piano-card {
-    padding: 15px;
+    padding: 12px;
   }
 
   .gazelle-piano-list .piano-card-details {
-    gap: 16px 8px;
+    gap: 12px 8px;
   }
 }
