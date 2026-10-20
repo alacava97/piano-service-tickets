@@ -44,6 +44,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submissionStage, setSubmissionStage] = useState('');
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [serviceTypeSettings, setServiceTypeSettings] = useState([]);
   const [selectedPianoId, setSelectedPianoId] = useState(externalPiano?.id || pianoId);
@@ -314,7 +315,9 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     setError('');
     setSuccess('');
     setSubmitting(true);
+    setSubmissionStage('Processing request…');
     try {
+      setSubmissionStage('Saving request to the database…');
       if (context.existingGeneratedTicket) {
         const matchingRequests = context.existingGeneratedTickets?.length
           ? context.existingGeneratedTickets
@@ -377,8 +380,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         createdTicketIds.push(...createdTickets.map((item) => item.id));
       }
 
+      setSubmissionStage('Refreshing the service request list…');
       const refreshedTickets = await getTickets();
       setTickets(refreshedTickets);
+      setSubmissionStage('Sending email notifications…');
       await Promise.all(createdTicketIds.map((createdId) => {
         const createdTicket = refreshedTickets.find((item) => item.id === createdId);
         if (!createdTicket) return Promise.resolve();
@@ -387,6 +392,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           piano: createdTicket.piano || pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
         }, technicians);
       }));
+      setSubmissionStage('Request saved. Finishing up…');
       setShowForm(false);
       setSuccess(context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
@@ -399,6 +405,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       return false;
     } finally {
       setSubmitting(false);
+      setSubmissionStage('');
     }
   }
 
@@ -479,6 +486,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               defaultDueDays={defaultDueDays}
               error={error}
               saving={submitting}
+              submissionStage={submissionStage}
               onSubmit={submitRequest}
               onPianoChange={setSelectedPianoId}
             />
