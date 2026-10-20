@@ -25,7 +25,10 @@ export default function GazelleTestPage() {
 
   useEffect(() => {
     function handleMessage(event) {
-      const fromBridge = bridgeRef.current?.contentWindow === event.source;
+      const fromBridge =
+        event.origin.endsWith('.googleusercontent.com') &&
+        typeof event.data?.type === 'string' &&
+        event.data.type.startsWith('gazelle-bridge-');
       if (fromBridge && event.data?.type === 'gazelle-bridge-ready') {
         setBridgeReady(true);
         setStatus('Bridge loaded. You can check the connection or authorize Gazelle.');
@@ -84,7 +87,32 @@ export default function GazelleTestPage() {
       auth.currentUser.getIdToken().then((idToken) => {
         const requestId = window.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(16).slice(2);
         pendingRef.current.set(requestId, { action });
-        bridgeRef.current.contentWindow.postMessage({ type: 'gazelle-bridge-request', requestId, action, idToken }, '*');
+
+        // Apps Script HTMLService runs inside a nested Google sandbox frame.
+        // A normal postMessage to iframe.contentWindow reaches the wrapper, not
+        // the nested bridge. Submit a form to the iframe instead; doPost returns
+        // a small HTML response that posts the result to the app's top window.
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = SCRIPT_URL;
+        form.target = 'gazelleBridgeFrame';
+        form.hidden = true;
+
+        [
+          ['action', action],
+          ['requestId', requestId],
+          ['idToken', idToken],
+        ].forEach(([name, value]) => {
+          const input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = name;
+          input.value = value;
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+        form.submit();
+        form.remove();
         setBusy(action);
       }).catch(() => {
         setStatus('Could not confirm your ticketing-app sign-in. Reload the page and try again.');
@@ -127,8 +155,11 @@ export default function GazelleTestPage() {
 
       <iframe
         ref={bridgeRef}
+        name="gazelleBridgeFrame"
         title="Gazelle Apps Script bridge"
         src={`${SCRIPT_URL}?embed=1`}
+        onLoad={() => setStatus((current) => current === 'Waiting for the Apps Script bridge to load.' ? 'Apps Script frame loaded; waiting for bridge handshake.' : current)}
+        onError={() => setStatus('The Apps Script iframe failed to load.')}
         aria-hidden="true"
         tabIndex={-1}
         style={{ position: 'absolute', width: 1, height: 1, left: -10000, top: 0, border: 0 }}
