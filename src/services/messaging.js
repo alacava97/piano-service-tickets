@@ -69,8 +69,9 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
   try {
     const user = auth.currentUser;
     if (!user || !ticket?.id) {
-      console.warn('Service request email notification skipped: no signed-in user or request ID.');
-      return;
+      const reason = 'No signed-in user or request ID was available.';
+      console.warn('Service request email notification skipped:', reason);
+      return { sent: false, recipientCount: 0, reason };
     }
 
     const recipients = technicians
@@ -81,6 +82,7 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
     const idToken = await user.getIdToken();
     const requestId = `${eventType}-${ticket.id}-${Date.now()}`;
     const notification = {
+      notificationId: requestId,
       eventType,
       ticket: {
         id: ticket.id,
@@ -123,8 +125,10 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
         recipientCount: result.recipientCount,
       });
     }
+    return result;
   } catch (error) {
-    // Keep the saved request successful, but expose the failure for debugging.
+    // Keep the saved request successful, but return the failure so the UI can report it.
     console.warn('Service request email notification could not be sent.', error);
+    return { sent: false, recipientCount: 0, reason: error?.message || 'Apps Script notification failed.' };
   }
 }
