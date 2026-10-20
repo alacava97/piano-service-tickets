@@ -2525,3 +2525,53 @@ textarea:focus-visible {
     width: 100%;
   }
 }
+
+
+/* Gazelle cache refresh controls */
+.gazelle-pianos-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.gazelle-cache-status {
+  color: var(--text-muted, #687386);
+  font-size: 0.875rem;
+  margin-top: 5px;
+}
+
+.gazelle-refresh-button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid var(--border, #d4dbe5);
+  border-radius: 9px;
+  background: var(--surface, #fff);
+  color: var(--text, #253044);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.gazelle-refresh-button:hover:not(:disabled) {
+  background: var(--surface-hover, #f5f7fa);
+  border-color: var(--border-strong, #aab5c5);
+}
+
+.gazelle-refresh-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 640px) {
+  .gazelle-pianos-page-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .gazelle-refresh-button {
+    width: 100%;
+  }
+}
