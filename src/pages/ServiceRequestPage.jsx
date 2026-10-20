@@ -505,6 +505,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
                   <div className="request-history-group-list piano-history-action-list">
                     <RequestGroup
                       pianos={pianos}
+                      serviceTypeSettings={serviceTypeSettings}
                       tickets={group.items}
                       expandAllWithoutPianoHeader
                       active={group.key === 'active'}
