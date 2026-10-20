@@ -532,3 +532,96 @@ function safeText_(value) {
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character];
   });
 }
+
+
+/**
+ * Manual diagnostic: inspect the fields exposed by Gazelle's PrivatePiano type.
+ *
+ * Run testPrivatePianoFields from the Apps Script editor while the project is
+ * connected to Gazelle. Results are written to the execution log. This function
+ * uses the existing stored Gazelle OAuth token and does not change Script
+ * Properties or request/modify any piano records.
+ */
+function testPrivatePianoFields() {
+  const accessToken = getGazelleAccessToken_();
+  const query = `
+    query InspectPrivatePianoFields {
+      __type(name: "PrivatePiano") {
+        name
+        fields {
+          name
+          description
+          type {
+            kind
+            name
+            ofType {
+              kind
+              name
+              ofType {
+                kind
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({ query: query }),
+    muteHttpExceptions: true,
+  });
+
+  const status = response.getResponseCode();
+  const body = response.getContentText();
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch (error) {
+    console.log('PrivatePiano introspection returned non-JSON (HTTP ' + status + ').');
+    console.log(body.slice(0, 2000));
+    return;
+  }
+
+  if (status < 200 || status >= 300 || (parsed.errors && parsed.errors.length)) {
+    console.log('PrivatePiano introspection failed. HTTP status: ' + status);
+    console.log(JSON.stringify(parsed.errors || parsed, null, 2));
+    return;
+  }
+
+  const pianoType = parsed.data && parsed.data.__type;
+  if (!pianoType || !Array.isArray(pianoType.fields)) {
+    console.log('Gazelle did not return PrivatePiano fields. Introspection may be disabled or the type name may differ.');
+    console.log(JSON.stringify(parsed, null, 2));
+    return;
+  }
+
+  const fields = pianoType.fields.map(function (field) {
+    let type = field.type;
+    let typeName = type.name || type.kind;
+    while (type && type.ofType) {
+      type = type.ofType;
+      typeName = type.name || type.kind;
+    }
+    return {
+      name: field.name,
+      type: typeName,
+      description: field.description || '',
+    };
+  });
+
+  console.log('Fields exposed by ' + pianoType.name + ': ' + fields.length);
+  console.log(JSON.stringify(fields, null, 2));
+
+  const tuningFields = fields.filter(function (field) {
+    return /tun|service|appointment|due|last|next|date|maintenance/i.test(
+      field.name + ' ' + field.description
+    );
+  });
+  console.log('Potential tuning/date/service fields:');
+  console.log(JSON.stringify(tuningFields, null, 2));
+}
