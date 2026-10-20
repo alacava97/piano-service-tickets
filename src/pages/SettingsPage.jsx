@@ -142,10 +142,12 @@ export default function SettingsPage({ locations, setLocations, loading }) {
           if (selected) setGazelleClientSearch(selected.name);
         }
         setClientsError(clients.length ? '' : 'Gazelle returned no client records.');
+        if (!clients.length) clientsRequestStartedRef.current = false;
         setClientsLoading(false);
       } else if (event.data.type === 'gazelle-bridge-error' &&
           event.data.action === 'clients' && event.data.requestId === requestIdRef.current) {
         setClientsError(event.data.error || 'Unable to load Gazelle clients.');
+        clientsRequestStartedRef.current = false;
         setClientsLoading(false);
       }
     }
@@ -178,6 +180,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       form.submit();
       form.remove();
     } catch (loadError) {
+      clientsRequestStartedRef.current = false;
       setClientsError(loadError.message || 'Unable to load Gazelle clients.');
       setClientsLoading(false);
     }
