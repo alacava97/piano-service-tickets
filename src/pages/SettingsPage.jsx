@@ -18,10 +18,8 @@ function getClientSearchText(client) {
   return normalizeClientSearch([
     client.name,
     client.detail,
-    client.searchString,
     client.kind,
     client.clientType,
-    client.id,
   ].filter(Boolean).join(' '));
 }
 
@@ -100,7 +98,9 @@ export default function SettingsPage({ locations, setLocations, loading }) {
             searchString: String(client.searchString || ''),
           };
         }).filter((client) => client.id) : [];
-        const sortedClients = clients.sort((a, b) => a.name.localeCompare(b.name));
+        // Gazelle connections can include the same client more than once; use its stable ID.
+        const uniqueClients = [...new Map(clients.map((client) => [client.id, client])).values()];
+        const sortedClients = uniqueClients.sort((a, b) => a.name.localeCompare(b.name));
         setGazelleClients(sortedClients);
         if (gazelleClientId) {
           const selected = sortedClients.find((client) => client.id === gazelleClientId);
@@ -173,7 +173,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const matchingGazelleClients = normalizedClientQuery
     ? gazelleClients
       .map((client) => ({ client, searchText: getClientSearchText(client), normalizedName: normalizeClientSearch(client.name) }))
-      .filter(({ searchText }) => normalizedClientQuery.split(' ').every((term) => searchText.includes(term)))
+      .filter(({ searchText }) => searchText.includes(normalizedClientQuery))
       .sort((a, b) => {
         const aExact = a.normalizedName === normalizedClientQuery ? 0 : 1;
         const bExact = b.normalizedName === normalizedClientQuery ? 0 : 1;
