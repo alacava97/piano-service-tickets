@@ -231,6 +231,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       }));
       const clearedTicket = {
         ...ticket,
+        piano: ticket.piano || pianos.find((piano) => piano.id === ticket.pianoId) || null,
         status: 'cleared',
         clearedAt: new Date(),
         timeEntries: workLog,
@@ -380,7 +381,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       setTickets(refreshedTickets);
       await Promise.all(createdTicketIds.map((createdId) => {
         const createdTicket = refreshedTickets.find((item) => item.id === createdId);
-        return createdTicket ? notifyServiceRequestActivity('created', createdTicket, technicians) : Promise.resolve();
+        if (!createdTicket) return Promise.resolve();
+        return notifyServiceRequestActivity('created', {
+          ...createdTicket,
+          piano: createdTicket.piano || pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
+        }, technicians);
       }));
       setShowForm(false);
       setSuccess(context.triggerMultiple
