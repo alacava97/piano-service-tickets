@@ -183,7 +183,22 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   const [locationFilter, setLocationFilter] = useState('');
   const [makeFilter, setMakeFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
-  const [sortBy, setSortBy] = useState('location');
+  const [sortBy, setSortBy] = useState('');
+  const [sortDirection, setSortDirection] = useState('');
+
+  const cycleSort = (field) => {
+    if (sortBy !== field) {
+      setSortBy(field);
+      setSortDirection('asc');
+    } else if (sortDirection === 'asc') {
+      setSortDirection('desc');
+    } else if (sortDirection === 'desc') {
+      setSortBy('');
+      setSortDirection('');
+    } else {
+      setSortDirection('asc');
+    }
+  };
 
   const filterOptions = useMemo(() => ({
     locations: [...new Set(pianos.map((piano) => piano.clientName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
@@ -202,27 +217,22 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       return matchesSearch && matchesLocation && matchesMake && matchesModel;
     });
 
-    const dateValue = (value) => /^\\d{4}-\\d{2}-\\d{2}$/.test(value || '') ? value : '';
-    results.sort((a, b) => {
-      if (sortBy === 'nextServiceDue' || sortBy === 'lastTuned') {
+    const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
+    if (sortBy && sortDirection) {
+      const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
+      results.sort((a, b) => {
         const aDate = dateValue(a[sortBy]);
         const bDate = dateValue(b[sortBy]);
         // Keep records without a date at the end in either sort order.
         if (!aDate && !bDate) return 0;
         if (!aDate) return 1;
         if (!bDate) return -1;
-        return sortBy === 'nextServiceDue'
-          ? aDate.localeCompare(bDate)
-          : bDate.localeCompare(aDate);
-      }
-
-      return a.clientName.localeCompare(b.clientName) ||
-        a.make.localeCompare(b.make) ||
-        a.model.localeCompare(b.model) ||
-        a.serialNumber.localeCompare(b.serialNumber);
-    });
+        const comparison = aDate.localeCompare(bDate);
+        return sortDirection === 'asc' ? comparison : -comparison;
+      });
+    }
     return results;
-  }, [pianos, search, locationFilter, makeFilter, modelFilter, sortBy]);
+  }, [pianos, search, locationFilter, makeFilter, modelFilter, sortBy, sortDirection]);
 
   return (
     <main className="app">
@@ -266,9 +276,8 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         </div>
         <div className="gazelle-piano-sort" role="group" aria-label="Sort pianos">
           <span>Sort by</span>
-          <button type="button" className={sortBy === 'nextServiceDue' ? 'active' : ''} aria-pressed={sortBy === 'nextServiceDue'} onClick={() => setSortBy('nextServiceDue')}>Next service due</button>
-          <button type="button" className={sortBy === 'lastTuned' ? 'active' : ''} aria-pressed={sortBy === 'lastTuned'} onClick={() => setSortBy('lastTuned')}>Last tuned</button>
-          <button type="button" className={sortBy === 'location' ? 'active' : ''} aria-pressed={sortBy === 'location'} onClick={() => setSortBy('location')}>Location</button>
+          <button type="button" className={sortBy === 'nextServiceDue' ? 'active' : ''} aria-pressed={sortBy === 'nextServiceDue'} onClick={() => cycleSort('nextServiceDue')}>Next service due{sortBy === 'nextServiceDue' && sortDirection ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+          <button type="button" className={sortBy === 'lastTuned' ? 'active' : ''} aria-pressed={sortBy === 'lastTuned'} onClick={() => cycleSort('lastTuned')}>Last tuned{sortBy === 'lastTuned' && sortDirection ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : ''}</button>
         </div>
       </div>
 
