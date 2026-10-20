@@ -5,6 +5,7 @@ import {
   doc,
   getDocs,
   getDoc,
+  onSnapshot,
   query,
   runTransaction,
   where,
@@ -14,6 +15,77 @@ import { db } from '../firebase';
 
 function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+}
+
+export function subscribeTickets(onChange, onError = () => {}) {
+  let ticketData = new Map();
+  let pianoData = new Map();
+  const childUnsubscribes = new Map();
+  const childData = new Map();
+  let stopped = false;
+
+  const emit = () => {
+    if (stopped) return;
+    onChange([...ticketData.entries()].map(([id, ticket]) => ({
+      ...ticket,
+      piano: pianoData.get(ticket.pianoId) || null,
+      timeEntries: childData.get(id)?.timeEntries || [],
+      updates: childData.get(id)?.updates || [],
+    })));
+  };
+
+  const stopChildren = (id) => {
+    const unsubscribes = childUnsubscribes.get(id) || [];
+    unsubscribes.forEach((unsubscribe) => unsubscribe());
+    childUnsubscribes.delete(id);
+    childData.delete(id);
+  };
+
+  const unsubPianos = onSnapshot(collection(db, 'pianos'), (snapshot) => {
+    pianoData = new Map(snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }]));
+    emit();
+  }, onError);
+
+  const unsubRequests = onSnapshot(collection(db, 'serviceRequests'), (snapshot) => {
+    const nextIds = new Set(snapshot.docs.map((item) => item.id));
+    childUnsubscribes.forEach((_, id) => {
+      if (!nextIds.has(id)) stopChildren(id);
+    });
+
+    ticketData = new Map(snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }]));
+
+    snapshot.docs.forEach((item) => {
+      const id = item.id;
+      if (childUnsubscribes.has(id)) return;
+
+      childData.set(id, { timeEntries: [], updates: [] });
+      const unsubTime = onSnapshot(collection(db, 'serviceRequests', id, 'timeEntries'), (entries) => {
+        childData.set(id, {
+          ...(childData.get(id) || {}),
+          timeEntries: entries.docs.map((entry) => ({ id: entry.id, ...entry.data() })),
+        });
+        emit();
+      }, onError);
+      const unsubUpdates = onSnapshot(collection(db, 'serviceRequests', id, 'updates'), (updates) => {
+        childData.set(id, {
+          ...(childData.get(id) || {}),
+          updates: updates.docs.map((update) => ({ id: update.id, ...update.data() })),
+        });
+        emit();
+      }, onError);
+      childUnsubscribes.set(id, [unsubTime, unsubUpdates]);
+    });
+
+    emit();
+  }, onError);
+
+  return () => {
+    stopped = true;
+    unsubPianos();
+    unsubRequests();
+    childUnsubscribes.forEach((unsubscribes) => unsubscribes.forEach((unsubscribe) => unsubscribe()));
+    childUnsubscribes.clear();
+  };
 }
 
 export async function getTickets() {
