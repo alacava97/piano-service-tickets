@@ -24,6 +24,7 @@ export default function TicketForm({
   notice = '',
   success = '',
   saving = false,
+  submissionStage = '',
   onSubmit,
   onCancel,
   onPianoChange,
@@ -285,6 +286,13 @@ export default function TicketForm({
           </button>
         </div>
       ) : (
+        <>
+        {saving && (
+          <p className="form-notice submission-progress" role="status" aria-live="polite">
+            <span className="submission-progress-spinner" aria-hidden="true" />
+            {submissionStage || 'Submitting your service request…'}
+          </p>
+        )}
         <button className="submit-button" type="submit" disabled={saving || loading}>
           {saving
             ? 'Submitting...'
@@ -294,6 +302,7 @@ export default function TicketForm({
               ? 'Add to Existing Request'
               : 'Submit Service Request'}
         </button>
+        </>
       )}
     </form>
   );
