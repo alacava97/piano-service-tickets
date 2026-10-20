@@ -1,0 +1,66 @@
+name: Deploy Firebase Hosting and Gazelle API
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'functions/**'
+      - 'firebase.json'
+      - 'vite.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/deploy-gazelle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install app dependencies
+        run: npm ci
+
+      - name: Build app
+        run: npm run build
+
+      - name: Install function dependencies
+        run: npm ci --prefix functions
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PIANO_SERVICE_D09E8 }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Provision Gazelle runtime secret
+        env:
+          GAZELLE_APPLICATION_SECRET: ${{ secrets.GAZELLE_APPLICATION_SECRET }}
+        run: |
+          if [ -z "$GAZELLE_APPLICATION_SECRET" ]; then
+            echo "GAZELLE_APPLICATION_SECRET GitHub repository secret is missing."
+            exit 1
+          fi
+          printf '%s' "$GAZELLE_APPLICATION_SECRET" > "$RUNNER_TEMP/gazelle-application-secret"
+          firebase functions:secrets:set GAZELLE_APPLICATION_SECRET --project piano-service-d09e8 --data-file "$RUNNER_TEMP/gazelle-application-secret"
+          rm -f "$RUNNER_TEMP/gazelle-application-secret"
+
+      - name: Deploy API and Hosting
+        run: firebase deploy --project piano-service-d09e8 --only functions:gazelleApi,hosting
