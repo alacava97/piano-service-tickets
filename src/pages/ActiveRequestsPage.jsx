@@ -251,7 +251,7 @@ export default function ActiveRequestsPage() {
       </header>
 
       {!loading && !error && (
-        <RequestFilters pianos={pianos} onChange={setFilters} viewMode={viewMode} onViewModeChange={setViewMode} />
+        <RequestFilters pianos={pianos} tickets={tickets} onChange={setFilters} viewMode={viewMode} onViewModeChange={setViewMode} />
       )}
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
