@@ -4,6 +4,7 @@ import ActiveRequestsPage from '../pages/ActiveRequestsPage';
 import TechniciansPage from '../pages/TechniciansPage';
 import SettingsPage from '../pages/SettingsPage';
 import HelpPage from '../pages/HelpPage';
+import GazelleTestPage from '../pages/GazelleTestPage';
 
 export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
   const pianoMatch = path.match(/^\/pianos\/([^/]+)$/);
@@ -12,6 +13,8 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
   }
 
   switch (path) {
+    case '/gazelle-test':
+      return <GazelleTestPage />;
     case '/service-request':
       return <ServiceRequestPage onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
     case '/active-requests':
