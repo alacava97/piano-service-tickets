@@ -1,7 +1,6 @@
 import { auth } from '../firebase';
 
 const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
-const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
 
 /**
  * POST to Apps Script through a hidden iframe so its postMessage response is
