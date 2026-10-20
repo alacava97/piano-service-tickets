@@ -1,6 +1,65 @@
 import { auth } from '../firebase';
 
 const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
+const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
+
+/**
+ * POST to Apps Script through a hidden iframe so its postMessage response is
+ * readable. A no-cors fetch silently hides server-side errors and made this
+ * integration impossible to diagnose from the app.
+ */
+function postToAppsScript(fields) {
+  return new Promise((resolve, reject) => {
+    const requestId = fields.requestId;
+    const iframe = document.createElement('iframe');
+    iframe.name = `service-email-${requestId}`;
+    iframe.title = 'Service email notification';
+    iframe.style.display = 'none';
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = SCRIPT_URL;
+    form.target = iframe.name;
+    form.style.display = 'none';
+
+    Object.entries(fields).forEach(([name, value]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = String(value);
+      form.appendChild(input);
+    });
+
+    let settled = false;
+    const cleanup = () => {
+      window.removeEventListener('message', handleMessage);
+      clearTimeout(timeout);
+      form.remove();
+      iframe.remove();
+    };
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback(value);
+    };
+    const handleMessage = (event) => {
+      if (event.origin !== APP_ORIGIN || !event.data || event.data.requestId !== requestId) return;
+      if (event.data.type === 'gazelle-bridge-error') {
+        finish(reject, new Error(event.data.error || 'Apps Script rejected the email notification.'));
+      } else if (event.data.type === 'gazelle-bridge-result') {
+        finish(resolve, event.data.result || {});
+      }
+    };
+    const timeout = setTimeout(() => {
+      finish(reject, new Error('Apps Script did not respond to the email notification within 25 seconds. Check the deployed web-app version and Apps Script execution log.'));
+    }, 25000);
+
+    window.addEventListener('message', handleMessage);
+    document.body.append(iframe, form);
+    form.submit();
+  });
+}
 
 /**
  * Best-effort email notification through the existing Apps Script web app.
@@ -9,7 +68,10 @@ const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW
 export async function notifyServiceRequestActivity(eventType, ticket, technicians = []) {
   try {
     const user = auth.currentUser;
-    if (!user || !ticket?.id) return;
+    if (!user || !ticket?.id) {
+      console.warn('Service request email notification skipped: no signed-in user or request ID.');
+      return;
+    }
 
     const recipients = technicians
       .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
@@ -39,23 +101,30 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       recipients,
     };
 
-    // Apps Script accepts form POSTs; no-cors avoids a cross-origin preflight.
-    // The server validates the Firebase ID token before sending any email.
-    const form = new URLSearchParams({
+    const result = await postToAppsScript({
       action: 'notifyServiceRequest',
       requestId,
       idToken,
       notification: JSON.stringify(notification),
     });
 
-    await fetch(SCRIPT_URL, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-      body: form.toString(),
-    });
+    if (!result.sent) {
+      console.warn('Apps Script processed the service request notification but sent no email.', {
+        eventType,
+        ticketId: ticket.id,
+        reason: result.reason || 'No opted-in technician recipient or confirmation email recipient.',
+        technicianRecipientCount: recipients.length,
+        submitterRequestedConfirmation: ticket.requestConfirmationEmail === true,
+      });
+    } else {
+      console.info('Service request email notification sent.', {
+        eventType,
+        ticketId: ticket.id,
+        recipientCount: result.recipientCount,
+      });
+    }
   } catch (error) {
-    // Notification delivery should not make a successful request action look failed.
+    // Keep the saved request successful, but expose the failure for debugging.
     console.warn('Service request email notification could not be sent.', error);
   }
 }
