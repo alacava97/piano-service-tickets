@@ -21,6 +21,45 @@ const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
 const ALLOWED_EMAIL_DOMAIN = 'msteinert.com';
 const TOKEN_REFRESH_SKEW_MS = 5 * 60 * 1000;
 
+
+/**
+ * Receives same-origin-independent form POSTs from the ticketing app.
+ * HtmlService runs the returned page in Google's sandbox frame, so the
+ * response is sent to the app's top-level window with postMessage.
+ */
+function doPost(e) {
+  const params = (e && e.parameter) || {};
+  const requestId = String(params.requestId || '');
+  const action = String(params.action || '');
+  let message;
+
+  try {
+    if (!requestId || requestId.length > 200) throw new Error('Invalid request identifier.');
+    const token = String(params.idToken || '');
+    let result;
+    if (action === 'authorize') result = beginAuthorization(token);
+    else if (action === 'status') result = getConnectionStatus(token);
+    else if (action === 'pianos') result = getPianos(token);
+    else throw new Error('Unsupported Gazelle action.');
+
+    message = { type: 'gazelle-bridge-result', requestId: requestId, action: action, result: result };
+  } catch (error) {
+    message = {
+      type: 'gazelle-bridge-error',
+      requestId: requestId,
+      action: action,
+      error: String(error && error.message || error || 'Gazelle request failed.')
+    };
+  }
+
+  const payload = JSON.stringify(message).replace(/</g, '\\u003c');
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html><head><meta charset="utf-8"></head><body><script>' +
+    'window.top.postMessage(' + payload + ',' + JSON.stringify(APP_ORIGIN) + ');' +
+    '</script></body></html>'
+  ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
 function doGet(e) {
   const params = (e && e.parameter) || {};
 
