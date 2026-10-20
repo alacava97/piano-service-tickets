@@ -33,17 +33,16 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 ## Test
 
 1. Deploy the updated React app through the existing GitHub Actions workflow.
-2. Sign in to the ticketing app with a verified `@msteinert.com` account and open **Gazelle API Test**.
-3. Expand **Show setup instructions** if you need to verify the settings.
-4. Select **Connect to Gazelle**, complete Gazelle's approval in the popup, and return to the app.
-5. Select **Retrieve first 10 pianos**. A successful result shows the raw GraphQL response; it does not change Firestore.
+2. Sign in to the ticketing app with a verified `@msteinert.com` account and open **Gazelle Pianos**.
+3. If the cache has never been filled, the page attempts an initial refresh automatically. Otherwise, use **Refresh Gazelle Data** to force a sync.
+4. Confirm the piano count and **Last refreshed** timestamp update after a successful sync. The page should use Firestore on subsequent visits rather than refetching all Gazelle records.
 
 ## Security and limitations
 
 - The Gazelle application secret and access/refresh tokens are stored in Apps Script Script Properties, not in the React bundle or this repository.
 - The Apps Script backend verifies the Firebase ID token server-side and enforces verified `@msteinert.com` email.
 - OAuth state is random, one-time, and expires after ten minutes.
-- This proof of concept requests the first ten records using the `allPianos` GraphQL query recovered from the previous implementation. If Gazelle's schema has changed, the API's GraphQL error will be shown so the query can be corrected.
+- The refresh reuses the full paginated `allPianos` query and the completed-tuning event query already in `Code.gs`. It refuses to update the cache when the returned piano count does not match Gazelle's `totalCount`, or when IDs are missing or duplicated.
 - The refresh writes only the dedicated `gazellePianosCache` collection and its `gazellePianoCacheMetadata/current` status document. After a complete successful Gazelle fetch, stale cache documents are removed; service-request and normal piano collections are not changed.
 - Cache writes are made in batches. If Gazelle pagination is incomplete or duplicate IDs are detected, the refresh fails before writing a new snapshot. Do not remove the Firestore IAM role or `cloud-platform` scope while the scheduled trigger is in use.
 - Token refresh is attempted when the access token is expired or close to expiry. If Gazelle does not issue refresh tokens for this app, reconnect when the access token expires.
