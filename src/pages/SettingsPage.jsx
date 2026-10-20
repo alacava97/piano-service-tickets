@@ -103,7 +103,8 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       name: item.name.trim(),
       category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
       isTuning: Boolean(item.isTuning),
-      triggers: [...new Set((item.triggers || []).filter((name) => knownNames.has(name) && name !== item.name))],
+      triggerMultiple: Boolean(item.triggerMultiple ?? (item.triggers || []).length),
+      triggers: item.triggerMultiple === false ? [] : [...new Set((item.triggers || []).filter((name) => knownNames.has(name) && name !== item.name))],
     }));
     setServiceTypeSaving(true);
     try {
@@ -127,6 +128,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       name: trimmedName,
       category: 'Tech',
       isTuning: false,
+      triggerMultiple: false,
       triggers: [],
     }]);
     setNewServiceTypeName('');
@@ -413,19 +415,35 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 <input type="checkbox" checked={Boolean(item.isTuning)} onChange={(event) => updateServiceType(index, 'isTuning', event.target.checked)} />
                 <span>Tuning</span>
               </label>
-              <div className="form-field settings-service-type-triggers">
-                <label htmlFor={`service-type-triggers-${index}`}>Also create existing requests</label>
-                <select
-                  id={`service-type-triggers-${index}`}
-                  multiple
-                  value={item.triggers || []}
-                  onChange={(event) => updateServiceType(index, 'triggers', [...event.target.selectedOptions].map((option) => option.value))}
-                >
-                  {serviceTypes.filter((option) => option.name !== item.name).map((option) => (
-                    <option key={option.name} value={option.name}>{option.name}</option>
-                  ))}
-                </select>
-                <p className="settings-help">Select one or more types to create alongside this request. Use Ctrl/Cmd to select multiple.</p>
+              <div className="settings-service-type-trigger-config">
+                <label className="checkbox-field settings-service-type-trigger-toggle">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(item.triggerMultiple)}
+                    onChange={(event) => {
+                      const enabled = event.target.checked;
+                      updateServiceType(index, 'triggerMultiple', enabled);
+                      if (!enabled) updateServiceType(index, 'triggers', []);
+                    }}
+                  />
+                  <span>Trigger multiple</span>
+                </label>
+                {item.triggerMultiple && (
+                  <div className="form-field settings-service-type-triggers">
+                    <label htmlFor={`service-type-triggers-${index}`}>Requests to create instead</label>
+                    <select
+                      id={`service-type-triggers-${index}`}
+                      multiple
+                      value={item.triggers || []}
+                      onChange={(event) => updateServiceType(index, 'triggers', [...event.target.selectedOptions].map((option) => option.value))}
+                    >
+                      {serviceTypes.filter((option) => option.name !== item.name).map((option) => (
+                        <option key={option.name} value={option.name}>{option.name}</option>
+                      ))}
+                    </select>
+                    <p className="settings-help">The selected requests are created instead of “{item.name}”. Hold Ctrl/Cmd to select multiple.</p>
+                  </div>
+                )}
               </div>
               <button type="button" className="clear-request-button" onClick={() => removeServiceType(index)} aria-label={`Remove ${item.name}`}>Remove</button>
             </div>
