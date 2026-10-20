@@ -2575,3 +2575,30 @@ textarea:focus-visible {
     width: 100%;
   }
 }
+
+
+/* Gazelle piano list help */
+.gazelle-piano-list-help {
+  margin-top: 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--border, #d4dbe5);
+  border-radius: 10px;
+  background: var(--surface-muted, #f7f8fa);
+  color: var(--text-muted, #5f6b7a);
+  font-size: 0.925rem;
+  line-height: 1.55;
+}
+
+.gazelle-piano-list-help p {
+  margin: 0;
+}
+
+.gazelle-piano-list-help strong {
+  color: var(--text, #253044);
+}
+
+.gazelle-piano-list-help a {
+  color: var(--primary, #245fc7);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
