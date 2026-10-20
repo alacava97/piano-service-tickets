@@ -14,7 +14,7 @@ import {
   reopenTicket,
   updateTicket,
 } from '../services/tickets';
-import { getServiceRequestSettings } from '../services/settings';
+import { getServiceRequestSettings, getServiceTypes } from '../services/settings';
 
 function formatDate(value) {
   if (!value) return '—';
@@ -44,6 +44,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [defaultDueDays, setDefaultDueDays] = useState(14);
+  const [serviceTypeSettings, setServiceTypeSettings] = useState([]);
   const [selectedPianoId, setSelectedPianoId] = useState(externalPiano?.id || pianoId);
   const [showForm, setShowForm] = useState(false);
   const [editingPiano, setEditingPiano] = useState(false);
@@ -91,6 +92,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     getActiveTechnicians()
       .then((loadedTechnicians) => { if (!cancelled) setTechnicians(loadedTechnicians); })
       .catch(() => { /* Request actions remain available if technician loading fails. */ });
+
+    getServiceTypes()
+      .then((configuredTypes) => { if (!cancelled) setServiceTypeSettings(configuredTypes); })
+      .catch(() => { /* The form retains fallback types if settings are unavailable. */ });
 
     getServiceRequestSettings()
       .then((settings) => {
@@ -419,6 +424,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               loading={loading}
               mode="create"
               existingTickets={openTickets}
+              serviceTypeSettings={serviceTypeSettings}
               defaultDueDays={defaultDueDays}
               error={error}
               saving={submitting}
