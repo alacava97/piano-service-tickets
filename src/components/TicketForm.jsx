@@ -61,7 +61,8 @@ export default function TicketForm({
   }, [ticket]);
 
   const selectedServiceType = serviceTypeSettings.find((item) => item.name === form.serviceType);
-  const generatedTypes = selectedServiceType?.triggers || [];
+  const triggerMultiple = mode === 'create' && Boolean(selectedServiceType?.triggerMultiple);
+  const generatedTypes = triggerMultiple ? (selectedServiceType?.triggers || []) : [];
   const availableServiceTypes = serviceTypeSettings.length
     ? serviceTypeSettings.map((item) => item.name)
     : ['Tuning', 'Regulation', 'Voicing', 'Repair', 'Newly Unboxed', 'Newly Received', 'Sold Piano', 'C&A Rental', 'Event Prep', 'Selection Prep', 'Case Repair', 'Case Cleaning', 'Initial Tuning', 'Initial Prep', 'Initial Case Prep', 'Sold Tuning', 'Sold Prep', 'Sold Case Prep', 'Other'];
@@ -75,7 +76,7 @@ export default function TicketForm({
       )
     : null;
 
-  const existingGeneratedTicket = mode === 'create' && generatedTypes.length > 0
+  const existingGeneratedTicket = mode === 'create' && triggerMultiple && generatedTypes.length > 0
     ? existingTickets.find(
         (item) =>
           item.status === 'open' &&
@@ -115,6 +116,11 @@ export default function TicketForm({
       return;
     }
 
+    if (mode === 'create' && triggerMultiple && generatedTypes.length === 0) {
+      setLocalError('Select at least one request type in Settings, or turn off Trigger multiple.');
+      return;
+    }
+
     if (mode === 'create' && hasExistingRequest) {
       if (!form.dueDate && !form.notes.trim()) {
         setLocalError('Please provide an additional due date, a note, or both.');
@@ -133,6 +139,7 @@ export default function TicketForm({
       existingGeneratedTicket,
       hasExistingRequest,
       generatedTypes,
+      triggerMultiple,
       existingGeneratedTickets: existingTickets.filter(
         (item) => item.status === 'open' && item.pianoId === form.pianoId && generatedTypes.includes(item.serviceType)
       ),
@@ -258,7 +265,7 @@ export default function TicketForm({
         </label>
       ) : null}
 
-      {mode === 'create' && hasExistingRequest && !existingGeneratedTicket && !success && (
+      {mode === 'create' && hasExistingRequest && !existingGeneratedTicket && !triggerMultiple && !success && (
         <p className="form-notice">
           An active {form.serviceType.toLowerCase()} request already exists for this piano.
           You can add a note or additional due date without changing the existing request.
@@ -281,6 +288,8 @@ export default function TicketForm({
         <button className="submit-button" type="submit" disabled={saving || loading}>
           {saving
             ? 'Submitting...'
+            : triggerMultiple
+            ? 'Create Selected Requests'
             : hasExistingRequest
               ? 'Add to Existing Request'
               : 'Submit Service Request'}
