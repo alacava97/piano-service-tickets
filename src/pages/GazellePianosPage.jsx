@@ -91,7 +91,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   const autoRefreshStartedRef = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState('');
-  const [cacheCount, setCacheCount] = useState(0);
 
   useEffect(() => {
     if (locationsLoading) return;
@@ -119,7 +118,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
         setLastRefreshed(metadata?.lastSuccessfulRefresh || '');
         const rows = pianoSnapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
-        setCacheCount(rows.length);
 
         const activeRows = rows.filter(isActivePiano);
         const matching = activeRows.map((piano) => {
@@ -285,7 +283,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       <header className="page-header gazelle-pianos-page-header">
         <div>
           <h1>Gazelle Pianos</h1>
-          <p>{filteredPianos.length} of {pianos.length} active pianos at active linked locations · {cacheCount.toLocaleString()} cached records</p>
+          <p>{filteredPianos.length} of {pianos.length} active pianos at active linked locations</p>
           {lastRefreshed && <p className="gazelle-cache-status">Last refreshed {new Date(lastRefreshed).toLocaleString()}</p>}
         </div>
         <button type="button" className="gazelle-refresh-button" onClick={() => refreshRequestRef.current?.()} disabled={refreshing || loading || locationsLoading}>
