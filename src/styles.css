@@ -2638,3 +2638,35 @@ textarea:focus-visible {
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
+
+
+/* Service request submission progress */
+.submission-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  color: var(--text-muted, #5f6b7a);
+  line-height: 1.4;
+}
+
+.submission-progress-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 2px solid var(--border, #d4dbe5);
+  border-top-color: var(--primary, #245fc7);
+  border-radius: 50%;
+  animation: submission-progress-spin 0.8s linear infinite;
+}
+
+@keyframes submission-progress-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submission-progress-spinner {
+    animation-duration: 2s;
+  }
+}
