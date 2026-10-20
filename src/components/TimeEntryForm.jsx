@@ -6,7 +6,7 @@ function getLocalDateTimeValue(date = new Date()) {
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
 }
 
-export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel }) {
+export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel, submissionStage = '' }) {
   const [hours, setHours] = useState('');
   const [technicianId, setTechnicianId] = useState('');
   const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
@@ -106,6 +106,13 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
       </div>
 
       {error && <p className="error">{error}</p>}
+
+      {saving && (
+        <p className="form-notice submission-progress" role="status" aria-live="polite">
+          <span className="submission-progress-spinner" aria-hidden="true" />
+          {submissionStage || 'Saving changes…'}
+        </p>
+      )}
 
       <div className="request-edit-actions">
         <button type="button" className="clear-request-button" onClick={onCancel} disabled={saving}>
