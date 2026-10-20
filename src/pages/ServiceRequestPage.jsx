@@ -391,25 +391,32 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         createdTicketIds.push(...createdTickets.map((item) => item.id));
       }
 
-      setSubmissionStage('Updating the service request list…');
-      const refreshedTickets = await getTickets();
-      setTickets(refreshedTickets);
-      setSubmissionStage('Sending email notifications…');
-      await Promise.all(createdTicketIds.map((createdId) => {
-        const createdTicket = refreshedTickets.find((item) => item.id === createdId);
-        if (!createdTicket) return Promise.resolve();
-        return notifyServiceRequestActivity('created', {
-          ...createdTicket,
-          piano: createdTicket.piano || pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
-        }, technicians);
-      }));
-      setSubmissionStage('Request saved. Finishing up…');
+      // The database write above is the success point. Do not keep the form
+      // spinning while a separate list refresh or email bridge is slow.
       setShowForm(false);
       setSuccess(context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
         : context.hasExistingRequest
           ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
           : 'Service request submitted successfully.');
+
+      // Live Firestore subscriptions normally update the list. Refresh in the
+      // background as a fallback, and never let a slow read hide a successful save.
+      getTickets()
+        .then((refreshedTickets) => {
+          setTickets(refreshedTickets);
+          return Promise.all(createdTicketIds.map((createdId) => {
+            const createdTicket = refreshedTickets.find((item) => item.id === createdId);
+            if (!createdTicket) return Promise.resolve();
+            return notifyServiceRequestActivity('created', {
+              ...createdTicket,
+              piano: createdTicket.piano || pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
+            }, technicians);
+          }));
+        })
+        .catch((refreshError) => {
+          console.warn('Service request saved, but the background list refresh failed.', refreshError);
+        });
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
