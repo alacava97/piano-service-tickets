@@ -61,10 +61,23 @@ export default function SettingsPage({ locations, setLocations, loading }) {
         const result = event.data.result;
         const connection = result?.allClients || result?.clients || result;
         const nodes = connection?.nodes || connection?.items || connection || [];
-        const clients = Array.isArray(nodes) ? nodes.map((client) => ({
-          id: String(client.id || client.referenceId || ''),
-          name: String(client.name || client.displayName || client.companyName || client.fullName || client.id || 'Unnamed client'),
-        })).filter((client) => client.id) : [];
+        const clients = Array.isArray(nodes) ? nodes.map((client) => {
+          const companyName = client.companyName || client.company || '';
+          const contact = client.defaultContact;
+          const contactName = typeof contact === 'string'
+            ? contact
+            : [contact?.firstName, contact?.lastName].filter(Boolean).join(' ') ||
+              contact?.name || contact?.fullName || '';
+          const personalName = client.name || client.displayName || client.fullName ||
+            [client.firstName, client.lastName].filter(Boolean).join(' ') || contactName;
+          const isOrganization = Boolean(companyName);
+          return {
+            id: String(client.id || client.referenceId || ''),
+            name: String(companyName || personalName || client.id || 'Unnamed client'),
+            kind: isOrganization ? 'Company / institution' : 'Private client',
+            detail: isOrganization && contactName && contactName !== companyName ? contactName : '',
+          };
+        }).filter((client) => client.id) : [];
         const sortedClients = clients.sort((a, b) => a.name.localeCompare(b.name));
         setGazelleClients(sortedClients);
         if (gazelleClientId) {
@@ -267,6 +280,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
 
             <div className="form-field gazelle-client-field">
               <label htmlFor="gazelle-client">Gazelle client</label>
+              <p className="settings-help gazelle-client-intro">Link this location to a private client or a company / institution in Gazelle.</p>
               <input
                 id="gazelle-client"
                 type="text"
@@ -302,7 +316,11 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                           setGazelleClientMenuOpen(false);
                         }}
                       >
-                        {client.name}
+                        <span className="gazelle-client-option-main">
+                          <span className="gazelle-client-option-name">{client.name}</span>
+                          <span className="gazelle-client-option-kind">{client.kind}</span>
+                        </span>
+                        {client.detail && <span className="gazelle-client-option-detail">{client.detail}</span>}
                       </button>
                     ))}
                   {gazelleClients.filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase())).length === 0 && (
