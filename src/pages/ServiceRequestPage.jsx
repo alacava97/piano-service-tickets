@@ -227,6 +227,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
   async function clearRequest(ticketId, entry) {
     setError('');
+    setSuccess('');
     setClearingId(ticketId);
     setRequestActionStage({ ticketId, message: entry ? 'Saving work log to the database…' : 'Updating request status…' });
     try {
@@ -250,8 +251,14 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         ? { ...item, ...clearedTicket, clearedAt: { toDate: () => new Date() } }
         : item));
       setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
-      // Notifications handle their own errors, so they must not hold the request panel in its saving state.
-      await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
+      // Email delivery is separate from the database write. Report its result even
+      // though a notification failure must not undo a successfully cleared request.
+      const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
+      if (notificationResult?.sent) {
+        setSuccess(`Request cleared. Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
+      } else {
+        setError(`Request was cleared, but no email was sent: ${notificationResult?.reason || 'The email service did not confirm delivery. Check the Apps Script deployment and execution log.'}`);
+      }
       return true;
     } catch (actionError) {
       setError(actionError.message || 'Unable to clear the service request.');
