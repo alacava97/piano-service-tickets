@@ -91,46 +91,23 @@ export default function SettingsPage({ locations, setLocations, loading }) {
           // Gazelle may return `company` as a nested PrivateCompany object, not a string.
           // Converting that object directly to a string produces "[object Object]" and
           // hides legitimate company records such as "Waltham Showroom" from search.
-          const company = client.company;
-          const companyName = [
-            client.companyName,
-            typeof company === 'string' ? company : '',
-            company?.name,
-            company?.companyName,
-            company?.displayName,
-            company?.fullName,
-          ].find((value) => typeof value === 'string' && value.trim())?.trim() || '';
-          const contact = client.defaultContact;
-          const contactName = typeof contact === 'string'
-            ? contact
-            : [contact?.firstName, contact?.lastName].filter(Boolean).join(' ') ||
-              contact?.name || contact?.fullName || '';
-          const personalName = [
-            client.name,
-            client.displayName,
-            client.fullName,
-            [client.firstName, client.lastName].filter(Boolean).join(' '),
-            contactName,
-          ].find((value) => typeof value === 'string' && value.trim())?.trim() || '';
-          const isOrganization = Boolean(companyName || company);
-          const clientType = typeof client.clientType === 'string'
-            ? client.clientType
-            : client.clientType?.name || client.clientType?.label || client.clientType?.value || '';
-          const extraSearchText = [
-            client.searchString,
-            client.type,
-            client.clientType,
-            client.address,
-            client.defaultLocation,
-            company?.address,
-          ].map((value) => typeof value === 'string' ? value : '').filter(Boolean).join(' ');
+          // The Apps Script bridge returns the documented allClients fields and
+          // a normalized display name. Do not assume undocumented GraphQL fields.
+          const companyName = typeof client.companyName === 'string' ? client.companyName.trim() : '';
+          const contact = client.defaultContact || {};
+          const contactName = [contact.firstName, contact.lastName]
+            .filter((value) => typeof value === 'string' && value.trim())
+            .join(' ')
+            .trim();
+          const displayName = typeof client.name === 'string' ? client.name.trim() : '';
+          const isOrganization = Boolean(companyName || client.kind === 'Company / institution');
           return {
             id: String(client.id || client.referenceId || ''),
-            name: companyName || personalName || String(client.id || 'Unnamed client'),
+            name: companyName || displayName || contactName || String(client.id || 'Unnamed client'),
             kind: isOrganization ? 'Company / institution' : 'Private client',
             detail: isOrganization && contactName && contactName !== companyName ? contactName : '',
-            clientType: String(clientType || ''),
-            searchString: extraSearchText,
+            clientType: typeof client.clientType === 'string' ? client.clientType : '',
+            searchString: [companyName, displayName, contactName].filter(Boolean).join(' '),
           };
         }).filter((client) => client.id) : [];
         // Gazelle connections can include the same client more than once; use its stable ID.
