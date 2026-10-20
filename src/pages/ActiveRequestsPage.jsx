@@ -14,7 +14,7 @@ import { getServiceRequestSettings } from '../services/settings';
 
 export default function ActiveRequestsPage() {
   const [tickets, setTickets] = useState([]);
-  const [filters, setFilters] = useState({ location: '', make: '', model: '', serviceCategory: '' });
+  const [filters, setFilters] = useState({ location: '', make: '', model: '', team: '', serviceType: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [clearingId, setClearingId] = useState('');
@@ -216,15 +216,15 @@ export default function ActiveRequestsPage() {
     if (filters.make && piano.make !== filters.make) return false;
     if (filters.model && piano.model !== filters.model) return false;
 
-    if (filters.serviceCategory) {
-      const category = techServices.has(ticket.serviceType)
+    if (filters.team) {
+      const team = techServices.has(ticket.serviceType)
         ? 'tech'
         : caseServices.has(ticket.serviceType)
           ? 'case'
           : 'other';
-
-      if (category !== filters.serviceCategory) return false;
+      if (team !== filters.team) return false;
     }
+    if (filters.serviceType && ticket.serviceType !== filters.serviceType) return false;
 
     return true;
   };
