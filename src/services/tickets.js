@@ -79,6 +79,7 @@ export async function createTickets({
   priority,
   notes,
   submitterName,
+  submitterEmail,
   requestConfirmationEmail,
   serviceTypeSettings = [],
 }) {
@@ -111,6 +112,7 @@ export async function createTickets({
         priority: Number(priority),
         notes,
         submitterName: submitterName?.trim() || '',
+        submitterEmail: submitterEmail?.trim() || '',
         requestConfirmationEmail,
         status: 'open',
         createdAt: serverTimestamp(),
