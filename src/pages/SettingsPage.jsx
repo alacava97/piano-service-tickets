@@ -1,4 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { auth } from '../firebase';
+
+const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 import { createLocation, deleteLocation as deleteLocationRecord, setLocationActive, updateLocation } from '../services/locations';
 import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord } from '../services/settings';
 
@@ -10,6 +13,12 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [deletingId, setDeletingId] = useState('');
   const [defaultDueDays, setDefaultDueDays] = useState('14');
   const [dueDateSaving, setDueDateSaving] = useState(false);
+  const [gazelleClientId, setGazelleClientId] = useState('');
+  const [gazelleClients, setGazelleClients] = useState([]);
+  const [clientsLoading, setClientsLoading] = useState(false);
+  const [clientsError, setClientsError] = useState('');
+  const bridgeRef = useRef(null);
+  const requestIdRef = useRef('');
 
   useEffect(() => {
     getServiceRequestSettings()
@@ -39,21 +48,80 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     }
   }
 
+  useEffect(() => {
+    function handleBridgeMessage(event) {
+      const fromBridge = event.origin.endsWith('.googleusercontent.com') &&
+        typeof event.data?.type === 'string' &&
+        event.data.type.startsWith('gazelle-bridge-');
+      if (!fromBridge) return;
+      if (event.data.type === 'gazelle-bridge-result' && event.data.action === 'clients' &&
+          event.data.requestId === requestIdRef.current) {
+        const result = event.data.result;
+        const connection = result?.allClients || result?.clients || result;
+        const nodes = connection?.nodes || connection?.items || connection || [];
+        const clients = Array.isArray(nodes) ? nodes.map((client) => ({
+          id: String(client.id || client.referenceId || ''),
+          name: String(client.name || client.displayName || client.companyName || client.fullName || client.id || 'Unnamed client'),
+        })).filter((client) => client.id) : [];
+        setGazelleClients(clients.sort((a, b) => a.name.localeCompare(b.name)));
+        setClientsError(clients.length ? '' : 'Gazelle returned no client records.');
+        setClientsLoading(false);
+      } else if (event.data.type === 'gazelle-bridge-error' &&
+          event.data.action === 'clients' && event.data.requestId === requestIdRef.current) {
+        setClientsError(event.data.error || 'Unable to load Gazelle clients.');
+        setClientsLoading(false);
+      }
+    }
+    window.addEventListener('message', handleBridgeMessage);
+    return () => window.removeEventListener('message', handleBridgeMessage);
+  }, []);
+
+  async function loadGazelleClients() {
+    setClientsLoading(true);
+    setClientsError('');
+    try {
+      if (!auth.currentUser || !bridgeRef.current) throw new Error('Gazelle bridge is not available. Open the Gazelle API Test page once, then return here.');
+      const idToken = await auth.currentUser.getIdToken();
+      const requestId = window.crypto?.randomUUID?.() || String(Date.now());
+      requestIdRef.current = requestId;
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = SCRIPT_URL;
+      form.target = 'settingsGazelleBridgeFrame';
+      form.hidden = true;
+      [['action', 'clients'], ['requestId', requestId], ['idToken', idToken]].forEach(([field, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden'; input.name = field; input.value = value; form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+      form.remove();
+    } catch (loadError) {
+      setClientsError(loadError.message || 'Unable to load Gazelle clients.');
+      setClientsLoading(false);
+    }
+  }
+
   function startAdd() {
     setEditingId('new');
     setName('');
+    setGazelleClientId('');
     setError('');
+    loadGazelleClients();
   }
 
   function startEdit(location) {
     setEditingId(location.id);
     setName(location.name);
+    setGazelleClientId(location.gazelleClientId || '');
     setError('');
+    loadGazelleClients();
   }
 
   function cancelEdit() {
     setEditingId('');
     setName('');
+    setGazelleClientId('');
   }
 
   async function saveLocation(event) {
@@ -77,12 +145,14 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setSaving(true);
     try {
       if (editingId === 'new') {
-        const location = await createLocation(trimmedName);
+        const selectedClient = gazelleClients.find((client) => client.id === gazelleClientId);
+        const location = await createLocation(trimmedName, selectedClient || null);
         setLocations((current) =>
           [...current, location].sort((a, b) => a.name.localeCompare(b.name))
         );
       } else {
-        await updateLocation(editingId, trimmedName);
+        const selectedClient = gazelleClients.find((client) => client.id === gazelleClientId);
+        await updateLocation(editingId, trimmedName, selectedClient || null);
 
         const oldLocation = locations.find((location) => location.id === editingId);
         if (oldLocation && oldLocation.name !== trimmedName) {
@@ -90,7 +160,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
         }
 
         setLocations((current) => current.map((location) =>
-          location.id === editingId ? { ...location, name: trimmedName } : location
+          location.id === editingId ? { ...location, name: trimmedName, gazelleClientId: gazelleClientId || '', gazelleClientName: gazelleClients.find((client) => client.id === gazelleClientId)?.name || '' } : location
         ).sort((a, b) => a.name.localeCompare(b.name)));
       }
 
@@ -144,6 +214,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
 
   return (
     <main className="app">
+      <iframe ref={bridgeRef} name="settingsGazelleBridgeFrame" title="Gazelle client lookup bridge" src={`${SCRIPT_URL}?embed=1`} aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, left: -10000, top: 0, border: 0 }} />
       <header className="page-header">
         <h1>Settings</h1>
         <p>Manage locations used by piano records.</p>
@@ -182,6 +253,22 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 onChange={(event) => setName(event.target.value)}
                 autoFocus
               />
+            </div>
+
+            <div className="request-card-actions settings-form-actions">
+              <div className="form-field">
+                <label htmlFor="gazelle-client">Gazelle client</label>
+                <select id="gazelle-client" value={gazelleClientId} onChange={(event) => setGazelleClientId(event.target.value)} disabled={clientsLoading}>
+                  <option value="">No Gazelle client linked</option>
+                  {gazelleClients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
+                  {gazelleClientId && !gazelleClients.some((client) => client.id === gazelleClientId) && (
+                    <option value={gazelleClientId}>{locations.find((item) => item.id === editingId)?.gazelleClientName || 'Previously linked Gazelle client'}</option>
+                  )}
+                </select>
+                <p className="settings-help">Choose the Gazelle client associated with this location. {clientsLoading ? 'Loading clients…' : ''}</p>
+                {clientsError && <p className="error">{clientsError}</p>}
+                {!clientsLoading && !gazelleClients.length && <button type="button" className="clear-request-button" onClick={loadGazelleClients}>Load Gazelle clients</button>}
+              </div>
             </div>
 
             <div className="request-card-actions settings-form-actions">
