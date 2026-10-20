@@ -233,6 +233,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
       const timeEntry = await clearTicket(ticket, entry);
+      setRequestActionStage({ ticketId, message: 'Updating request status…' });
       const workLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])].map((item) => ({
         ...item,
         technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
