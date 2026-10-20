@@ -15,6 +15,34 @@
         }
       },
       {
+        "source": "/api/gazelle/authorize",
+        "function": {
+          "functionId": "gazelleApi",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/gazelle/status",
+        "function": {
+          "functionId": "gazelleApi",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/gazelle/pianos",
+        "function": {
+          "functionId": "gazelleApi",
+          "region": "us-central1"
+        }
+      },
+      {
+        "source": "/api/gazelle/callback",
+        "function": {
+          "functionId": "gazelleApi",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/api/gazelle/**",
         "function": {
           "functionId": "gazelleApi",
