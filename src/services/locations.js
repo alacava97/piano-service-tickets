@@ -25,16 +25,21 @@ export async function getLocations() {
   return locations.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export async function createLocation(name) {
+export async function createLocation(name, gazelleClient = null) {
   const document = await addDoc(collection(db, 'locations'), {
     name,
+    ...(gazelleClient ? { gazelleClientId: gazelleClient.id, gazelleClientName: gazelleClient.name } : {}),
     createdAt: serverTimestamp(),
   });
-  return { id: document.id, name };
+  return { id: document.id, name, ...(gazelleClient ? { gazelleClientId: gazelleClient.id, gazelleClientName: gazelleClient.name } : {}) };
 }
 
-export async function updateLocation(locationId, name) {
-  await updateDoc(doc(db, 'locations', locationId), { name });
+export async function updateLocation(locationId, name, gazelleClient = null) {
+  await updateDoc(doc(db, 'locations', locationId), {
+    name,
+    gazelleClientId: gazelleClient?.id || '',
+    gazelleClientName: gazelleClient?.name || '',
+  });
 }
 
 export async function deleteLocation(locationId) {
