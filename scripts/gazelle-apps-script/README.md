@@ -14,15 +14,17 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
    `https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec`
 2. Replace the project's server code with the latest `Code.gs` from this folder, including `doPost(e)`.
 3. Add an HTML file named `Bridge` and copy in the latest `Bridge.html`.
-4. Open **Project Settings → Script Properties** and set:
+4. In **Project Settings**, enable **Show `appsscript.json` manifest file**. Copy the repository's `appsscript.json` contents into the Apps Script manifest, preserving both `script.external_request` and `cloud-platform` scopes. Save and authorize the new scopes when prompted.
+5. In the Google Cloud project used by Firebase (`piano-service-d09e8`), ensure the **Cloud Firestore API** is enabled. Grant the Google account that owns/runs this Apps Script the **Cloud Datastore User** role (`roles/datastore.user`) on that project. The script uses its owner's OAuth token; no service-account private key is needed.
+6. Open **Project Settings → Script Properties** and set:
    - `GAZELLE_APPLICATION_ID`: the Application ID from the Gazelle developer portal.
    - `GAZELLE_APPLICATION_SECRET`: the Application Secret from the Gazelle developer portal. Do not commit this value.
    - `GAZELLE_REDIRECT_URI`: the exact Apps Script web app `/exec` URL shown above.
    - `FIREBASE_WEB_API_KEY`: the existing `VITE_FIREBASE_API_KEY` value from the ticketing app's GitHub repository secrets. This is the Firebase web API key, not a service-account key.
    - `FIRESTORE_PROJECT_ID`: `piano-service-d09e8` (the Firebase project ID).
-6. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid. Redeploy Apps Script whenever `Code.gs` or `Bridge.html` changes; the GitHub/Firebase deployment does not update Apps Script.
-7. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
-8. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
+7. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid. Redeploy Apps Script whenever `Code.gs` or `Bridge.html` changes; the GitHub/Firebase deployment does not update Apps Script.
+8. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
+9. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
 
 ## Initialize the cache and schedule daily refreshes
 
