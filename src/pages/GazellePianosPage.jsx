@@ -74,7 +74,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [diagnostics, setDiagnostics] = useState(null);
   const requestIdRef = useRef('');
   const startedRef = useRef(false);
 
@@ -127,29 +126,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         .filter((piano) => piano && piano.id);
 
       if (!disposed) {
-        setDiagnostics({
-          returnedCount: rows.length,
-          activeCount: activeRows.length,
-          inactiveOrUnknownCount: rows.length - activeRows.length,
-          responseKeys: event.data.result && typeof event.data.result === 'object' ? Object.keys(event.data.result) : [],
-          sample: rows.slice(0, 10).map((piano) => ({
-            pianoKeys: Object.keys(piano || {}),
-            status: readPianoStatus(piano) || null,
-            isActive: piano.isActive ?? null,
-            active: piano.active ?? null,
-            consideredActive: isActivePiano(piano),
-            id: firstValue(piano.id, piano.referenceId, piano.serialNumber, piano.serial),
-            serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
-            clientId: piano.clientId ?? null,
-            client: piano.client ?? null,
-            owner: piano.owner ?? null,
-            ownerClient: piano.ownerClient ?? null,
-            customer: piano.customer ?? null,
-            customerId: piano.customerId ?? null,
-            privateClient: piano.privateClient ?? null,
-            company: piano.company ?? null,
-          })),
-        });
         setPianos([...new Map(matching.map((piano) => [piano.id, piano])).values()]
           .sort((a, b) => a.clientName.localeCompare(b.clientName) ||
             a.make.localeCompare(b.make) || a.model.localeCompare(b.model) ||
@@ -202,13 +178,27 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     };
   }, [activeClientNames, locationsLoading]);
 
+  const [locationFilter, setLocationFilter] = useState('');
+  const [makeFilter, setMakeFilter] = useState('');
+  const [modelFilter, setModelFilter] = useState('');
+
+  const filterOptions = useMemo(() => ({
+    locations: [...new Set(pianos.map((piano) => piano.clientName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    makes: [...new Set(pianos.map((piano) => piano.make).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    models: [...new Set(pianos.map((piano) => piano.model || piano.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+  }), [pianos]);
+
   const filteredPianos = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
-    if (!query) return pianos;
-    return pianos.filter((piano) =>
-      [piano.name, piano.make, piano.model, piano.serialNumber, piano.clientName]
-        .some((value) => value.toLocaleLowerCase().includes(query)));
-  }, [pianos, search]);
+    return pianos.filter((piano) => {
+      const matchesSearch = !query || [piano.name, piano.make, piano.model, piano.serialNumber, piano.clientName]
+        .some((value) => value.toLocaleLowerCase().includes(query));
+      const matchesLocation = !locationFilter || piano.clientName === locationFilter;
+      const matchesMake = !makeFilter || piano.make === makeFilter;
+      const matchesModel = !modelFilter || (piano.model || piano.name) === modelFilter;
+      return matchesSearch && matchesLocation && matchesMake && matchesModel;
+    });
+  }, [pianos, search, locationFilter, makeFilter, modelFilter]);
 
   return (
     <main className="app">
@@ -216,30 +206,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         <h1>Gazelle Pianos</h1>
         <p>{filteredPianos.length} of {pianos.length} active pianos at active linked locations</p>
       </header>
-
-      <section className="gazelle-active-clients" aria-labelledby="gazelle-active-clients-heading">
-        <h2 id="gazelle-active-clients-heading">Active linked clients</h2>
-        <p>{activeLocations.length} active locations linked to {activeClientNames.size} unique Gazelle clients</p>
-        {activeLocations.length === 0 ? (
-          <p>No active locations have a Gazelle client linked in Settings.</p>
-        ) : (
-          <div className="gazelle-piano-list">
-            {activeLocations
-              .slice()
-              .sort((a, b) => String(a.gazelleClientName || a.name || '').localeCompare(String(b.gazelleClientName || b.name || '')))
-              .map((location) => (
-                <article className="piano-card" key={location.id}>
-                  <div className="piano-card-details">
-                    <div><span>Gazelle Client</span><strong>{location.gazelleClientName || '(name not saved)'}</strong></div>
-                    <div><span>Client ID</span><strong>{location.gazelleClientId}</strong></div>
-                    <div><span>Location</span><strong>{location.name || '—'}</strong></div>
-                    <div><span>Status</span><strong>{location.active === false ? 'Inactive' : 'Active'}</strong></div>
-                  </div>
-                </article>
-              ))}
-          </div>
-        )}
-      </section>
 
       <div className="piano-record-actions">
         <div className="piano-search">
@@ -251,6 +217,29 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
             aria-label="Search Gazelle pianos"
           />
         </div>
+        <div className="gazelle-piano-filters">
+          <label>
+            <span>Filter by location</span>
+            <select value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}>
+              <option value="">All locations</option>
+              {filterOptions.locations.map((location) => <option key={location} value={location}>{location}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Filter by make</span>
+            <select value={makeFilter} onChange={(event) => setMakeFilter(event.target.value)}>
+              <option value="">All makes</option>
+              {filterOptions.makes.map((make) => <option key={make} value={make}>{make}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>Filter by model</span>
+            <select value={modelFilter} onChange={(event) => setModelFilter(event.target.value)}>
+              <option value="">All models</option>
+              {filterOptions.models.map((model) => <option key={model} value={model}>{model}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
 
       {locationsLoading && <p>Loading locations...</p>}
@@ -259,22 +248,11 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       )}
       {loading && !locationsLoading && <p>Loading Gazelle pianos...</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {diagnostics && error && (
-        <details className="settings-section gazelle-piano-diagnostics">
-          <summary>Gazelle response diagnostics</summary>
-          <p>Records returned by the Apps Script bridge: <strong>{diagnostics.returnedCount}</strong></p>
-          <p>Records explicitly marked active: <strong>{diagnostics.activeCount}</strong></p>
-          <p>Inactive or missing an explicit active status: <strong>{diagnostics.inactiveOrUnknownCount}</strong></p>
-          <p>Top-level response fields: <code>{diagnostics.responseKeys.join(', ') || '(none)'}</code></p>
-          <p>First {diagnostics.sample.length} record(s), showing available field names and possible client associations:</p>
-          <pre>{JSON.stringify(diagnostics.sample, null, 2)}</pre>
-        </details>
-      )}
       {!loading && !error && activeClientNames.size > 0 && pianos.length === 0 && (
         <p>No Gazelle pianos were found for clients linked to active locations.</p>
       )}
       {!loading && !error && pianos.length > 0 && filteredPianos.length === 0 && (
-        <p>No pianos match your search.</p>
+        <p>No pianos match the current search and filters.</p>
       )}
 
       {!loading && filteredPianos.length > 0 && (
