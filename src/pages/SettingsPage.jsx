@@ -40,6 +40,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [clientsError, setClientsError] = useState('');
   const bridgeRef = useRef(null);
   const requestIdRef = useRef('');
+  const clientsRequestStartedRef = useRef(false);
 
   useEffect(() => {
     getServiceRequestSettings()
@@ -68,6 +69,12 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       setDueDateSaving(false);
     }
   }
+
+  useEffect(() => {
+    // Load once when Settings opens, instead of repeating the Gazelle API request
+    // whenever a location form is opened.
+    loadGazelleClients();
+  }, []);
 
   useEffect(() => {
     function handleBridgeMessage(event) {
@@ -147,6 +154,10 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   }, []);
 
   async function loadGazelleClients() {
+    // Fetch the Gazelle client list only once during this Settings page session.
+    // Location add/edit actions reuse the already-loaded list.
+    if (clientsRequestStartedRef.current) return;
+    clientsRequestStartedRef.current = true;
     setClientsLoading(true);
     setClientsError('');
     try {
@@ -178,7 +189,6 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setGazelleClientId('');
     setGazelleClientSearch('');
     setError('');
-    loadGazelleClients();
   }
 
   function startEdit(location) {
@@ -187,7 +197,6 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setGazelleClientId(location.gazelleClientId || '');
     setGazelleClientSearch(location.gazelleClientName || '');
     setError('');
-    loadGazelleClients();
   }
 
   function cancelEdit() {
