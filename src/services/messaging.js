@@ -44,7 +44,7 @@ function postToAppsScript(fields) {
       callback(value);
     };
     const handleMessage = (event) => {
-      if (event.origin !== APP_ORIGIN || !event.data || event.data.requestId !== requestId) return;
+      const trustedAppsScriptOrigin = event.origin === 'https://script.google.com' || /^https:\/\/(?:[a-z0-9-]+\.)*googleusercontent\.com$/i.test(event.origin);\n      if (!trustedAppsScriptOrigin || !event.data || event.data.requestId !== requestId) return;
       if (event.data.type === 'gazelle-bridge-error') {
         finish(reject, new Error(event.data.error || 'Apps Script rejected the email notification.'));
       } else if (event.data.type === 'gazelle-bridge-result') {
