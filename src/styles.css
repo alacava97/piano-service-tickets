@@ -631,6 +631,13 @@ textarea:focus-visible {
 
 /* Piano records */
 
+.gazelle-piano-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+
 .piano-record-actions {
   display: flex;
   align-items: center;
