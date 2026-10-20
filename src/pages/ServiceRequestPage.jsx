@@ -348,7 +348,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
         await createTickets({
           pianoId: form.pianoId,
-          serviceTypes: context.generatedTypes.length ? context.generatedTypes : [form.serviceType],
+          serviceTypes: context.triggerMultiple ? context.generatedTypes : [form.serviceType],
           dueDate: form.dueDate || defaultDueDate,
           priority: form.priority,
           notes: form.notes.trim(),
@@ -361,9 +361,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const refreshedTickets = await getTickets();
       setTickets(refreshedTickets);
       setShowForm(false);
-      setSuccess(context.hasExistingRequest
-        ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
-        : 'Service request submitted successfully.');
+      setSuccess(context.triggerMultiple
+        ? 'Selected service requests created or updated successfully.'
+        : context.hasExistingRequest
+          ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
+          : 'Service request submitted successfully.');
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
