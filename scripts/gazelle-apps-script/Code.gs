@@ -243,9 +243,12 @@ function fetchPianosFromGazelle_() {
       duplicateIdSamples: Object.keys(duplicateIds).slice(0, 10),
     };
 
+    // totalCount counts raw records, while the connection may repeat IDs across
+    // cursors. Preserve the existing de-duplication behavior, but do not cache
+    // a truncated pagination run or records without stable IDs.
     const completeSnapshot = missingIdCount === 0 && (totalCount === null
       ? pianos.length === allPianos.length
-      : pianos.length === totalCount);
+      : allPianos.length === totalCount);
     if (completeSnapshot) {
       attachLastTunedDates_(pianos, accessToken);
       return {
@@ -402,8 +405,8 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
   if (!Array.isArray(pianos) || !pianos.length) {
     throw new Error('Gazelle returned no piano records; the existing cache was left unchanged.');
   }
-  if (sourceTotalCount !== null && sourceTotalCount !== undefined && Number(sourceTotalCount) !== pianos.length) {
-    throw new Error('Refusing to cache an incomplete Gazelle snapshot: expected ' + sourceTotalCount + ', got ' + pianos.length + '.');
+  if (sourceTotalCount !== null && sourceTotalCount !== undefined && Number(sourceTotalCount) < pianos.length) {
+    throw new Error('Refusing to cache an invalid Gazelle snapshot: more unique records than Gazelle reported.');
   }
 
   const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
