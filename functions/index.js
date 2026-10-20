@@ -65,7 +65,7 @@ export const gazelleApi = onRequest(
   { region: 'us-central1', secrets: [gazelleSecret], cors: [appOrigin, 'https://localhost:5173'], timeoutSeconds: 60 },
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    const path = req.path.replace(/^\/api\/gazelle/, '').replace(/\/+$/, '') || '/';
+    const path = req.path.replace(/^\/(?:api\/gazelle|gazelle)/, '').replace(/\/+$/, '') || '/';
 
     if (req.method === 'GET' && path === '/callback') {
       const code = String(req.query.code || '');
