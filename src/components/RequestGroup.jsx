@@ -175,6 +175,7 @@ export default function RequestGroup({
   active,
   onClear,
   clearingId,
+  actionStage,
   onUpdate,
   updatingId,
   onDelete,
