@@ -6,6 +6,7 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 
 - `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, Gazelle piano query, and the form-POST endpoint used by the React app.
 - `Bridge.html`: readiness handshake for the Apps Script HTMLService sandbox. Requests are submitted to `doPost` because HTMLService runs in a nested Google-hosted frame and direct `postMessage` RPC is unreliable.
+- `appsscript.json`: required OAuth scopes for outbound API calls and Firestore REST access.
 
 ## One-time setup
 
@@ -18,9 +19,16 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
    - `GAZELLE_APPLICATION_SECRET`: the Application Secret from the Gazelle developer portal. Do not commit this value.
    - `GAZELLE_REDIRECT_URI`: the exact Apps Script web app `/exec` URL shown above.
    - `FIREBASE_WEB_API_KEY`: the existing `VITE_FIREBASE_API_KEY` value from the ticketing app's GitHub repository secrets. This is the Firebase web API key, not a service-account key.
-5. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid. Redeploy Apps Script whenever `Code.gs` or `Bridge.html` changes; the GitHub/Firebase deployment does not update Apps Script.
-6. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
-7. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
+   - `FIRESTORE_PROJECT_ID`: `piano-service-d09e8` (the Firebase project ID).
+6. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid. Redeploy Apps Script whenever `Code.gs` or `Bridge.html` changes; the GitHub/Firebase deployment does not update Apps Script.
+7. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
+8. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
+
+## Initialize the cache and schedule daily refreshes
+
+1. After adding the updated `Code.gs`, `Bridge.html`, manifest scopes, and Script Properties, run `installDailyGazelleRefresh` once from the Apps Script editor and accept the requested authorization. This creates a daily trigger around 3 AM in the script's time zone.
+2. Run `refreshGazellePianosScheduled` manually once from the Apps Script editor to perform the initial cache fill, or use **Refresh Gazelle Data** on the Gazelle Pianos page after deploying the updated React app. A successful refresh stores piano documents in `gazellePianosCache` and the last-successful-refresh timestamp in `gazellePianoCacheMetadata/current`.
+3. Redeploy the Apps Script web app as a new version after updating `Code.gs`; deploying Firebase Hosting does not update the Apps Script deployment.
 
 ## Test
 
@@ -36,6 +44,7 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 - The Apps Script backend verifies the Firebase ID token server-side and enforces verified `@msteinert.com` email.
 - OAuth state is random, one-time, and expires after ten minutes.
 - This proof of concept requests the first ten records using the `allPianos` GraphQL query recovered from the previous implementation. If Gazelle's schema has changed, the API's GraphQL error will be shown so the query can be corrected.
-- The current test is read-only. It does not import, overwrite, or delete Firestore piano records.
+- The refresh writes only the dedicated `gazellePianosCache` collection and its `gazellePianoCacheMetadata/current` status document. After a complete successful Gazelle fetch, stale cache documents are removed; service-request and normal piano collections are not changed.
+- Cache writes are made in batches. If Gazelle pagination is incomplete or duplicate IDs are detected, the refresh fails before writing a new snapshot. Do not remove the Firestore IAM role or `cloud-platform` scope while the scheduled trigger is in use.
 - Token refresh is attempted when the access token is expired or close to expiry. If Gazelle does not issue refresh tokens for this app, reconnect when the access token expires.
 - This is a low-cost/no-billing path, but it is still subject to Apps Script quotas and your Google Workspace administrator's deployment policy.
