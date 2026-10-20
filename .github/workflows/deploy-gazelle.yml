@@ -37,7 +37,7 @@ jobs:
         run: npm run build
 
       - name: Install function dependencies
-        run: npm ci --prefix functions
+        run: npm install --prefix functions
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
