@@ -89,6 +89,7 @@ export const gazelleApi = onRequest(
         }
 
         const tokens = await exchangeCode(code);
+        const messageOrigin = stateData.clientOrigin === 'https://localhost:5173' ? 'https://localhost:5173' : appOrigin;
         await db.collection('gazelleConnections').doc(stateData.uid).set({
           accessToken: tokens.access_token,
           refreshToken: tokens.refresh_token || null,
@@ -97,7 +98,7 @@ export const gazelleApi = onRequest(
           connectedAt: FieldValue.serverTimestamp(),
         });
 
-        res.status(200).type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>Gazelle connected</title></head><body><h1>Gazelle connected</h1><p>Authorization succeeded. Return to the Gazelle API Test tab.</p><script>if(window.opener){window.opener.postMessage({type:'gazelle-connected'},'${appOrigin}');}setTimeout(()=>window.close(),900);</script></body></html>`);
+        res.status(200).type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>Gazelle connected</title></head><body><h1>Gazelle connected</h1><p>Authorization succeeded. Return to the Gazelle API Test tab.</p><script>if(window.opener){window.opener.postMessage({type:'gazelle-connected'},'${messageOrigin}');}setTimeout(()=>window.close(),900);</script></body></html>`);
       } catch (error) {
         console.error('Gazelle OAuth callback failed:', error);
         res.status(502).type('html').send('<!doctype html><title>Gazelle connection failed</title><h1>Gazelle connection failed</h1><p>The token exchange did not complete. Return to the app and review the connection status.</p>');
@@ -119,8 +120,11 @@ export const gazelleApi = onRequest(
     if (path === '/authorize' && req.method === 'POST') {
       const state = randomBytes(32).toString('hex');
       const stateHash = createHash('sha256').update(state).digest('hex');
+      const requestedOrigin = String(req.body?.origin || '');
+      const clientOrigin = [appOrigin, 'https://localhost:5173'].includes(requestedOrigin) ? requestedOrigin : appOrigin;
       await db.collection('gazelleOAuthStates').doc(stateHash).set({
         uid,
+        clientOrigin,
         createdAt: FieldValue.serverTimestamp(),
       });
       const params = new URLSearchParams({
