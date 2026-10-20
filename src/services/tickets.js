@@ -227,9 +227,6 @@ export async function updateTicket(ticket, updates) {
 
   await runTransaction(db, async (transaction) => {
     const oldIsTuning = ticket.status === 'open' && (ticket.isTuning === true || ticket.serviceType === 'Tuning');
-    const newTypeConfig = updates.serviceType
-      ? null
-      : null;
     const newIsTuning = ticket.status === 'open' && (
       updates.isTuning === true ||
       (updates.isTuning === undefined && nextServiceType === ticket.serviceType && oldIsTuning) ||
