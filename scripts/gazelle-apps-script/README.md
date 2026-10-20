@@ -1,0 +1,41 @@
+# Gazelle Apps Script backend (no Firebase billing)
+
+This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It does **not** deploy Cloud Functions, use Secret Manager, or require enabling Firebase billing. It leaves the React app's existing environment variables and GitHub secrets unchanged.
+
+## Files
+
+- `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, and the Gazelle piano query.
+- `Bridge.html`: cross-origin bridge used by the React proof-of-concept page.
+
+## One-time setup
+
+1. Open the Google Apps Script project that owns the registered callback URL:
+   `https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec`
+2. Replace the project's server code with `Code.gs` from this folder.
+3. Add an HTML file named `Bridge` and copy in `Bridge.html`.
+4. Open **Project Settings → Script Properties** and set:
+   - `GAZELLE_APPLICATION_ID`: the Application ID from the Gazelle developer portal.
+   - `GAZELLE_APPLICATION_SECRET`: the Application Secret from the Gazelle developer portal. Do not commit this value.
+   - `GAZELLE_REDIRECT_URI`: the exact Apps Script web app `/exec` URL shown above.
+   - `FIREBASE_WEB_API_KEY`: the existing `VITE_FIREBASE_API_KEY` value from the ticketing app's GitHub repository secrets. This is the Firebase web API key, not a service-account key.
+5. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid.
+6. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
+7. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
+
+## Test
+
+1. Deploy the updated React app through the existing GitHub Actions workflow.
+2. Sign in to the ticketing app with a verified `@msteinert.com` account and open **Gazelle API Test**.
+3. Expand **Show setup instructions** if you need to verify the settings.
+4. Select **Connect to Gazelle**, complete Gazelle's approval in the popup, and return to the app.
+5. Select **Retrieve first 10 pianos**. A successful result shows the raw GraphQL response; it does not change Firestore.
+
+## Security and limitations
+
+- The Gazelle application secret and access/refresh tokens are stored in Apps Script Script Properties, not in the React bundle or this repository.
+- The Apps Script backend verifies the Firebase ID token server-side and enforces verified `@msteinert.com` email.
+- OAuth state is random, one-time, and expires after ten minutes.
+- This proof of concept requests the first ten records using the `allPianos` GraphQL query recovered from the previous implementation. If Gazelle's schema has changed, the API's GraphQL error will be shown so the query can be corrected.
+- The current test is read-only. It does not import, overwrite, or delete Firestore piano records.
+- Token refresh is attempted when the access token is expired or close to expiry. If Gazelle does not issue refresh tokens for this app, reconnect when the access token expires.
+- This is a low-cost/no-billing path, but it is still subject to Apps Script quotas and your Google Workspace administrator's deployment policy.
