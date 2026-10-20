@@ -45,6 +45,7 @@ function RequestCard({
   loggingRequestId,
   setLoggingRequestId,
   pianos,
+  serviceTypeSettings = [],
 }) {
   const hasLoggedTime = (request.timeEntries?.length || 0) > 0;
 
@@ -78,10 +79,13 @@ function RequestCard({
         ticket={request}
         pianos={pianos}
         mode="edit"
+        serviceTypeSettings={serviceTypeSettings}
         saving={updatingId === request.id}
         onSubmit={(form) => onUpdate(request.id, {
           pianoId: form.pianoId,
           serviceType: form.serviceType,
+          isTuning: serviceTypeSettings.find((item) => item.name === form.serviceType)?.isTuning === true,
+          serviceCategory: serviceTypeSettings.find((item) => item.name === form.serviceType)?.category || 'Other',
           otherServiceType: form.serviceType === 'Other' ? form.otherServiceType.trim() : '',
           dueDate: form.dueDate,
           priority: Number(form.priority),
@@ -181,6 +185,7 @@ export default function RequestGroup({
   groupByPiano = true,
   mixedStatus = false,
   collapseRequests = false,
+  serviceTypeSettings = [],
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
