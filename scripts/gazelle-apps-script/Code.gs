@@ -106,13 +106,16 @@ function getPianos(firebaseIdToken) {
 
 function getConnectionStatus(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
-  const props = PropertiesService.getScriptProperties();
-  const accessToken = props.getProperty('GAZELLE_ACCESS_TOKEN');
-  const expiresAt = Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0');
-  return {
-    connected: Boolean(accessToken && expiresAt > Date.now()),
-    expiresAt: expiresAt || null,
-  };
+  try {
+    getGazelleAccessToken_();
+    const props = PropertiesService.getScriptProperties();
+    return {
+      connected: true,
+      expiresAt: Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0') || null,
+    };
+  } catch (error) {
+    return { connected: false, message: String(error && error.message || error) };
+  }
 }
 
 function handleOAuthCallback_(params) {
