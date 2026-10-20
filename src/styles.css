@@ -2185,7 +2185,7 @@ textarea:focus-visible {
 
 /* Compact Gazelle piano panels: keep all six fields on one desktop row. */
 .gazelle-piano-list {
-  gap: 10px;
+  gap: 16px;
 }
 
 .gazelle-piano-list .piano-card {
@@ -2292,7 +2292,7 @@ textarea:focus-visible {
 
 @media (max-width: 640px) {
   .gazelle-piano-list {
-    gap: 10px;
+    gap: 14px;
   }
 
   .gazelle-piano-list .piano-card {
