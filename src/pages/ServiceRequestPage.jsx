@@ -245,11 +245,13 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         clearedAt: new Date(),
         timeEntries: workLog,
       };
-      setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
-      await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
+      // Reflect the successful database write immediately; email delivery can be slower.
       setTickets((current) => current.map((item) => item.id === ticketId
         ? { ...item, ...clearedTicket, clearedAt: { toDate: () => new Date() } }
         : item));
+      setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
+      // Notifications handle their own errors, so they must not hold the request panel in its saving state.
+      await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
       return true;
     } catch (actionError) {
       setError(actionError.message || 'Unable to clear the service request.');
