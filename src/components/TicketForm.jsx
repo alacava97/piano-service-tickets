@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { serviceTypes } from '../constants/serviceTypes';
 import PianoSearch from './PianoSearch';
 
 const emptyForm = {
@@ -28,6 +27,7 @@ export default function TicketForm({
   onSubmit,
   onCancel,
   onPianoChange,
+  serviceTypeSettings = [],
 }) {
   const [form, setForm] = useState(() => ({
     ...emptyForm,
@@ -60,26 +60,22 @@ export default function TicketForm({
     });
   }, [ticket]);
 
-  const generatedTypes = {
-    'Newly Unboxed': ['Initial Tuning', 'Initial Prep'],
-    'Newly Received': ['Initial Tuning', 'Initial Prep', 'Initial Case Prep'],
-    'Sold Piano': ['Sold Tuning', 'Sold Prep', 'Sold Case Prep'],
-  }[form.serviceType] || [];
+  const selectedServiceType = serviceTypeSettings.find((item) => item.name === form.serviceType);
+  const generatedTypes = selectedServiceType?.triggers || [];
+  const availableServiceTypes = serviceTypeSettings.length
+    ? serviceTypeSettings.map((item) => item.name)
+    : ['Tuning', 'Regulation', 'Voicing', 'Repair', 'Newly Unboxed', 'Newly Received', 'Sold Piano', 'C&A Rental', 'Event Prep', 'Selection Prep', 'Case Repair', 'Case Cleaning', 'Initial Tuning', 'Initial Prep', 'Initial Case Prep', 'Sold Tuning', 'Sold Prep', 'Sold Case Prep', 'Other'];
 
-  const existingTicket = mode === 'create' && form.serviceType === 'Tuning'
+  const existingTicket = mode === 'create' && selectedServiceType?.isTuning
     ? existingTickets.find(
         (item) =>
           item.status === 'open' &&
           item.pianoId === form.pianoId &&
-          item.serviceType === 'Tuning'
+          item.serviceType === form.serviceType
       )
     : null;
 
-  const existingGeneratedTicket = mode === 'create' && form.serviceType in {
-    'Newly Unboxed': true,
-    'Newly Received': true,
-    'Sold Piano': true,
-  }
+  const existingGeneratedTicket = mode === 'create' && generatedTypes.length > 0
     ? existingTickets.find(
         (item) =>
           item.status === 'open' &&
@@ -185,7 +181,7 @@ export default function TicketForm({
           onChange={updateField}
         >
           <option value="">Select a service type</option>
-          {serviceTypes.map((type) => (
+          {availableServiceTypes.map((type) => (
             <option key={type} value={type}>{type}</option>
           ))}
         </select>
