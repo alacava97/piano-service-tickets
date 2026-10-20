@@ -47,6 +47,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [diagnostics, setDiagnostics] = useState(null);
   const requestIdRef = useRef('');
   const startedRef = useRef(false);
 
@@ -98,6 +99,23 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         .filter((piano) => piano && piano.id);
 
       if (!disposed) {
+        setDiagnostics({
+          returnedCount: rows.length,
+          responseKeys: event.data.result && typeof event.data.result === 'object' ? Object.keys(event.data.result) : [],
+          sample: rows.slice(0, 10).map((piano) => ({
+            pianoKeys: Object.keys(piano || {}),
+            id: firstValue(piano.id, piano.referenceId, piano.serialNumber, piano.serial),
+            serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
+            clientId: piano.clientId ?? null,
+            client: piano.client ?? null,
+            owner: piano.owner ?? null,
+            ownerClient: piano.ownerClient ?? null,
+            customer: piano.customer ?? null,
+            customerId: piano.customerId ?? null,
+            privateClient: piano.privateClient ?? null,
+            company: piano.company ?? null,
+          })),
+        });
         setPianos([...new Map(matching.map((piano) => [piano.id, piano])).values()]
           .sort((a, b) => a.clientName.localeCompare(b.clientName) ||
             a.make.localeCompare(b.make) || a.model.localeCompare(b.model) ||
@@ -205,6 +223,15 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       )}
       {loading && !locationsLoading && <p>Loading Gazelle pianos...</p>}
       {error && <p className="error" role="alert">{error}</p>}
+      {diagnostics && error && (
+        <details className="settings-section gazelle-piano-diagnostics">
+          <summary>Gazelle response diagnostics</summary>
+          <p>Records returned by the Apps Script bridge: <strong>{diagnostics.returnedCount}</strong></p>
+          <p>Top-level response fields: <code>{diagnostics.responseKeys.join(', ') || '(none)'}</code></p>
+          <p>First {diagnostics.sample.length} record(s), showing available field names and possible client associations:</p>
+          <pre>{JSON.stringify(diagnostics.sample, null, 2)}</pre>
+        </details>
+      )}
       {!loading && !error && activeClientNames.size > 0 && pianos.length === 0 && (
         <p>No Gazelle pianos were found for clients linked to active locations.</p>
       )}
