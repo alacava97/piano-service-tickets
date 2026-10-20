@@ -55,7 +55,7 @@ async function exchangeCode(code) {
 }
 
 export const gazelleApi = onRequest(
-  { region: 'us-central1', secrets: [gazelleSecret], cors: false, timeoutSeconds: 60 },
+  { region: 'us-central1', secrets: [gazelleSecret], cors: [appOrigin, 'https://localhost:5173'], timeoutSeconds: 60 },
   async (req, res) => {
     res.set('Cache-Control', 'no-store');
     const path = req.path.replace(/\/+$/, '') || '/';
