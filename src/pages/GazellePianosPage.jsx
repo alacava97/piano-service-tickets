@@ -71,7 +71,7 @@ function normalizePiano(piano, clientName) {
   };
 }
 
-export default function GazellePianosPage({ locations = [], locationsLoading = false }) {
+export default function GazellePianosPage({ locations = [], locationsLoading = false, onNavigate }) {
   const [pianos, setPianos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -297,7 +297,18 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       {!loading && filteredPianos.length > 0 && (
         <div className="gazelle-piano-list">
           {filteredPianos.map((piano) => (
-            <article className="piano-card" key={piano.id}>
+            <article className="piano-card piano-card-clickable" key={piano.id} role="link" tabIndex={0}
+              onClick={() => {
+                const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName });
+                onNavigate?.(`/gazelle-pianos/${encodeURIComponent(piano.id)}?${params.toString()}`);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName });
+                  onNavigate?.(`/gazelle-pianos/${encodeURIComponent(piano.id)}?${params.toString()}`);
+                }
+              }}> 
               <div className="piano-card-details">
                 <div><span>Make</span><strong>{piano.make || '—'}</strong></div>
                 <div><span>Model</span><strong>{piano.model || piano.name || '—'}</strong></div>
