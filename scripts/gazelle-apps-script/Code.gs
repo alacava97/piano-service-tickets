@@ -410,8 +410,8 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
   }
 
   const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
-  const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
-    '/databases/(default)/documents';
+  const resourceBase = 'projects/' + projectId + '/databases/(default)/documents';
+  const base = 'https://firestore.googleapis.com/v1/' + resourceBase;
   const collectionName = 'gazellePianosCache';
   const now = new Date().toISOString();
   const desiredIds = {};
@@ -428,7 +428,7 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
     });
     writes.push({
       update: {
-        name: base + '/' + collectionName + '/' + encodeURIComponent(id),
+        name: resourceBase + '/' + collectionName + '/' + id,
         fields: firestoreEncodeFields_(fields),
       },
     });
@@ -446,7 +446,7 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
   const staleWrites = existingIds.filter(function (id) {
     return !desiredIds[id];
   }).map(function (id) {
-    return { delete: base + '/' + collectionName + '/' + encodeURIComponent(id) };
+    return { delete: resourceBase + '/' + collectionName + '/' + id };
   });
   for (let i = 0; i < staleWrites.length; i += 400) {
     firestoreCommitWrites_(base, staleWrites.slice(i, i + 400));
@@ -454,7 +454,7 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
 
   firestoreCommitWrites_(base, [{
     update: {
-      name: base + '/gazellePianoCacheMetadata/current',
+      name: resourceBase + '/gazellePianoCacheMetadata/current',
       fields: firestoreEncodeFields_({
         lastSuccessfulRefresh: now,
         pianoCount: pianos.length,
