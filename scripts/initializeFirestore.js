@@ -1,10 +1,8 @@
 import fs from 'node:fs';
 import { initializeApp } from 'firebase/app';
 import {
-  collection,
   doc,
   getDoc,
-  getDocs,
   getFirestore,
   serverTimestamp,
   setDoc,
@@ -13,7 +11,7 @@ import {
 /**
  * Initializes the Firestore documents required by Piano Service Tickets.
  *
- * By default this creates the settings document and the app's default locations.
+ * By default this creates the settings document. Locations are managed in the app.
  * Firestore has no operation to create an empty collection: other collections
  * appear when the app writes its first real document. Pass --demo to create
  * clearly named sample records for pianos, technicians, service requests,
@@ -70,22 +68,6 @@ async function ensureDocument(path, data) {
   return true;
 }
 
-async function ensureDefaultLocations() {
-  const snapshot = await getDocs(collection(db, 'locations'));
-  const existingNames = new Set(snapshot.docs.map((item) => item.data().name).filter(Boolean));
-  for (const name of ['Waltham', 'Newton']) {
-    if (existingNames.has(name)) {
-      console.log(`Exists: locations / ${name} (left unchanged)`);
-      continue;
-    }
-    await setDoc(doc(collection(db, 'locations')), {
-      name,
-      active: true,
-      createdAt: serverTimestamp(),
-    });
-    console.log(`Created default location: ${name}`);
-  }
-}
 
 async function seedDemoData() {
   // Stable IDs make this safe to re-run. Existing demo documents are not overwritten.
@@ -156,7 +138,6 @@ try {
     defaultDueDays: 7,
     updatedAt: serverTimestamp(),
   });
-  await ensureDefaultLocations();
 
   if (demoMode) {
     await seedDemoData();
