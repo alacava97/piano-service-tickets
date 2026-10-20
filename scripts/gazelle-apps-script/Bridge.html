@@ -1,0 +1,60 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+  </head>
+  <body>
+    <script>
+      (function () {
+        const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
+
+        function send(message) {
+          window.parent.postMessage(message, APP_ORIGIN);
+        }
+
+        window.addEventListener('message', function (event) {
+          if (event.origin !== APP_ORIGIN || event.source !== window.parent) return;
+
+          const request = event.data || {};
+          if (typeof request.requestId !== 'string' || typeof request.idToken !== 'string') return;
+
+          const success = function (result) {
+            send({
+              type: 'gazelle-bridge-result',
+              requestId: request.requestId,
+              action: request.action,
+              result: result
+            });
+          };
+          const failure = function (error) {
+            send({
+              type: 'gazelle-bridge-error',
+              requestId: request.requestId,
+              action: request.action,
+              error: String(error && error.message || error || 'Gazelle request failed.')
+            });
+          };
+
+          if (request.action === 'authorize') {
+            google.script.run
+              .withSuccessHandler(success)
+              .withFailureHandler(failure)
+              .beginAuthorization(request.idToken);
+          } else if (request.action === 'pianos') {
+            google.script.run
+              .withSuccessHandler(success)
+              .withFailureHandler(failure)
+              .getPianos(request.idToken);
+          } else if (request.action === 'status') {
+            google.script.run
+              .withSuccessHandler(success)
+              .withFailureHandler(failure)
+              .getConnectionStatus(request.idToken);
+          }
+        });
+        send({ type: 'gazelle-bridge-ready' });
+      })();
+    </script>
+  </body>
+</html>
