@@ -62,6 +62,8 @@ function normalizePiano(piano, clientName) {
     make: firstValue(piano.make, piano.manufacturer, piano.brand),
     model: firstValue(piano.model, piano.modelName),
     serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
+    lastTuned: firstValue(piano.lastTuned),
+    nextServiceDue: firstValue(piano.calculatedNextService, piano.nextServiceDue),
     name: firstValue(piano.name, piano.displayName),
     status: readPianoStatus(piano) || (piano.isActive === true || piano.active === true ? 'Active' : 'Unknown'),
     clientName,
@@ -263,6 +265,8 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
                 <div><span>Make</span><strong>{piano.make || '—'}</strong></div>
                 <div><span>Model</span><strong>{piano.model || piano.name || '—'}</strong></div>
                 <div><span>Serial Number</span><strong>{piano.serialNumber || '—'}</strong></div>
+                <div><span>Last tuned</span><strong>{piano.lastTuned || '—'}</strong></div>
+                <div><span>Next service due</span><strong>{piano.nextServiceDue || '—'}</strong></div>
                 <div><span>Client / Location</span><strong>{piano.clientName}</strong></div>
               </div>
             </article>
