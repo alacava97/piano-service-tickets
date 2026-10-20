@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { createTechnician, deactivateTechnician, getActiveTechnicians } from '../services/technicians';
+import { createTechnician, deactivateTechnician, getActiveTechnicians, setTechnicianRequestEmailPreference } from '../services/technicians';
 
 export default function TechniciansPage() {
   const [technicians, setTechnicians] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ name: '', email: '' });
+  const [form, setForm] = useState({ name: '', email: '', receiveRequestEmails: false });
   const [submitting, setSubmitting] = useState(false);
+  const [savingPreferenceId, setSavingPreferenceId] = useState('');
 
   useEffect(() => {
     getActiveTechnicians()
@@ -16,18 +17,16 @@ export default function TechniciansPage() {
   }, []);
 
   function updateTechnicianField(event) {
-    const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    const { name, value, type, checked } = event.target;
+    setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
     setError('');
   }
 
   async function addTechnician(event) {
     event.preventDefault();
     setError('');
-
     const name = form.name.trim();
     const email = form.email.trim();
-
     if (!name || !email) {
       setError('Please enter the technician name and email.');
       return;
@@ -35,15 +34,30 @@ export default function TechniciansPage() {
 
     setSubmitting(true);
     try {
-      const technician = await createTechnician(name, email);
+      const technician = await createTechnician(name, email, form.receiveRequestEmails);
       setTechnicians((current) =>
         [...current, technician].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
       );
-      setForm({ name: '', email: '' });
+      setForm({ name: '', email: '', receiveRequestEmails: false });
     } catch (requestError) {
       setError(requestError.message || 'Unable to add the technician.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function updateEmailPreference(technician, checked) {
+    setError('');
+    setSavingPreferenceId(technician.id);
+    try {
+      await setTechnicianRequestEmailPreference(technician.id, checked);
+      setTechnicians((current) => current.map((item) => item.id === technician.id
+        ? { ...item, receiveRequestEmails: checked }
+        : item));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to update email preference.');
+    } finally {
+      setSavingPreferenceId('');
     }
   }
 
@@ -77,6 +91,15 @@ export default function TechniciansPage() {
               <input id="technician-email" name="email" type="email" value={form.email} onChange={updateTechnicianField} />
             </div>
           </div>
+          <label className="checkbox-field">
+            <input
+              name="receiveRequestEmails"
+              type="checkbox"
+              checked={form.receiveRequestEmails}
+              onChange={updateTechnicianField}
+            />
+            <span>Receive emails any time a request is created or cleared</span>
+          </label>
           <button className="submit-button" type="submit" disabled={submitting}>
             {submitting ? 'Adding...' : 'Add Technician'}
           </button>
@@ -88,13 +111,22 @@ export default function TechniciansPage() {
         {loading && <p>Loading technicians...</p>}
         {error && <p className="error">{error}</p>}
         {!loading && !error && !technicians.length && <p>No active technicians.</p>}
-        {!loading && !error && technicians.length > 0 && (
+        {!loading && technicians.length > 0 && (
           <div className="technician-list">
             {technicians.map((technician) => (
               <article className="technician-card" key={technician.id}>
                 <div>
                   <strong>{technician.name}</strong>
                   <a href={`mailto:${technician.email}`}>{technician.email}</a>
+                  <label className="checkbox-field">
+                    <input
+                      type="checkbox"
+                      checked={technician.receiveRequestEmails === true}
+                      disabled={savingPreferenceId === technician.id}
+                      onChange={(event) => updateEmailPreference(technician, event.target.checked)}
+                    />
+                    <span>Receive emails any time a request is created or cleared</span>
+                  </label>
                 </div>
                 <button
                   type="button"
