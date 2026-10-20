@@ -12,7 +12,10 @@ function notifyServiceRequestActivity_(notification) {
   if (!['created', 'cleared'].includes(eventType)) throw new Error('Unsupported notification event.');
   if (!ticket.id) throw new Error('A service request ID is required.');
 
-  const eventKey = emailPropertyKey_('request_activity_' + eventType + '_' + ticket.id);
+  // Deduplicate one delivery attempt, not the ticket's entire lifetime. A reopened
+  // request must be able to send another clear notification later.
+  const notificationId = String(notification.notificationId || (eventType + '-' + ticket.id));
+  const eventKey = emailPropertyKey_('request_activity_' + notificationId);
   const properties = PropertiesService.getScriptProperties();
   if (properties.getProperty(eventKey)) return { sent: false, reason: 'already_sent' };
 
@@ -50,7 +53,7 @@ function notifyServiceRequestActivity_(notification) {
     const recipientEmail = String(ticket.submitterEmail || '').trim();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
       sendServiceRequestCompletedEmail_({
-        requestId: ticket.id,
+        requestId: notificationId,
         recipientEmail: recipientEmail,
         requestConfirmationEmail: true,
         piano: details.piano,
@@ -61,10 +64,22 @@ function notifyServiceRequestActivity_(notification) {
     }
   }
 
-  // Mark the activity handled only after all applicable sends have succeeded.
-  // If MailApp throws, Code.gs returns an error and the app can retry later.
+  // Do not permanently suppress later notifications when nobody was eligible.
+  // This also makes the skipped reason visible to the app instead of treating it as sent.
+  if (sentCount === 0) {
+    return {
+      sent: false,
+      recipientCount: 0,
+      reason: isCleared && ticket.requestConfirmationEmail === true
+        ? 'No eligible technician recipient and the submitter confirmation email could not be sent. Check the submitter email and technician opt-ins.'
+        : 'No eligible email recipients. Enable request emails for at least one active technician, or enable the submitter confirmation email when creating the request.',
+    };
+  }
+
+  // Mark this specific activity handled only after all applicable sends succeed.
+  // MailApp errors are thrown back to Code.gs and are not marked as handled.
   properties.setProperty(eventKey, new Date().toISOString());
-  return { sent: sentCount > 0, recipientCount: sentCount };
+  return { sent: true, recipientCount: sentCount };
 }
 
 function sendServiceRequestCompletedEmail_(details) {
