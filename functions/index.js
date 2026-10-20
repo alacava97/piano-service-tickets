@@ -1,13 +1,20 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { defineSecret } from 'firebase-functions/params';
 import { onRequest } from 'firebase-functions/v2/https';
 
 initializeApp();
 
 const db = getFirestore();
+
+function cookieValue(req, name) {
+  const header = req.get('cookie') || '';
+  const entry = header.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name}=`));
+  if (!entry) return null;
+  try { return decodeURIComponent(entry.slice(name.length + 1)); } catch { return null; }
+}
 const gazelleSecret = defineSecret('GAZELLE_APPLICATION_SECRET');
 const clientId = 'bEBeIfUTNkIux1wKbAND2VKFfQBZYqgZIruIFJ15BD4';
 const appOrigin = 'https://piano-service-d09e8.web.app';
@@ -90,14 +97,8 @@ export const gazelleApi = onRequest(
 
         const tokens = await exchangeCode(code);
         const messageOrigin = stateData.clientOrigin === 'https://localhost:5173' ? 'https://localhost:5173' : appOrigin;
-        await db.collection('gazelleConnections').doc(stateData.uid).set({
-          accessToken: tokens.access_token,
-          refreshToken: tokens.refresh_token || null,
-          tokenType: tokens.token_type || 'Bearer',
-          expiresAt: tokens.expires_in ? Timestamp.fromMillis(Date.now() + Number(tokens.expires_in) * 1000) : null,
-          connectedAt: FieldValue.serverTimestamp(),
-        });
-
+        const maxAge = tokens.expires_in ? Math.max(60, Number(tokens.expires_in)) : 3600;
+        res.append('Set-Cookie', `gazelle_access_token=${encodeURIComponent(tokens.access_token)}; Max-Age=${maxAge}; Path=/api/gazelle; Secure; HttpOnly; SameSite=Lax`);
         res.status(200).type('html').send(`<!doctype html><html><head><meta charset="utf-8"><title>Gazelle connected</title></head><body><h1>Gazelle connected</h1><p>Authorization succeeded. Return to the Gazelle API Test tab.</p><script>if(window.opener){window.opener.postMessage({type:'gazelle-connected'},'${messageOrigin}');}setTimeout(()=>window.close(),900);</script></body></html>`);
       } catch (error) {
         console.error('Gazelle OAuth callback failed:', error);
@@ -143,18 +144,13 @@ export const gazelleApi = onRequest(
     }
 
     if (path === '/status') {
-      const connection = await db.collection('gazelleConnections').doc(uid).get();
-      const data = connection.data();
-      sendJson(res, 200, {
-        connected: Boolean(data?.accessToken),
-        connectedAt: data?.connectedAt?.toDate?.().toISOString() || null,
-      });
+      const accessToken = cookieValue(req, 'gazelle_access_token');
+      sendJson(res, 200, { connected: Boolean(accessToken) });
       return;
     }
 
     if (path === '/pianos') {
-      const connection = await db.collection('gazelleConnections').doc(uid).get();
-      const accessToken = connection.data()?.accessToken;
+      const accessToken = cookieValue(req, 'gazelle_access_token');
       if (!accessToken) {
         sendJson(res, 401, { error: 'Gazelle is not connected. Use Connect to Gazelle first.' });
         return;
