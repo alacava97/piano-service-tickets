@@ -7,53 +7,13 @@
   <body>
     <script>
       (function () {
-        const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
-
-        function send(message) {
-          window.top.postMessage(message, APP_ORIGIN);
-        }
-
-        window.addEventListener('message', function (event) {
-          if (event.origin !== APP_ORIGIN || event.source !== window.top) return;
-
-          const request = event.data || {};
-          if (typeof request.requestId !== 'string' || typeof request.idToken !== 'string') return;
-
-          const success = function (result) {
-            send({
-              type: 'gazelle-bridge-result',
-              requestId: request.requestId,
-              action: request.action,
-              result: result
-            });
-          };
-          const failure = function (error) {
-            send({
-              type: 'gazelle-bridge-error',
-              requestId: request.requestId,
-              action: request.action,
-              error: String(error && error.message || error || 'Gazelle request failed.')
-            });
-          };
-
-          if (request.action === 'authorize') {
-            google.script.run
-              .withSuccessHandler(success)
-              .withFailureHandler(failure)
-              .beginAuthorization(request.idToken);
-          } else if (request.action === 'pianos') {
-            google.script.run
-              .withSuccessHandler(success)
-              .withFailureHandler(failure)
-              .getPianos(request.idToken);
-          } else if (request.action === 'status') {
-            google.script.run
-              .withSuccessHandler(success)
-              .withFailureHandler(failure)
-              .getConnectionStatus(request.idToken);
-          }
-        });
-        send({ type: 'gazelle-bridge-ready' });
+        // Apps Script HTML is hosted in a Google sandbox frame nested inside
+        // the iframe declared by the React app. Send readiness to the top-level
+        // app window; subsequent requests use POST forms to this web app.
+        window.top.postMessage(
+          { type: 'gazelle-bridge-ready' },
+          'https://piano-service-d09e8.web.app'
+        );
       })();
     </script>
   </body>
