@@ -8,6 +8,13 @@
     ],
     "rewrites": [
       {
+        "source": "/gazelle/callback",
+        "function": {
+          "functionId": "gazelleApi",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "/api/gazelle/**",
         "function": {
           "functionId": "gazelleApi",
