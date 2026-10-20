@@ -2340,3 +2340,75 @@ textarea:focus-visible {
     gap: 12px 8px;
   }
 }
+
+
+/* Configurable service types */
+.settings-service-types-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+.settings-service-type-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(120px, 0.7fr) auto minmax(200px, 1.4fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.settings-service-type-row .form-field {
+  min-width: 0;
+  margin: 0;
+}
+.settings-service-type-row label {
+  display: block;
+}
+.settings-service-type-row .settings-service-type-tuning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  margin: 24px 0 0;
+  white-space: nowrap;
+}
+.settings-service-type-row .settings-service-type-tuning input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.settings-service-type-triggers select {
+  min-height: 100px;
+}
+.settings-service-type-add {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.settings-service-type-add .form-field {
+  flex: 1;
+}
+.settings-service-type-add .clear-request-button {
+  margin-bottom: 0;
+}
+@media (max-width: 760px) {
+  .settings-service-type-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+  .settings-service-type-name,
+  .settings-service-type-triggers {
+    grid-column: 1 / -1;
+  }
+  .settings-service-type-row .settings-service-type-tuning {
+    margin-top: 0;
+    min-height: 44px;
+  }
+  .settings-service-type-row > .clear-request-button {
+    justify-self: start;
+    align-self: center;
+  }
+}
