@@ -14,6 +14,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [defaultDueDays, setDefaultDueDays] = useState('14');
   const [dueDateSaving, setDueDateSaving] = useState(false);
   const [gazelleClientId, setGazelleClientId] = useState('');
+  const [gazelleClientSearch, setGazelleClientSearch] = useState('');
   const [gazelleClients, setGazelleClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsError, setClientsError] = useState('');
@@ -63,7 +64,12 @@ export default function SettingsPage({ locations, setLocations, loading }) {
           id: String(client.id || client.referenceId || ''),
           name: String(client.name || client.displayName || client.companyName || client.fullName || client.id || 'Unnamed client'),
         })).filter((client) => client.id) : [];
-        setGazelleClients(clients.sort((a, b) => a.name.localeCompare(b.name)));
+        const sortedClients = clients.sort((a, b) => a.name.localeCompare(b.name));
+        setGazelleClients(sortedClients);
+        if (gazelleClientId) {
+          const selected = sortedClients.find((client) => client.id === gazelleClientId);
+          if (selected) setGazelleClientSearch(selected.name);
+        }
         setClientsError(clients.length ? '' : 'Gazelle returned no client records.');
         setClientsLoading(false);
       } else if (event.data.type === 'gazelle-bridge-error' &&
@@ -106,6 +112,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setEditingId('new');
     setName('');
     setGazelleClientId('');
+    setGazelleClientSearch('');
     setError('');
     loadGazelleClients();
   }
@@ -114,6 +121,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setEditingId(location.id);
     setName(location.name);
     setGazelleClientId(location.gazelleClientId || '');
+    setGazelleClientSearch(location.gazelleClientName || '');
     setError('');
     loadGazelleClients();
   }
@@ -122,6 +130,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setEditingId('');
     setName('');
     setGazelleClientId('');
+    setGazelleClientSearch('');
   }
 
   async function saveLocation(event) {
@@ -255,18 +264,62 @@ export default function SettingsPage({ locations, setLocations, loading }) {
               />
             </div>
 
-            <div className="form-field">
-                <label htmlFor="gazelle-client">Gazelle client</label>
-                <select id="gazelle-client" value={gazelleClientId} onChange={(event) => setGazelleClientId(event.target.value)} disabled={clientsLoading}>
-                  <option value="">No Gazelle client linked</option>
-                  {gazelleClients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}
-                  {gazelleClientId && !gazelleClients.some((client) => client.id === gazelleClientId) && (
-                    <option value={gazelleClientId}>{locations.find((item) => item.id === editingId)?.gazelleClientName || 'Previously linked Gazelle client'}</option>
+            <div className="form-field gazelle-client-field">
+              <label htmlFor="gazelle-client">Gazelle client</label>
+              <input
+                id="gazelle-client"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={Boolean(gazelleClientSearch.trim() && gazelleClients.length)}
+                aria-controls="gazelle-client-options"
+                placeholder="Search Gazelle clients…"
+                value={gazelleClientSearch}
+                onChange={(event) => {
+                  setGazelleClientSearch(event.target.value);
+                  setGazelleClientId('');
+                }}
+                autoComplete="off"
+                disabled={clientsLoading}
+              />
+              {gazelleClientSearch.trim() && gazelleClients.length > 0 && (
+                <div id="gazelle-client-options" className="gazelle-client-options" role="listbox">
+                  {gazelleClients
+                    .filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase()))
+                    .slice(0, 30)
+                    .map((client) => (
+                      <button
+                        key={client.id}
+                        type="button"
+                        className="gazelle-client-option"
+                        role="option"
+                        aria-selected={client.id === gazelleClientId}
+                        onClick={() => {
+                          setGazelleClientId(client.id);
+                          setGazelleClientSearch(client.name);
+                        }}
+                      >
+                        {client.name}
+                      </button>
+                    ))}
+                  {gazelleClients.filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase())).length === 0 && (
+                    <p className="settings-help">No matching clients.</p>
                   )}
-                </select>
-                <p className="settings-help">Choose the Gazelle client associated with this location. {clientsLoading ? 'Loading clients…' : ''}</p>
-                {clientsError && <p className="error">{clientsError}</p>}
-                {!clientsLoading && !gazelleClients.length && <button type="button" className="clear-request-button" onClick={loadGazelleClients}>Load Gazelle clients</button>}
+                </div>
+              )}
+              <div className="settings-client-selection">
+                {gazelleClientId ? (
+                  <button type="button" className="clear-request-button" onClick={() => { setGazelleClientId(''); setGazelleClientSearch(''); }}>
+                    Clear linked client
+                  </button>
+                ) : gazelleClientSearch && locations.find((item) => item.id === editingId)?.gazelleClientId ? (
+                  <p className="settings-help">Select a client from the results, or clear the field to remove the existing link.</p>
+                ) : (
+                  <p className="settings-help">Type to search and select the Gazelle client associated with this location. {clientsLoading ? 'Loading clients…' : ''}</p>
+                )}
+              </div>
+              {clientsError && <p className="error">{clientsError}</p>}
+              {!clientsLoading && !gazelleClients.length && <button type="button" className="clear-request-button" onClick={loadGazelleClients}>Load Gazelle clients</button>}
             </div>
 
             <div className="request-card-actions settings-form-actions">
