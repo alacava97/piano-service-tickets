@@ -47,6 +47,9 @@ export default function GazelleTestPage() {
             setStatus('The authorization window was blocked or closed. Select Connect to Gazelle and try again.');
             setBusy('');
           }
+        } else if (action === 'clients') {
+          setStatus('Gazelle client query succeeded.');
+          setBusy('');
         } else if (action === 'pianos') {
           setPianoData(result);
           setStatus('Gazelle piano query succeeded.');
