@@ -15,6 +15,7 @@ export async function getServiceTypes() {
         name: String(item.name || ''),
         category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
         isTuning: item.isTuning === true,
+        triggerMultiple: item.triggerMultiple === true || (item.triggerMultiple === undefined && Array.isArray(item.triggers) && item.triggers.length > 0),
         triggers: Array.isArray(item.triggers) ? item.triggers.filter((name) => typeof name === 'string') : [],
       })).filter((item) => item.name)
     : defaultServiceTypeSettings.map((item) => ({ ...item, triggers: [...item.triggers] }));
