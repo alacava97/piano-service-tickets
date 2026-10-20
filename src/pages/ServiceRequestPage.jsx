@@ -333,6 +333,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           notes: form.notes.trim(),
           submitterName,
           requestConfirmationEmail: form.requestConfirmationEmail,
+          serviceTypeSettings,
         });
       }
 
