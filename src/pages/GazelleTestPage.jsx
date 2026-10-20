@@ -1,4 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { auth } from '../firebase';
+
+const API_BASE = import.meta.env.DEV
+  ? 'https://piano-service-d09e8.web.app/api/gazelle'
+  : '/api/gazelle';
+const PRODUCTION_ORIGIN = 'https://piano-service-d09e8.web.app';
 
 const styles = {
   page: { maxWidth: 1200, margin: '0 auto', padding: '24px 16px 48px' },
@@ -8,7 +14,7 @@ const styles = {
   table: { width: '100%', borderCollapse: 'collapse', minWidth: 700 },
   th: { textAlign: 'left', padding: '10px 12px', borderBottom: '2px solid #ddd', whiteSpace: 'nowrap' },
   td: { textAlign: 'left', padding: '10px 12px', borderBottom: '1px solid #e5e5e5', verticalAlign: 'top' },
-  muted: { color: '#666' },
+  muted: { color: 'var(--muted-text, #666)' },
 };
 
 function display(value) {
@@ -17,22 +23,43 @@ function display(value) {
   return String(value);
 }
 
+async function apiRequest(path, options = {}) {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Your app session has expired. Sign in again and retry.');
+  const idToken = await user.getIdToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  });
+  const contentType = response.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await response.json()
+    : { error: 'The Gazelle API returned an unexpected response. The backend may not have been deployed yet.' };
+  if (!response.ok) throw new Error(data.error || `Request failed (HTTP ${response.status}).`);
+  return data;
+}
+
 export default function GazelleTestPage() {
   const [connected, setConnected] = useState(false);
   const [pianos, setPianos] = useState([]);
   const [totalCount, setTotalCount] = useState(null);
   const [pageInfo, setPageInfo] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState('');
   const [rawResponse, setRawResponse] = useState(null);
 
   const checkStatus = useCallback(async () => {
     try {
-      const response = await fetch('/api/gazelle/status');
-      const data = await response.json();
+      const data = await apiRequest('/status');
       setConnected(Boolean(data.connected));
-    } catch {
-      setError('Could not reach the local Gazelle test endpoint. Make sure the Vite dev server is running.');
+      setError('');
+    } catch (err) {
+      setError(err.message || 'Could not check Gazelle connection status.');
     }
   }, []);
 
@@ -40,13 +67,11 @@ export default function GazelleTestPage() {
     setLoading(true);
     setError('');
     try {
-      const response = await fetch('/api/gazelle/pianos');
-      const data = await response.json();
+      const data = await apiRequest('/pianos');
       setRawResponse(data);
-      if (!response.ok) throw new Error(data.error || `Gazelle request failed (HTTP ${response.status}).`);
       if (data.errors?.length) throw new Error(data.errors.map((item) => item.message).join('; '));
       const result = data.data?.allPianos ?? data.allPianos;
-      if (!result) throw new Error('The API response did not contain data.allPianos. Check the GraphQL field names and permissions.');
+      if (!result) throw new Error('Gazelle returned no allPianos result. Check API access and GraphQL field permissions.');
       setPianos(result.nodes ?? []);
       setTotalCount(result.totalCount ?? null);
       setPageInfo(result.pageInfo ?? null);
@@ -61,33 +86,57 @@ export default function GazelleTestPage() {
   useEffect(() => {
     checkStatus();
     const onMessage = (event) => {
-      if (event.origin !== window.location.origin || event.data?.type !== 'gazelle-connected') return;
+      if (event.origin !== PRODUCTION_ORIGIN || event.data?.type !== 'gazelle-connected') return;
       setConnected(true);
-      loadPianos();
+      checkStatus().then(() => loadPianos());
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, [checkStatus, loadPianos]);
 
-  function connect() {
+  async function connect() {
     setError('');
-    const popup = window.open('/api/gazelle/authorize', 'gazelle-oauth', 'width=620,height=760');
-    if (!popup) setError('The authorization window was blocked. Allow pop-ups for this site and try again.');
+    setConnecting(true);
+    // Open synchronously from the click so popup blockers do not prevent OAuth.
+    const popup = window.open('about:blank', 'gazelle-oauth', 'width=620,height=760');
+    if (!popup) {
+      setConnecting(false);
+      setError('The authorization window was blocked. Allow pop-ups for this site and try again.');
+      return;
+    }
+    popup.document.title = 'Connecting to Gazelle';
+    popup.document.body.innerHTML = '<p style="font:16px sans-serif;padding:24px">Preparing secure Gazelle authorization…</p>';
+    try {
+      const data = await apiRequest('/authorize', {
+        method: 'POST',
+        body: JSON.stringify({ origin: window.location.origin }),
+      });
+      if (!data.authorizationUrl) throw new Error('The server did not return a Gazelle authorization URL.');
+      popup.location.href = data.authorizationUrl;
+    } catch (err) {
+      popup.close();
+      setError(err.message || 'Could not start Gazelle authorization.');
+    } finally {
+      setConnecting(false);
+    }
   }
 
   return (
     <main style={styles.page}>
       <h1>Gazelle API — Proof of Concept</h1>
-      <p style={styles.muted}>Test-only page: authorize with Gazelle and read piano records. This page does not write to Gazelle or change the ticketing app’s Firestore data.</p>
+      <p style={styles.muted}>Read-only integration test. Authorization and API requests run through Firebase Functions; Gazelle credentials and tokens stay server-side. No Gazelle records or ticketing Firestore records are changed.</p>
 
       <section style={styles.panel}>
         <h2 style={{ marginTop: 0 }}>Connection</h2>
         <p>Status: <strong>{connected ? 'Connected' : 'Not connected'}</strong></p>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button style={styles.button} type="button" onClick={connect}>Connect to Gazelle</button>
+          <button style={styles.button} type="button" onClick={connect} disabled={connecting}>
+            {connecting ? 'Opening Gazelle…' : 'Connect to Gazelle'}
+          </button>
           <button style={styles.button} type="button" onClick={loadPianos} disabled={loading || !connected}>
             {loading ? 'Loading pianos…' : 'Retrieve piano records'}
           </button>
+          <button style={styles.button} type="button" onClick={checkStatus}>Refresh status</button>
         </div>
       </section>
 
@@ -95,7 +144,7 @@ export default function GazelleTestPage() {
 
       <section style={styles.panel}>
         <h2 style={{ marginTop: 0 }}>Piano records {pianos.length > 0 ? `(${pianos.length} returned)` : ''}</h2>
-        {totalCount !== null && <p style={styles.muted}>Total records reported by Gazelle: {totalCount}. This proof of concept currently requests the first 10 records only.</p>}
+        {totalCount !== null && <p style={styles.muted}>Total records reported by Gazelle: {totalCount}. This proof of concept requests the first 10 records only.</p>}
         {!loading && pianos.length === 0 && <p style={styles.muted}>No records loaded yet. Connect to Gazelle, then retrieve records.</p>}
         {pianos.length > 0 && (
           <div style={styles.tableWrap}>
