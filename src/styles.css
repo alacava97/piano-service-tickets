@@ -2181,3 +2181,154 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+
+/* Refined Gazelle piano panels: calmer spacing and clearer information hierarchy. */
+.gazelle-piano-list {
+  gap: 14px;
+}
+
+.gazelle-piano-list .piano-card {
+  align-items: stretch;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid #e1e5e9;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 3%);
+}
+
+.gazelle-piano-list .piano-card:hover {
+  border-color: #c5ccd4;
+  box-shadow: 0 4px 12px rgb(16 24 40 / 6%);
+}
+
+.gazelle-piano-list .piano-card-details {
+  align-content: center;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.2fr);
+  column-gap: 0;
+  row-gap: 18px;
+}
+
+.gazelle-piano-list .piano-card-details > div {
+  min-width: 0;
+  padding: 2px 16px;
+  border-left: 1px solid #edf0f2;
+}
+
+.gazelle-piano-list .piano-card-details > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.gazelle-piano-list .piano-card-details span {
+  margin: 0 0 7px;
+  color: #77808b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.gazelle-piano-list .piano-card-details strong {
+  color: #252b33;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.gazelle-piano-list .piano-card-details > div:last-child strong {
+  color: #4f5965;
+  font-weight: 400;
+}
+
+.gazelle-piano-list .piano-card-actions {
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+}
+
+.gazelle-piano-list .piano-card-actions .clear-request-button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border-color: #d4d9df;
+  border-radius: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.gazelle-piano-list .piano-card-actions .clear-request-button:hover {
+  border-color: #aeb6c0;
+  background: #f7f8fa;
+}
+
+@media (max-width: 900px) {
+  .gazelle-piano-list .piano-card {
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .gazelle-piano-list .piano-card-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  .gazelle-piano-list .piano-card-details > div {
+    padding: 0 12px;
+    border-left: 0;
+  }
+
+  .gazelle-piano-list .piano-card-details > div:nth-child(odd) {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .gazelle-piano-list {
+    gap: 12px;
+  }
+
+  .gazelle-piano-list .piano-card {
+    gap: 18px;
+    padding: 18px;
+    border-radius: 10px;
+  }
+
+  .gazelle-piano-list .piano-card-details {
+    gap: 18px 10px;
+  }
+
+  .gazelle-piano-list .piano-card-details > div {
+    padding: 0;
+  }
+
+  .gazelle-piano-list .piano-card-details span {
+    margin-bottom: 5px;
+    font-size: 10px;
+  }
+
+  .gazelle-piano-list .piano-card-details strong {
+    font-size: 14px;
+  }
+
+  .gazelle-piano-list .piano-card-actions {
+    align-self: stretch;
+    gap: 10px;
+  }
+
+  .gazelle-piano-list .piano-card-actions .clear-request-button {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 360px) {
+  .gazelle-piano-list .piano-card {
+    padding: 15px;
+  }
+
+  .gazelle-piano-list .piano-card-details {
+    gap: 16px 8px;
+  }
+}
