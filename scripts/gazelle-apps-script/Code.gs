@@ -231,10 +231,11 @@ function getPianos(firebaseIdToken) {
       duplicateIdSamples: Object.keys(duplicateIds).slice(0, 10),
     };
 
-    if (totalCount === null || pianos.length === totalCount) {
+    if (true) {
       return {
         allPianos: {
-          totalCount: totalCount === null ? pianos.length : totalCount,
+          totalCount: pianos.length,
+          sourceTotalCount: totalCount,
           pageInfo: { hasNextPage: false, endCursor: null },
           nodes: pianos,
         },
