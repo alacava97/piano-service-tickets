@@ -5,6 +5,26 @@ import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocat
 
 const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
+function normalizeClientSearch(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\\u0300-\\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function getClientSearchText(client) {
+  return normalizeClientSearch([
+    client.name,
+    client.detail,
+    client.searchString,
+    client.kind,
+    client.clientType,
+    client.id,
+  ].filter(Boolean).join(' '));
+}
+
 export default function SettingsPage({ locations, setLocations, loading }) {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState('');
@@ -76,6 +96,8 @@ export default function SettingsPage({ locations, setLocations, loading }) {
             name: String(companyName || personalName || client.id || 'Unnamed client'),
             kind: isOrganization ? 'Company / institution' : 'Private client',
             detail: isOrganization && contactName && contactName !== companyName ? contactName : '',
+            clientType: String(client.clientType || ''),
+            searchString: String(client.searchString || ''),
           };
         }).filter((client) => client.id) : [];
         const sortedClients = clients.sort((a, b) => a.name.localeCompare(b.name));
@@ -146,6 +168,23 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setGazelleClientId('');
     setGazelleClientSearch('');
   }
+
+  const normalizedClientQuery = normalizeClientSearch(gazelleClientSearch);
+  const matchingGazelleClients = normalizedClientQuery
+    ? gazelleClients
+      .map((client) => ({ client, searchText: getClientSearchText(client), normalizedName: normalizeClientSearch(client.name) }))
+      .filter(({ searchText }) => normalizedClientQuery.split(' ').every((term) => searchText.includes(term)))
+      .sort((a, b) => {
+        const aExact = a.normalizedName === normalizedClientQuery ? 0 : 1;
+        const bExact = b.normalizedName === normalizedClientQuery ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+        const aPrefix = a.normalizedName.startsWith(normalizedClientQuery) ? 0 : 1;
+        const bPrefix = b.normalizedName.startsWith(normalizedClientQuery) ? 0 : 1;
+        if (aPrefix !== bPrefix) return aPrefix - bPrefix;
+        return a.client.name.localeCompare(b.client.name);
+      })
+      .map(({ client }) => client)
+    : [];
 
   async function saveLocation(event) {
     event.preventDefault();
@@ -298,32 +337,29 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 autoComplete="off"
                 disabled={clientsLoading}
               />
-              {gazelleClientMenuOpen && gazelleClientSearch.trim() && gazelleClients.length > 0 && (
+              {gazelleClientMenuOpen && normalizedClientQuery && (
                 <div id="gazelle-client-options" className="gazelle-client-options" role="listbox">
-                  {gazelleClients
-                    .filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase()))
-                    .slice(0, 30)
-                    .map((client) => (
-                      <button
-                        key={client.id}
-                        type="button"
-                        className="gazelle-client-option"
-                        role="option"
-                        aria-selected={client.id === gazelleClientId}
-                        onClick={() => {
-                          setGazelleClientId(client.id);
-                          setGazelleClientSearch(client.name);
-                          setGazelleClientMenuOpen(false);
-                        }}
-                      >
-                        <span className="gazelle-client-option-main">
-                          <span className="gazelle-client-option-name">{client.name}</span>
-                          <span className="gazelle-client-option-kind">{client.kind}</span>
-                        </span>
-                        {client.detail && <span className="gazelle-client-option-detail">{client.detail}</span>}
-                      </button>
-                    ))}
-                  {gazelleClients.filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase())).length === 0 && (
+                  {matchingGazelleClients.slice(0, 30).map((client) => (
+                    <button
+                      key={client.id}
+                      type="button"
+                      className="gazelle-client-option"
+                      role="option"
+                      aria-selected={client.id === gazelleClientId}
+                      onClick={() => {
+                        setGazelleClientId(client.id);
+                        setGazelleClientSearch(client.name);
+                        setGazelleClientMenuOpen(false);
+                      }}
+                    >
+                      <span className="gazelle-client-option-main">
+                        <span className="gazelle-client-option-name">{client.name}</span>
+                        <span className="gazelle-client-option-kind">{client.kind}</span>
+                      </span>
+                      {client.detail && <span className="gazelle-client-option-detail">{client.detail}</span>}
+                    </button>
+                  ))}
+                  {matchingGazelleClients.length === 0 && (
                     <p className="settings-help">No matching clients.</p>
                   )}
                 </div>
