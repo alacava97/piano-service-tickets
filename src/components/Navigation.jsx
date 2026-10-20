@@ -12,7 +12,6 @@ export default function Navigation({ path, onNavigate }) {
     ['/technicians', 'Technicians'],
     ['/settings', 'Settings'],
     ['/help', 'Help'],
-    ['/gazelle-test', 'Gazelle API Test'],
   ];
 
   function handleNavigate(event, href) {
