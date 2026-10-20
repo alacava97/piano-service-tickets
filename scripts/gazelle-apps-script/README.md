@@ -4,21 +4,21 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 
 ## Files
 
-- `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, and the Gazelle piano query.
-- `Bridge.html`: cross-origin bridge used by the React proof-of-concept page.
+- `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, Gazelle piano query, and the form-POST endpoint used by the React app.
+- `Bridge.html`: readiness handshake for the Apps Script HTMLService sandbox. Requests are submitted to `doPost` because HTMLService runs in a nested Google-hosted frame and direct `postMessage` RPC is unreliable.
 
 ## One-time setup
 
 1. Open the Google Apps Script project that owns the registered callback URL:
    `https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec`
-2. Replace the project's server code with `Code.gs` from this folder.
-3. Add an HTML file named `Bridge` and copy in `Bridge.html`.
+2. Replace the project's server code with the latest `Code.gs` from this folder, including `doPost(e)`.
+3. Add an HTML file named `Bridge` and copy in the latest `Bridge.html`.
 4. Open **Project Settings → Script Properties** and set:
    - `GAZELLE_APPLICATION_ID`: the Application ID from the Gazelle developer portal.
    - `GAZELLE_APPLICATION_SECRET`: the Application Secret from the Gazelle developer portal. Do not commit this value.
    - `GAZELLE_REDIRECT_URI`: the exact Apps Script web app `/exec` URL shown above.
    - `FIREBASE_WEB_API_KEY`: the existing `VITE_FIREBASE_API_KEY` value from the ticketing app's GitHub repository secrets. This is the Firebase web API key, not a service-account key.
-5. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid.
+5. In **Deploy → Manage deployments**, edit the existing web app deployment, select **New version**, and deploy it. Keep the same deployment URL so the Gazelle callback registration remains valid. Redeploy Apps Script whenever `Code.gs` or `Bridge.html` changes; the GitHub/Firebase deployment does not update Apps Script.
 6. Configure the web app to execute as **you**. The bridge validates the ticketing app's Firebase ID token against Firebase Identity Toolkit and permits only verified `@msteinert.com` accounts. If your Workspace policy permits it, set access to **Anyone** so Gazelle's OAuth redirect and the embedded bridge can load without third-party Google-login cookies; unauthenticated calls cannot retrieve data because each server action verifies the Firebase ID token. If Workspace policy does not allow this access mode, use the broadest permitted mode and test the callback/bridge in Safari.
 7. In the Gazelle developer portal, keep this exact Apps Script URL registered as a callback. The Firebase Hosting callback `https://piano-service-d09e8.web.app/gazelle/callback` is not used by this architecture and can be removed after the Apps Script flow works.
 
