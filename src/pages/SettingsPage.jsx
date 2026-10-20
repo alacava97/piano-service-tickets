@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
-
-const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 import { createLocation, deleteLocation as deleteLocationRecord, setLocationActive, updateLocation } from '../services/locations';
 import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord } from '../services/settings';
+
+const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
 export default function SettingsPage({ locations, setLocations, loading }) {
   const [error, setError] = useState('');
@@ -80,7 +80,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setClientsLoading(true);
     setClientsError('');
     try {
-      if (!auth.currentUser || !bridgeRef.current) throw new Error('Gazelle bridge is not available. Open the Gazelle API Test page once, then return here.');
+      if (!auth.currentUser || !bridgeRef.current) throw new Error('Gazelle bridge is not available. Reload Settings and try again.');
       const idToken = await auth.currentUser.getIdToken();
       const requestId = window.crypto?.randomUUID?.() || String(Date.now());
       requestIdRef.current = requestId;
@@ -151,7 +151,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
           [...current, location].sort((a, b) => a.name.localeCompare(b.name))
         );
       } else {
-        const selectedClient = gazelleClients.find((client) => client.id === gazelleClientId);
+        const selectedClient = gazelleClients.find((client) => client.id === gazelleClientId) || (locations.find((item) => item.id === editingId)?.gazelleClientId === gazelleClientId ? { id: gazelleClientId, name: locations.find((item) => item.id === editingId)?.gazelleClientName || '' } : null);
         await updateLocation(editingId, trimmedName, selectedClient || null);
 
         const oldLocation = locations.find((location) => location.id === editingId);
@@ -255,8 +255,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
               />
             </div>
 
-            <div className="request-card-actions settings-form-actions">
-              <div className="form-field">
+            <div className="form-field">
                 <label htmlFor="gazelle-client">Gazelle client</label>
                 <select id="gazelle-client" value={gazelleClientId} onChange={(event) => setGazelleClientId(event.target.value)} disabled={clientsLoading}>
                   <option value="">No Gazelle client linked</option>
@@ -268,7 +267,6 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 <p className="settings-help">Choose the Gazelle client associated with this location. {clientsLoading ? 'Loading clients…' : ''}</p>
                 {clientsError && <p className="error">{clientsError}</p>}
                 {!clientsLoading && !gazelleClients.length && <button type="button" className="clear-request-button" onClick={loadGazelleClients}>Load Gazelle clients</button>}
-              </div>
             </div>
 
             <div className="request-card-actions settings-form-actions">
@@ -301,6 +299,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
               >
                 <div>
                   <strong>{location.name}</strong>
+                  {location.gazelleClientName && <p className="settings-help">Gazelle client: {location.gazelleClientName}</p>}
                   {location.active === false && (
                     <span className="settings-item-status">Disabled</span>
                   )}
