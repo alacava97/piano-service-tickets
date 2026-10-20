@@ -150,6 +150,8 @@ export default function TicketForm({
     if (saved && mode === 'create') {
       setForm({ ...emptyForm, pianoId: initialPianoId });
       onPianoChange?.(initialPianoId);
+    } else if (saved && mode === 'edit') {
+      onCancel?.();
     }
   }
 
