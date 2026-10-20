@@ -9,8 +9,6 @@ import {
   runTransaction,
   where,
   serverTimestamp,
-  updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 
