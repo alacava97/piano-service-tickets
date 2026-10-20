@@ -9,6 +9,7 @@ export default function Navigation({ path, onNavigate }) {
   const links = [
     ['/active-requests', 'Service Requests'],
     ['/pianos', 'Pianos'],
+    ['/gazelle-pianos', 'Gazelle Pianos'],
     ['/technicians', 'Technicians'],
     ['/settings', 'Settings'],
     ['/help', 'Help'],
