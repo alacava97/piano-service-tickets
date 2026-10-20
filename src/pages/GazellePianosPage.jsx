@@ -163,6 +163,30 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         <p>{filteredPianos.length} of {pianos.length} pianos at active linked locations</p>
       </header>
 
+      <section className="gazelle-active-clients" aria-labelledby="gazelle-active-clients-heading">
+        <h2 id="gazelle-active-clients-heading">Active linked clients</h2>
+        <p>{activeLocations.length} active locations linked to {activeClientNames.size} unique Gazelle clients</p>
+        {activeLocations.length === 0 ? (
+          <p>No active locations have a Gazelle client linked in Settings.</p>
+        ) : (
+          <div className="gazelle-piano-list">
+            {activeLocations
+              .slice()
+              .sort((a, b) => String(a.gazelleClientName || a.name || '').localeCompare(String(b.gazelleClientName || b.name || '')))
+              .map((location) => (
+                <article className="piano-card" key={location.id}>
+                  <div className="piano-card-details">
+                    <div><span>Gazelle Client</span><strong>{location.gazelleClientName || '(name not saved)'}</strong></div>
+                    <div><span>Client ID</span><strong>{location.gazelleClientId}</strong></div>
+                    <div><span>Location</span><strong>{location.name || '—'}</strong></div>
+                    <div><span>Status</span><strong>{location.active === false ? 'Inactive' : 'Active'}</strong></div>
+                  </div>
+                </article>
+              ))}
+          </div>
+        )}
+      </section>
+
       <div className="piano-record-actions">
         <div className="piano-search">
           <input
