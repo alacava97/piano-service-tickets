@@ -139,28 +139,38 @@ export async function createTickets({
 }
 
 export async function clearTicket(ticket, entry) {
-  const batch = writeBatch(db);
   const ticketRef = doc(db, 'serviceRequests', ticket.id);
   const entryRef = entry
     ? doc(collection(db, 'serviceRequests', ticket.id, 'timeEntries'))
     : null;
+  const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+  const lockRef = isTuning
+    ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
+    : null;
 
-  if (entry) {
-    batch.set(entryRef, {
-      hours: entry.hours,
-      technicianId: entry.technicianId,
-      workedAt: entry.workedAt,
-      serviceNotes: entry.serviceNotes,
-      loggedAt: serverTimestamp(),
+  await runTransaction(db, async (transaction) => {
+    const lockSnapshot = lockRef ? await transaction.get(lockRef) : null;
+
+    if (entry) {
+      transaction.set(entryRef, {
+        hours: entry.hours,
+        technicianId: entry.technicianId,
+        workedAt: entry.workedAt,
+        serviceNotes: entry.serviceNotes,
+        loggedAt: serverTimestamp(),
+      });
+    }
+
+    transaction.update(ticketRef, {
+      status: 'cleared',
+      clearedAt: serverTimestamp(),
     });
-  }
 
-  batch.update(ticketRef, {
-    status: 'cleared',
-    clearedAt: serverTimestamp(),
+    // Only remove this request's lock; never release another active request's lock.
+    if (lockSnapshot?.exists() && lockSnapshot.data().requestId === ticket.id) {
+      transaction.delete(lockRef);
+    }
   });
-
-  await batch.commit();
 
   return entry
     ? {
@@ -196,18 +206,24 @@ export async function logTicketTime(ticketId, entry) {
 
 export async function reopenTicket(ticket) {
   await runTransaction(db, async (transaction) => {
-    if (ticket.isTuning === true || ticket.serviceType === 'Tuning') {
-      const lockRef = doc(
-        db,
-        'activeServiceRequests',
-        `${ticket.pianoId}__${ticket.serviceType}`
-      );
-      const lockSnapshot = await transaction.get(lockRef);
+    const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+    const lockRef = isTuning
+      ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
+      : null;
+    const lockSnapshot = lockRef ? await transaction.get(lockRef) : null;
+    const lockOwnerId = lockSnapshot?.exists() ? lockSnapshot.data().requestId : null;
+    const lockOwnerRef = lockOwnerId && lockOwnerId !== ticket.id
+      ? doc(db, 'serviceRequests', lockOwnerId)
+      : null;
+    const lockOwnerSnapshot = lockOwnerRef ? await transaction.get(lockOwnerRef) : null;
 
-      if (lockSnapshot.exists()) {
-        throw new Error('Another active tuning request already exists for this piano.');
-      }
+    if (lockOwnerId && lockOwnerId !== ticket.id &&
+        lockOwnerSnapshot?.exists() && lockOwnerSnapshot.data().status === 'open') {
+      throw new Error('Another active tuning request already exists for this piano.');
+    }
 
+    // Repair a stale lock left by an older close operation, or reuse this ticket's lock.
+    if (isTuning) {
       transaction.set(lockRef, {
         requestId: ticket.id,
         pianoId: ticket.pianoId,
