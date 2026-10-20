@@ -310,6 +310,27 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           note: form.notes.trim(),
           submitterName,
         })));
+
+        // A trigger can contain several service types. Preserve existing active
+        // requests by appending an update, while creating any triggered types
+        // that do not yet have an active request.
+        const existingTypeNames = new Set(matchingRequests.map((ticket) => ticket.serviceType));
+        const missingTypes = context.generatedTypes.filter((type) => !existingTypeNames.has(type));
+        if (missingTypes.length) {
+          const date = new Date();
+          date.setDate(date.getDate() + context.defaultDueDays);
+          const defaultDueDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+          await createTickets({
+            pianoId: form.pianoId,
+            serviceTypes: missingTypes,
+            dueDate: form.dueDate || defaultDueDate,
+            priority: form.priority,
+            notes: form.notes.trim(),
+            submitterName,
+            requestConfirmationEmail: form.requestConfirmationEmail,
+            serviceTypeSettings,
+          });
+        }
       } else if (context.existingTicket) {
         await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
