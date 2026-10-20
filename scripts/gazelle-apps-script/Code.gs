@@ -155,7 +155,7 @@ function getClients(firebaseIdToken) {
   const seenCursors = {};
 
   do {
-    const query = 'query GetClients($after: String) { allClients(first: 100, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName company clientType searchString defaultContact { firstName lastName } } } }';
+    const query = 'query GetClients($after: String) { allClients(first: 100, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName clientType searchString defaultContact { firstName lastName } } } }';
     const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
       method: 'post',
       contentType: 'application/json',
