@@ -12,47 +12,41 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
     if (!user || !ticket?.id) return;
 
     const recipients = technicians
-    .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
-    .map((technician) => String(technician.email || '').trim())
-    .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
+      .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
+      .map((technician) => String(technician.email || '').trim())
+      .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
 
     const idToken = await user.getIdToken();
-    const payload = {
-    action: 'notifyServiceRequest',
-    requestId: `${eventType}-${ticket.id}-${Date.now()}`,
-    idToken,
-    eventType,
-    ticket: {
-      id: ticket.id,
-      piano: ticket.piano || null,
-      serviceType: ticket.serviceType || '',
-      otherServiceType: ticket.otherServiceType || '',
-      dueDate: ticket.dueDate || '',
-      priority: ticket.priority ?? '',
-      notes: ticket.notes || '',
-      status: ticket.status || '',
-      createdAt: ticket.createdAt || null,
-      clearedAt: ticket.clearedAt || null,
-      submitterName: ticket.submitterName || '',
-      submitterEmail: ticket.submitterEmail || '',
-      requestConfirmationEmail: ticket.requestConfirmationEmail === true,
-      timeEntries: ticket.timeEntries || [],
-    },
-    recipients,
-  };
+    const requestId = `${eventType}-${ticket.id}-${Date.now()}`;
+    const notification = {
+      eventType,
+      ticket: {
+        id: ticket.id,
+        piano: ticket.piano || null,
+        serviceType: ticket.serviceType || '',
+        otherServiceType: ticket.otherServiceType || '',
+        dueDate: ticket.dueDate || '',
+        priority: ticket.priority ?? '',
+        notes: ticket.notes || '',
+        status: ticket.status || '',
+        createdAt: ticket.createdAt || null,
+        clearedAt: ticket.clearedAt || null,
+        submitterName: ticket.submitterName || '',
+        submitterEmail: ticket.submitterEmail || '',
+        requestConfirmationEmail: ticket.requestConfirmationEmail === true,
+        timeEntries: ticket.timeEntries || [],
+      },
+      recipients,
+    };
 
-  // Apps Script's web app accepts form POSTs; no-cors avoids a cross-origin
-  // preflight. The server validates the Firebase ID token before sending mail.
+    // Apps Script accepts form POSTs; no-cors avoids a cross-origin preflight.
+    // The server validates the Firebase ID token before sending any email.
     const form = new URLSearchParams({
-    action: payload.action,
-    requestId: payload.requestId,
-    idToken: payload.idToken,
-    notification: JSON.stringify({
-      eventType: payload.eventType,
-      ticket: payload.ticket,
-      recipients: payload.recipients,
-    }),
-  });
+      action: 'notifyServiceRequest',
+      requestId,
+      idToken,
+      notification: JSON.stringify(notification),
+    });
 
     await fetch(SCRIPT_URL, {
       method: 'POST',
@@ -61,6 +55,7 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       body: form.toString(),
     });
   } catch (error) {
+    // Notification delivery should not make a successful request action look failed.
     console.warn('Service request email notification could not be sent.', error);
   }
 }
