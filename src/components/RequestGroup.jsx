@@ -31,6 +31,7 @@ function RequestCard({
   technicians,
   onClear,
   clearingId,
+  actionStage,
   onUpdate,
   updatingId,
   onDelete,
@@ -56,6 +57,7 @@ function RequestCard({
         onSubmit={(entry) => onClear(request.id, entry)}
         onCancel={() => setClearingRequestId('')}
         saving={clearingId === request.id}
+        submissionStage={actionStage?.ticketId === request.id ? actionStage.message : ''}
         submitLabel="Clear Request"
       />
     );
@@ -68,6 +70,7 @@ function RequestCard({
         onSubmit={(entry) => onLogTime(request.id, entry)}
         onCancel={() => setLoggingRequestId('')}
         saving={loggingId === request.id}
+        submissionStage={actionStage?.ticketId === request.id ? actionStage.message : ''}
         submitLabel="Log Hours"
       />
     );
@@ -273,6 +276,7 @@ export default function RequestGroup({
                     technicians={technicians}
                     onClear={onClear}
                     clearingId={clearingId}
+                    actionStage={actionStage}
                     onUpdate={onUpdate}
                     updatingId={updatingId}
                     onDelete={onDelete}
@@ -337,6 +341,7 @@ export default function RequestGroup({
                       technicians={technicians}
                       onClear={onClear}
                       clearingId={clearingId}
+                      actionStage={actionStage}
                       onUpdate={onUpdate}
                       updatingId={updatingId}
                       onDelete={onDelete}
