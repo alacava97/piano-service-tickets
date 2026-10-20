@@ -15,6 +15,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [dueDateSaving, setDueDateSaving] = useState(false);
   const [gazelleClientId, setGazelleClientId] = useState('');
   const [gazelleClientSearch, setGazelleClientSearch] = useState('');
+  const [gazelleClientMenuOpen, setGazelleClientMenuOpen] = useState(false);
   const [gazelleClients, setGazelleClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(false);
   const [clientsError, setClientsError] = useState('');
@@ -278,11 +279,12 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 onChange={(event) => {
                   setGazelleClientSearch(event.target.value);
                   setGazelleClientId('');
+                  setGazelleClientMenuOpen(true);
                 }}
                 autoComplete="off"
                 disabled={clientsLoading}
               />
-              {gazelleClientSearch.trim() && gazelleClients.length > 0 && (
+              {gazelleClientMenuOpen && gazelleClientSearch.trim() && gazelleClients.length > 0 && (
                 <div id="gazelle-client-options" className="gazelle-client-options" role="listbox">
                   {gazelleClients
                     .filter((client) => client.name.toLowerCase().includes(gazelleClientSearch.trim().toLowerCase()))
@@ -297,6 +299,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                         onClick={() => {
                           setGazelleClientId(client.id);
                           setGazelleClientSearch(client.name);
+                          setGazelleClientMenuOpen(false);
                         }}
                       >
                         {client.name}
@@ -309,7 +312,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
               )}
               <div className="settings-client-selection">
                 {gazelleClientId ? (
-                  <button type="button" className="clear-request-button" onClick={() => { setGazelleClientId(''); setGazelleClientSearch(''); }}>
+                  <button type="button" className="clear-request-button" onClick={() => { setGazelleClientId(''); setGazelleClientSearch(''); setGazelleClientMenuOpen(false); }}>
                     Clear linked client
                   </button>
                 ) : gazelleClientSearch && locations.find((item) => item.id === editingId)?.gazelleClientId ? (
