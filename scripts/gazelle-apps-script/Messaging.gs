@@ -145,7 +145,7 @@ function formatWorkEntries_(entries) {
   return entries.map((entry, index) => [
     (index + 1) + '.',
     'Technician: ' + String(entry.technicianName || entry.technicianId || 'Not recorded'),
-    'Date worked: ' + String(entry.workedAt || 'Not recorded'),
+    'Date worked: ' + formatCompletionDate_(entry.workedAt || entry.loggedAt),
     'Hours: ' + String(entry.hours ?? 'Not recorded'),
     'Work notes: ' + String(entry.serviceNotes || 'None'),
   ].join('\n')).join('\n\n');
