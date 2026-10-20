@@ -90,17 +90,60 @@ export async function createTickets({
     doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`)
   );
 
-  await runTransaction(db, async (transaction) => {
-    const lockSnapshots = await Promise.all(lockRefs.map((lockRef) => transaction.get(lockRef)));
+  const createdOrUpdated = new Map();
 
-    if (lockSnapshots.some((lockSnapshot) => lockSnapshot.exists())) {
-      throw new Error(
-        'An active tuning request already exists for this piano. Please add a note or additional due date to the existing request instead.'
-      );
-    }
+  await runTransaction(db, async (transaction) => {
+    // Read all lock documents first, then read the request documents they reference.
+    const lockSnapshots = await Promise.all(lockRefs.map((lockRef) => transaction.get(lockRef)));
+    const owners = await Promise.all(lockSnapshots.map(async (snapshot) => {
+      if (!snapshot.exists()) return null;
+      const requestId = snapshot.data().requestId;
+      if (!requestId) return { requestId: null, ref: null, snapshot: null };
+      const ref = doc(db, 'serviceRequests', requestId);
+      const requestSnapshot = await transaction.get(ref);
+      return { requestId, ref, snapshot: requestSnapshot };
+    }));
+
+    const activeByType = new Map();
+    tuningServiceTypes.forEach((serviceType, index) => {
+      const lockSnapshot = lockSnapshots[index];
+      const owner = owners[index];
+      const active = owner?.snapshot?.exists() && owner.snapshot.data().status === 'open' &&
+        (owner.snapshot.data().isTuning === true || owner.snapshot.data().serviceType === serviceType) &&
+        owner.snapshot.data().pianoId === pianoId;
+
+      if (active) {
+        activeByType.set(serviceType, { ref: owner.ref, data: owner.snapshot.data() });
+      } else if (lockSnapshot.exists()) {
+        // A lock with no matching open request is stale; replace it below.
+        transaction.delete(lockRefs[index]);
+      }
+    });
 
     serviceTypes.forEach((serviceType, index) => {
-      transaction.set(ticketRefs[index], {
+      const existing = activeByType.get(serviceType);
+      if (existing) {
+        // Keep one active request and record this submission as an update to it.
+        const updateRef = doc(collection(db, 'serviceRequests', existing.ref.id, 'updates'));
+        transaction.set(updateRef, {
+          dueDate: dueDate || '',
+          note: notes?.trim() || 'Additional request submitted.',
+          submitterName: submitterName?.trim() || '',
+          submitterEmail: submitterEmail?.trim() || '',
+          createdAt: serverTimestamp(),
+        });
+        createdOrUpdated.set(serviceType, {
+          id: existing.ref.id,
+          pianoId,
+          serviceType,
+          status: 'open',
+          mergedIntoExisting: true,
+        });
+        return;
+      }
+
+      const ticketRef = ticketRefs[index];
+      transaction.set(ticketRef, {
         pianoId,
         serviceType,
         isTuning: serviceTypeSettings.find((item) => item.name === serviceType)?.isTuning === true || (!serviceTypeSettings.length && serviceType === 'Tuning'),
@@ -119,21 +162,24 @@ export async function createTickets({
       if (tuningServiceTypes.includes(serviceType)) {
         const lockRef = doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`);
         transaction.set(lockRef, {
-          requestId: ticketRefs[index].id,
+          requestId: ticketRef.id,
           pianoId,
           serviceType,
           createdAt: serverTimestamp(),
         });
       }
+
+      createdOrUpdated.set(serviceType, {
+        id: ticketRef.id,
+        pianoId,
+        serviceType,
+        status: 'open',
+        mergedIntoExisting: false,
+      });
     });
   });
 
-  return serviceTypes.map((serviceType, index) => ({
-    id: ticketRefs[index].id,
-    pianoId,
-    serviceType,
-    status: 'open',
-  }));
+  return serviceTypes.map((serviceType) => createdOrUpdated.get(serviceType));
 }
 
 export async function clearTicket(ticket, entry) {
