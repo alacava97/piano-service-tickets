@@ -6,7 +6,7 @@ function getLocalDateTimeValue(date = new Date()) {
   return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
 }
 
-export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel, submissionStage = '' }) {
+export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel, submissionStage = '', allowClearWithoutEntry = false }) {
   const [hours, setHours] = useState('');
   const [technicianId, setTechnicianId] = useState('');
   const [workedAt, setWorkedAt] = useState(getLocalDateTimeValue());
@@ -15,6 +15,13 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
 
   async function submit(event) {
     event.preventDefault();
+
+    // Existing logged hours allow a request to be closed without creating another entry.
+    if (!hours && allowClearWithoutEntry) {
+      const saved = await onSubmit(null);
+      if (saved) onCancel();
+      return;
+    }
 
     const parsedHours = Number(hours);
     if (!hours || !Number.isFinite(parsedHours) || parsedHours <= 0) {
@@ -44,6 +51,10 @@ export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians,
 
   return (
     <form className="clear-request-form" onSubmit={submit}>
+      {allowClearWithoutEntry && (
+        <p className="form-notice">Hours are already logged for this request. Leave Hours spent blank to close it without adding another work-log entry.</p>
+      )}
+
       <div className="form-row">
         <div className="form-field">
           <label htmlFor={`hours-spent-${submitLabel}`}>Hours spent</label>
