@@ -149,41 +149,71 @@ function getPianos(firebaseIdToken) {
 function getClients(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
   const accessToken = getGazelleAccessToken_();
-  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + accessToken },
-    payload: JSON.stringify({
-      query: 'query GetClients { allClients(first: 100) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName defaultContact { firstName lastName } } } }',
-    }),
-    muteHttpExceptions: true,
+  const allClients = [];
+  let after = null;
+  let totalCount = null;
+  const seenCursors = {};
+
+  do {
+    const query = 'query GetClients($after: String) { allClients(first: 100, after: $after) { totalCount pageInfo { hasNextPage endCursor } nodes { id companyName type defaultContact { firstName lastName } } } }';
+    const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify({ query: query, variables: { after: after } }),
+      muteHttpExceptions: true,
+    });
+
+    const status = response.getResponseCode();
+    let parsed;
+    try {
+      parsed = JSON.parse(response.getContentText());
+    } catch (error) {
+      throw new Error('Gazelle returned a non-JSON client response (HTTP ' + status + ').');
+    }
+    if (status < 200 || status >= 300) {
+      throw new Error('Gazelle rejected the client query (HTTP ' + status + ').');
+    }
+    if (parsed.errors && parsed.errors.length) {
+      throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+    }
+
+    const data = parsed.data || parsed;
+    const connection = data.allClients;
+    if (!connection || !Array.isArray(connection.nodes)) {
+      throw new Error('Gazelle returned an unexpected client-list response.');
+    }
+
+    if (totalCount === null && Number.isFinite(Number(connection.totalCount))) {
+      totalCount = Number(connection.totalCount);
+    }
+    allClients.push.apply(allClients, connection.nodes);
+
+    const pageInfo = connection.pageInfo || {};
+    if (!pageInfo.hasNextPage) break;
+    const nextCursor = pageInfo.endCursor;
+    if (!nextCursor || seenCursors[nextCursor]) {
+      throw new Error('Gazelle client pagination did not return a new cursor.');
+    }
+    seenCursors[nextCursor] = true;
+    after = nextCursor;
+  } while (true);
+
+  const clients = allClients.map((client) => {
+    const contact = client.defaultContact || {};
+    const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
+    return Object.assign({}, client, {
+      name: String(client.companyName || contactName || 'Unnamed client').trim(),
+    });
   });
 
-  const status = response.getResponseCode();
-  let parsed;
-  try {
-    parsed = JSON.parse(response.getContentText());
-  } catch (error) {
-    throw new Error('Gazelle returned a non-JSON client response (HTTP ' + status + ').');
-  }
-  if (status < 200 || status >= 300) {
-    throw new Error('Gazelle rejected the client query (HTTP ' + status + ').');
-  }
-  if (parsed.errors && parsed.errors.length) {
-    throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
-  }
-  const data = parsed.data || parsed;
-  const connection = data.allClients;
-  if (connection && Array.isArray(connection.nodes)) {
-    connection.nodes = connection.nodes.map((client) => {
-      const contact = client.defaultContact || {};
-      const contactName = [contact.firstName, contact.lastName].filter(Boolean).join(' ').trim();
-      return Object.assign({}, client, {
-        name: String(client.companyName || contactName || 'Unnamed client').trim(),
-      });
-    });
-  }
-  return data;
+  return {
+    allClients: {
+      totalCount: totalCount === null ? clients.length : totalCount,
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: clients,
+    },
+  };
 }
 
 function getConnectionStatus(firebaseIdToken) {
