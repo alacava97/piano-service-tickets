@@ -46,6 +46,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submissionStage, setSubmissionStage] = useState('');
+  const [requestActionStage, setRequestActionStage] = useState({ ticketId: '', message: '' });
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [serviceTypeSettings, setServiceTypeSettings] = useState([]);
   const [selectedPianoId, setSelectedPianoId] = useState(externalPiano?.id || pianoId);
@@ -227,6 +228,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   async function clearRequest(ticketId, entry) {
     setError('');
     setClearingId(ticketId);
+    setRequestActionStage({ ticketId, message: entry ? 'Saving work log to the database…' : 'Updating request status…' });
     try {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
@@ -242,6 +244,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         clearedAt: new Date(),
         timeEntries: workLog,
       };
+      setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
       await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
       setTickets((current) => current.map((item) => item.id === ticketId
         ? { ...item, ...clearedTicket, clearedAt: { toDate: () => new Date() } }
@@ -250,12 +253,13 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     } catch (actionError) {
       setError(actionError.message || 'Unable to clear the service request.');
       return false;
-    } finally { setClearingId(''); }
+    } finally { setClearingId(''); setRequestActionStage({ ticketId: '', message: '' }); }
   }
 
   async function logTime(ticketId, entry) {
     setError('');
     setLoggingId(ticketId);
+    setRequestActionStage({ ticketId, message: 'Saving work log to the database…' });
     try {
       const timeEntry = await logTicketTime(ticketId, entry);
       setTickets((current) => current.map((item) => item.id === ticketId
@@ -265,7 +269,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     } catch (actionError) {
       setError(actionError.message || 'Unable to log service time.');
       return false;
-    } finally { setLoggingId(''); }
+    } finally { setLoggingId(''); setRequestActionStage({ ticketId: '', message: '' }); }
   }
 
   async function reopenRequest(ticketId) {
@@ -320,9 +324,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     setError('');
     setSuccess('');
     setSubmitting(true);
-    setSubmissionStage('Processing request…');
+    setSubmissionStage('Writing request to the database…');
     try {
-      setSubmissionStage('Saving request to the database…');
       if (context.existingGeneratedTicket) {
         const matchingRequests = context.existingGeneratedTickets?.length
           ? context.existingGeneratedTickets
@@ -385,7 +388,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         createdTicketIds.push(...createdTickets.map((item) => item.id));
       }
 
-      setSubmissionStage('Refreshing the service request list…');
+      setSubmissionStage('Updating the service request list…');
       const refreshedTickets = await getTickets();
       setTickets(refreshedTickets);
       setSubmissionStage('Sending email notifications…');
@@ -574,6 +577,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
                       active={group.key === 'active'}
                       onClear={clearRequest}
                       clearingId={clearingId}
+                      actionStage={requestActionStage}
                       onUpdate={updateRequest}
                       updatingId={updatingId}
                       onDelete={deleteRequest}
