@@ -143,6 +143,7 @@ function getPianos(firebaseIdToken) {
               model
               serialNumber
               year
+              calculatedNextService
               type
               size
               location
@@ -232,6 +233,7 @@ function getPianos(firebaseIdToken) {
     };
 
     if (true) {
+      attachLastTunedDates_(pianos, accessToken);
       return {
         allPianos: {
           totalCount: pianos.length,
@@ -255,6 +257,75 @@ function getPianos(firebaseIdToken) {
     (lastDiagnostic.duplicateIdSamples.length ? ' (sample IDs: ' + lastDiagnostic.duplicateIdSamples.join(', ') + ')' : '') +
     '. See Apps Script execution logs for per-attempt diagnostics.'
   );
+}
+
+/**
+ * Adds the most recent completed tuning date to each piano.
+ * The next service due date is supplied by calculatedNextService on the piano.
+ */
+function attachLastTunedDates_(pianos, accessToken) {
+  const pianoIds = new Set(pianos.filter((p) => p && p.id != null).map((p) => String(p.id)));
+  const found = new Set();
+  const latestByPiano = new Map();
+  let after = null;
+  const seenCursors = {};
+
+  // Results are newest first, so the first qualifying event per piano is its latest tuning.
+  while (found.size < pianoIds.size) {
+    const query = `
+      query GetCompletedTuningEvents($after: String) {
+        allEventsBatched(first: 100, after: $after, filters: { appointmentIsTuning: true, status: [COMPLETE] }, sortBy: [START_DESC]) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            start
+            allEventPianos { nodes { piano { id } } }
+            allServiceItems { nodes { isTuning piano { id } } }
+          }
+        }
+      }
+    `;
+    const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify({ query: query, variables: { after: after } }),
+      muteHttpExceptions: true,
+    });
+    const status = response.getResponseCode();
+    let parsed;
+    try { parsed = JSON.parse(response.getContentText()); }
+    catch (error) { throw new Error('Gazelle returned a non-JSON tuning-history response (HTTP ' + status + ').'); }
+    if (status < 200 || status >= 300) throw new Error('Gazelle rejected the tuning-history query (HTTP ' + status + ').');
+    if (parsed.errors && parsed.errors.length) throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+    const connection = (parsed.data || parsed).allEventsBatched;
+    if (!connection || !Array.isArray(connection.nodes)) throw new Error('Gazelle returned an unexpected tuning-history response.');
+
+    connection.nodes.forEach((event) => {
+      const tuningItems = (event.allServiceItems && event.allServiceItems.nodes || []).filter((item) => item && item.isTuning === true);
+      if (!tuningItems.length || !event.start) return;
+      const servicePianoIds = tuningItems.map((item) => item.piano && item.piano.id != null ? String(item.piano.id) : "").filter(Boolean);
+      const eventPianoIds = (event.allEventPianos && event.allEventPianos.nodes || []).map((item) => item.piano && item.piano.id != null ? String(item.piano.id) : "").filter(Boolean);
+      const associatedIds = servicePianoIds.length ? servicePianoIds : eventPianoIds;
+      const date = String(event.start).slice(0, 10);
+      associatedIds.forEach((id) => {
+        if (pianoIds.has(id) && !found.has(id)) {
+          latestByPiano.set(id, date);
+          found.add(id);
+        }
+      });
+    });
+
+    const pageInfo = connection.pageInfo || {};
+    if (!pageInfo.hasNextPage) break;
+    const nextCursor = pageInfo.endCursor;
+    if (!nextCursor || seenCursors[nextCursor]) throw new Error('Gazelle tuning-history pagination did not return a new cursor.');
+    seenCursors[nextCursor] = true;
+    after = nextCursor;
+  }
+
+  pianos.forEach((piano) => {
+    if (piano && piano.id != null) piano.lastTuned = latestByPiano.get(String(piano.id)) || null;
+  });
 }
 
 /** Retrieve Gazelle client records for location mapping. */
