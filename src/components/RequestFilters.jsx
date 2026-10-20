@@ -1,10 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 
-export default function RequestFilters({ pianos, onChange, viewMode, onViewModeChange }) {
+export default function RequestFilters({ pianos, tickets = [], onChange, viewMode, onViewModeChange }) {
   const [location, setLocation] = useState('');
   const [make, setMake] = useState('');
   const [model, setModel] = useState('');
-  const [serviceCategory, setServiceCategory] = useState('');
+  const [team, setTeam] = useState('');
+  const [serviceType, setServiceType] = useState('');
+
+  const serviceTypes = useMemo(
+    () => [...new Set(tickets.map((ticket) => ticket.serviceType).filter(Boolean))].sort((a, b) =>
+      String(a).localeCompare(String(b))
+    ),
+    [tickets]
+  );
 
   const locations = useMemo(
     () => [...new Set(pianos.map((piano) => piano.location).filter(Boolean))].sort((a, b) =>
@@ -37,8 +45,8 @@ export default function RequestFilters({ pianos, onChange, viewMode, onViewModeC
   }, [model, models]);
 
   useEffect(() => {
-    onChange({ location, make, model, serviceCategory });
-  }, [location, make, model, serviceCategory, onChange]);
+    onChange({ location, make, model, team, serviceType });
+  }, [location, make, model, team, serviceType, onChange]);
 
   return (
     <div className="request-filters">
@@ -47,16 +55,30 @@ export default function RequestFilters({ pianos, onChange, viewMode, onViewModeC
         <button type="button" className={viewMode === 'piano' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'piano'} onClick={() => onViewModeChange('piano')}>Group by Piano</button>
       </div>
       <div className="form-field">
-        <label htmlFor="request-filter-service-category">Service</label>
+        <label htmlFor="request-filter-team">Team</label>
         <select
-          id="request-filter-service-category"
-          value={serviceCategory}
-          onChange={(event) => setServiceCategory(event.target.value)}
+          id="request-filter-team"
+          value={team}
+          onChange={(event) => setTeam(event.target.value)}
         >
-          <option value="">All service types</option>
+          <option value="">All teams</option>
           <option value="tech">Tech</option>
           <option value="case">Case</option>
           <option value="other">Other</option>
+        </select>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="request-filter-service-type">Service Type</label>
+        <select
+          id="request-filter-service-type"
+          value={serviceType}
+          onChange={(event) => setServiceType(event.target.value)}
+        >
+          <option value="">All service types</option>
+          {serviceTypes.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
         </select>
       </div>
 
