@@ -10,11 +10,11 @@
         const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
 
         function send(message) {
-          window.parent.postMessage(message, APP_ORIGIN);
+          window.top.postMessage(message, APP_ORIGIN);
         }
 
         window.addEventListener('message', function (event) {
-          if (event.origin !== APP_ORIGIN || event.source !== window.parent) return;
+          if (event.origin !== APP_ORIGIN || event.source !== window.top) return;
 
           const request = event.data || {};
           if (typeof request.requestId !== 'string' || typeof request.idToken !== 'string') return;
