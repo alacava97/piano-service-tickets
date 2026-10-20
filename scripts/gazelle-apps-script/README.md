@@ -44,7 +44,7 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 - The Gazelle application secret and access/refresh tokens are stored in Apps Script Script Properties, not in the React bundle or this repository.
 - The Apps Script backend verifies the Firebase ID token server-side and enforces verified `@msteinert.com` email.
 - OAuth state is random, one-time, and expires after ten minutes.
-- The refresh reuses the full paginated `allPianos` query and the completed-tuning event query already in `Code.gs`. It refuses to update the cache when the returned piano count does not match Gazelle's `totalCount`, or when IDs are missing or duplicated.
+- The refresh reuses the full paginated `allPianos` query and the completed-tuning event query already in `Code.gs`. It refuses to update the cache when pagination returns fewer or more raw records than Gazelle's `totalCount`, or when IDs are missing. Duplicate IDs are deduplicated as in the existing live page.
 - The refresh writes only the dedicated `gazellePianosCache` collection and its `gazellePianoCacheMetadata/current` status document. After a complete successful Gazelle fetch, stale cache documents are removed; service-request and normal piano collections are not changed.
 - Cache writes are made in batches. If Gazelle pagination is incomplete or duplicate IDs are detected, the refresh fails before writing a new snapshot. Do not remove the Firestore IAM role or `cloud-platform` scope while the scheduled trigger is in use.
 - Token refresh is attempted when the access token is expired or close to expiry. If Gazelle does not issue refresh tokens for this app, reconnect when the access token expires.
