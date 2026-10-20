@@ -1,0 +1,287 @@
+/**
+ * Gazelle OAuth + GraphQL bridge for the Piano Service Ticketing app.
+ *
+ * This runs as a Google Apps Script web app. It does not require Firebase
+ * Cloud Functions, Google Cloud billing, or changes to the React app's env vars.
+ *
+ * Configure Script Properties:
+ *   GAZELLE_APPLICATION_ID
+ *   GAZELLE_APPLICATION_SECRET
+ *   GAZELLE_REDIRECT_URI       exact deployed Apps Script /exec URL
+ *   FIREBASE_WEB_API_KEY       existing Firebase web API key
+ *
+ * The OAuth token is stored only in Script Properties. Access to the web app
+ * should be limited to your Workspace domain, where Apps Script permits it.
+ */
+
+const GAZELLE_AUTHORIZE_URL = 'https://gazelleapp.io/developer/oauth/authorize';
+const GAZELLE_TOKEN_URL = 'https://gazelleapp.io/developer/oauth/token';
+const GAZELLE_GRAPHQL_URL = 'https://gazelleapp.io/graphql/private';
+const APP_ORIGIN = 'https://piano-service-d09e8.web.app';
+const ALLOWED_EMAIL_DOMAIN = 'msteinert.com';
+const TOKEN_REFRESH_SKEW_MS = 5 * 60 * 1000;
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+
+  if (params.code || params.error) {
+    return handleOAuthCallback_(params);
+  }
+
+  if (params.embed === '1') {
+    return HtmlService.createHtmlOutputFromFile('Bridge')
+      .setTitle('Gazelle connection bridge')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="font:16px system-ui;padding:24px"><h1>Gazelle integration service</h1>' +
+    '<p>This endpoint is used by the Piano Service Ticketing app. Open the app and use Gazelle API Test.</p></body></html>'
+  );
+}
+
+/**
+ * OAuth start is initiated by the bridge after it validates the signed-in
+ * Firebase user's ID token. State is one-time and expires after 10 minutes.
+ */
+function beginAuthorization(firebaseIdToken) {
+  requireAllowedUser_(firebaseIdToken);
+
+  const state = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('gazelle_oauth_state_' + state, '1', 600);
+
+  const props = PropertiesService.getScriptProperties();
+  const clientId = requiredProperty_(props, 'GAZELLE_APPLICATION_ID');
+  const redirectUri = requiredProperty_(props, 'GAZELLE_REDIRECT_URI');
+
+  const query = [
+    ['client_id', clientId],
+    ['redirect_uri', redirectUri],
+    ['response_type', 'code'],
+    ['state', state],
+  ].map(([key, value]) => encodeURIComponent(key) + '=' + encodeURIComponent(value)).join('&');
+
+  return { authorizationUrl: GAZELLE_AUTHORIZE_URL + '?' + query };
+}
+
+/**
+ * Called by the embedded bridge via google.script.run.
+ * Only returns piano data after validating a current Firebase ID token.
+ */
+function getPianos(firebaseIdToken) {
+  requireAllowedUser_(firebaseIdToken);
+  const accessToken = getGazelleAccessToken_();
+
+  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({
+      query: 'query GetPianos { allPianos(first: 10) { totalCount pageInfo { hasNextPage endCursor } nodes { id referenceId make model serialNumber year type size location status lifecycleState notes } } }',
+    }),
+    muteHttpExceptions: true,
+  });
+
+  const status = response.getResponseCode();
+  const body = response.getContentText();
+  let parsed;
+  try {
+    parsed = JSON.parse(body);
+  } catch (error) {
+    throw new Error('Gazelle returned a non-JSON response (HTTP ' + status + ').');
+  }
+
+  if (status < 200 || status >= 300) {
+    const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
+    throw new Error('Gazelle rejected the piano query: ' + detail);
+  }
+
+  if (parsed.errors && parsed.errors.length) {
+    throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+  }
+
+  return parsed.data || parsed;
+}
+
+function getConnectionStatus(firebaseIdToken) {
+  requireAllowedUser_(firebaseIdToken);
+  const props = PropertiesService.getScriptProperties();
+  const accessToken = props.getProperty('GAZELLE_ACCESS_TOKEN');
+  const expiresAt = Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0');
+  return {
+    connected: Boolean(accessToken && expiresAt > Date.now()),
+    expiresAt: expiresAt || null,
+  };
+}
+
+function handleOAuthCallback_(params) {
+  if (params.error) {
+    return callbackPage_(false, 'Gazelle authorization was not completed: ' + safeText_(params.error));
+  }
+
+  const code = String(params.code || '');
+  const state = String(params.state || '');
+  if (!code || !state || state.length > 200) {
+    return callbackPage_(false, 'The authorization response was missing required information.');
+  }
+
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'gazelle_oauth_state_' + state;
+  if (cache.get(cacheKey) !== '1') {
+    return callbackPage_(false, 'This authorization request expired or was already used. Return to the app and try again.');
+  }
+  cache.remove(cacheKey);
+
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const response = UrlFetchApp.fetch(GAZELLE_TOKEN_URL, {
+      method: 'post',
+      contentType: 'application/x-www-form-urlencoded',
+      payload: {
+        client_id: requiredProperty_(props, 'GAZELLE_APPLICATION_ID'),
+        client_secret: requiredProperty_(props, 'GAZELLE_APPLICATION_SECRET'),
+        code: code,
+        grant_type: 'authorization_code',
+        redirect_uri: requiredProperty_(props, 'GAZELLE_REDIRECT_URI'),
+      },
+      muteHttpExceptions: true,
+    });
+
+    const status = response.getResponseCode();
+    let tokens;
+    try {
+      tokens = JSON.parse(response.getContentText());
+    } catch (error) {
+      throw new Error('Gazelle returned a non-JSON token response (HTTP ' + status + ').');
+    }
+
+    if (status < 200 || status >= 300 || !tokens.access_token) {
+      throw new Error(tokens.error_description || tokens.error || 'Token exchange failed (HTTP ' + status + ').');
+    }
+
+    const expirySeconds = Math.max(60, Number(tokens.expires_in || 2592000));
+    props.setProperties({
+      GAZELLE_ACCESS_TOKEN: tokens.access_token,
+      GAZELLE_ACCESS_TOKEN_EXPIRES_AT: String(Date.now() + expirySeconds * 1000),
+    }, false);
+    if (tokens.refresh_token) {
+      props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
+    }
+
+    return callbackPage_(true, 'Gazelle authorization succeeded. You can close this window.');
+  } catch (error) {
+    console.error('Gazelle OAuth token exchange failed: ' + String(error && error.message || error));
+    return callbackPage_(false, 'Gazelle token exchange failed. Check the Script Properties and Gazelle app configuration, then try again.');
+  }
+}
+
+function getGazelleAccessToken_() {
+  const props = PropertiesService.getScriptProperties();
+  const accessToken = props.getProperty('GAZELLE_ACCESS_TOKEN');
+  const expiresAt = Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0');
+  if (accessToken && expiresAt > Date.now() + TOKEN_REFRESH_SKEW_MS) {
+    return accessToken;
+  }
+
+  const refreshToken = props.getProperty('GAZELLE_REFRESH_TOKEN');
+  if (!refreshToken) {
+    throw new Error('Gazelle is not connected or its access token expired. Select Connect to Gazelle first.');
+  }
+
+  const response = UrlFetchApp.fetch(GAZELLE_TOKEN_URL, {
+    method: 'post',
+    contentType: 'application/x-www-form-urlencoded',
+    payload: {
+      client_id: requiredProperty_(props, 'GAZELLE_APPLICATION_ID'),
+      client_secret: requiredProperty_(props, 'GAZELLE_APPLICATION_SECRET'),
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+    },
+    muteHttpExceptions: true,
+  });
+
+  const status = response.getResponseCode();
+  let tokens;
+  try {
+    tokens = JSON.parse(response.getContentText());
+  } catch (error) {
+    throw new Error('Gazelle returned a non-JSON refresh response (HTTP ' + status + ').');
+  }
+
+  if (status < 200 || status >= 300 || !tokens.access_token) {
+    props.deleteProperty('GAZELLE_ACCESS_TOKEN');
+    props.deleteProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT');
+    throw new Error('Gazelle token refresh failed. Reconnect to Gazelle.');
+  }
+
+  const expirySeconds = Math.max(60, Number(tokens.expires_in || 2592000));
+  props.setProperties({
+    GAZELLE_ACCESS_TOKEN: tokens.access_token,
+    GAZELLE_ACCESS_TOKEN_EXPIRES_AT: String(Date.now() + expirySeconds * 1000),
+  }, false);
+  if (tokens.refresh_token) {
+    props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
+  }
+  return tokens.access_token;
+}
+
+/**
+ * Verify the Firebase ID token server-side through Firebase Identity Toolkit.
+ * The Firebase web API key is an existing public app config value, not a secret.
+ */
+function requireAllowedUser_(firebaseIdToken) {
+  if (!firebaseIdToken || typeof firebaseIdToken !== 'string' || firebaseIdToken.length > 5000) {
+    throw new Error('Sign in to the ticketing app before using Gazelle.');
+  }
+
+  const props = PropertiesService.getScriptProperties();
+  const apiKey = requiredProperty_(props, 'FIREBASE_WEB_API_KEY');
+  const response = UrlFetchApp.fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(apiKey),
+    {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({ idToken: firebaseIdToken }),
+      muteHttpExceptions: true,
+    }
+  );
+
+  if (response.getResponseCode() !== 200) {
+    throw new Error('Your ticketing-app sign-in expired. Reload the app and try again.');
+  }
+
+  const result = JSON.parse(response.getContentText());
+  const user = result.users && result.users[0];
+  const email = String(user && user.email || '').trim().toLowerCase();
+  if (!user || user.emailVerified !== true || !email.endsWith('@' + ALLOWED_EMAIL_DOMAIN)) {
+    throw new Error('Use your verified @' + ALLOWED_EMAIL_DOMAIN + ' account to access Gazelle.');
+  }
+  return { uid: user.localId, email: email };
+}
+
+function requiredProperty_(props, name) {
+  const value = props.getProperty(name);
+  if (!value) throw new Error('Missing Apps Script property: ' + name);
+  return value;
+}
+
+function callbackPage_(success, message) {
+  const safeMessage = safeText_(message);
+  const payload = JSON.stringify({ type: 'gazelle-oauth-result', success: success, message: safeMessage });
+  return HtmlService.createHtmlOutput(
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Gazelle authorization</title></head><body style="font:16px system-ui;padding:24px">' +
+    '<h1>' + (success ? 'Gazelle connected' : 'Gazelle connection failed') + '</h1>' +
+    '<p>' + safeMessage + '</p>' +
+    '<script>try{if(window.opener){window.opener.postMessage(' + payload + ',' + JSON.stringify(APP_ORIGIN) + ');}}catch(e){}' +
+    (success ? 'setTimeout(function(){window.close();},900);' : '') +
+    '</script></body></html>'
+  );
+}
+
+function safeText_(value) {
+  return String(value || '').replace(/[&<>"]/g, function (character) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character];
+  });
+}
