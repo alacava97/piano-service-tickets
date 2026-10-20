@@ -105,7 +105,7 @@ export const gazelleApi = onRequest(
       return;
     }
 
-    if (req.method !== 'GET') {
+    if (!['GET', 'POST'].includes(req.method)) {
       sendJson(res, 405, { error: 'Method not allowed.' });
       return;
     }
@@ -116,7 +116,7 @@ export const gazelleApi = onRequest(
       return;
     }
 
-    if (path === '/authorize') {
+    if (path === '/authorize' && req.method === 'POST') {
       const state = randomBytes(32).toString('hex');
       const stateHash = createHash('sha256').update(state).digest('hex');
       await db.collection('gazelleOAuthStates').doc(stateHash).set({
@@ -129,7 +129,12 @@ export const gazelleApi = onRequest(
         response_type: 'code',
         state,
       });
-      res.redirect(302, `${authorizeUrl}?${params.toString()}`);
+      sendJson(res, 200, { authorizationUrl: `${authorizeUrl}?${params.toString()}` });
+      return;
+    }
+
+    if (req.method !== 'GET') {
+      sendJson(res, 405, { error: 'Method not allowed.' });
       return;
     }
 
