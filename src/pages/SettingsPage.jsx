@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
 import { createLocation, deleteLocation as deleteLocationRecord, setLocationActive, updateLocation } from '../services/locations';
-import { getServiceRequestSettings, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord } from '../services/settings';
+import { getServiceRequestSettings, getServiceTypes, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord, saveServiceTypes as saveServiceTypesRecord } from '../services/settings';
 
 const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
@@ -33,6 +33,10 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [deletingId, setDeletingId] = useState('');
   const [defaultDueDays, setDefaultDueDays] = useState('14');
   const [dueDateSaving, setDueDateSaving] = useState(false);
+  const [serviceTypes, setServiceTypes] = useState([]);
+  const [serviceTypeSaving, setServiceTypeSaving] = useState(false);
+  const [serviceTypeError, setServiceTypeError] = useState('');
+  const [newServiceTypeName, setNewServiceTypeName] = useState('');
   const [gazelleClientId, setGazelleClientId] = useState('');
   const [gazelleClientSearch, setGazelleClientSearch] = useState('');
   const [gazelleClientMenuOpen, setGazelleClientMenuOpen] = useState(false);
@@ -44,6 +48,9 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const clientsRequestStartedRef = useRef(false);
 
   useEffect(() => {
+    getServiceTypes()
+      .then(setServiceTypes)
+      .catch((requestError) => setServiceTypeError(requestError.message || 'Unable to load service types.'));
     getServiceRequestSettings()
       .then((settings) => {
         if (Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
@@ -69,6 +76,69 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     } finally {
       setDueDateSaving(false);
     }
+  }
+
+
+  function updateServiceType(index, field, value) {
+    setServiceTypes((current) => current.map((item, itemIndex) => itemIndex === index
+      ? { ...item, [field]: value }
+      : item));
+    setServiceTypeError('');
+  }
+
+  async function saveServiceTypes() {
+    setServiceTypeError('');
+    const names = serviceTypes.map((item) => item.name.trim().toLowerCase());
+    if (serviceTypes.some((item) => !item.name.trim())) {
+      setServiceTypeError('Every service type needs a name.');
+      return;
+    }
+    if (new Set(names).size !== names.length) {
+      setServiceTypeError('Service type names must be unique.');
+      return;
+    }
+    const knownNames = new Set(serviceTypes.map((item) => item.name));
+    const normalized = serviceTypes.map((item) => ({
+      ...item,
+      name: item.name.trim(),
+      category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
+      isTuning: Boolean(item.isTuning),
+      triggers: [...new Set((item.triggers || []).filter((name) => knownNames.has(name) && name !== item.name))],
+    }));
+    setServiceTypeSaving(true);
+    try {
+      await saveServiceTypesRecord(normalized);
+      setServiceTypes(normalized);
+    } catch (requestError) {
+      setServiceTypeError(requestError.message || 'Unable to save service types.');
+    } finally {
+      setServiceTypeSaving(false);
+    }
+  }
+
+  function addServiceType() {
+    const trimmedName = newServiceTypeName.trim();
+    if (!trimmedName) return;
+    if (serviceTypes.some((item) => item.name.toLowerCase() === trimmedName.toLowerCase())) {
+      setServiceTypeError('A service type with that name already exists.');
+      return;
+    }
+    setServiceTypes((current) => [...current, {
+      name: trimmedName,
+      category: 'Tech',
+      isTuning: false,
+      triggers: [],
+    }]);
+    setNewServiceTypeName('');
+    setServiceTypeError('');
+  }
+
+  function removeServiceType(index) {
+    const removedName = serviceTypes[index]?.name;
+    setServiceTypes((current) => current
+      .filter((_, itemIndex) => itemIndex !== index)
+      .map((item) => ({ ...item, triggers: item.triggers.filter((name) => name !== removedName) })));
+    setServiceTypeError('');
   }
 
   useEffect(() => {
@@ -315,6 +385,62 @@ export default function SettingsPage({ locations, setLocations, loading }) {
             {dueDateSaving ? 'Saving...' : 'Save Default Due Date'}
           </button>
         </form>
+      </section>
+
+
+      <section className="settings-section settings-section--service-types">
+        <div className="request-section-header">
+          <h2>Service Types</h2>
+          <p>Manage request types, assign each to Tech, Case, or Other, mark tuning services, and choose which existing requests are created when a type is submitted.</p>
+        </div>
+        {serviceTypeError && <p className="error" role="alert">{serviceTypeError}</p>}
+        <div className="settings-service-types-list">
+          {serviceTypes.map((item, index) => (
+            <div className="settings-service-type-row" key={item.name}>
+              <div className="form-field settings-service-type-name">
+                <label htmlFor={`service-type-name-${index}`}>Service type</label>
+                <input id={`service-type-name-${index}`} value={item.name} onChange={(event) => updateServiceType(index, 'name', event.target.value)} />
+              </div>
+              <div className="form-field settings-service-type-category">
+                <label htmlFor={`service-type-category-${index}`}>Assigned to</label>
+                <select id={`service-type-category-${index}`} value={item.category} onChange={(event) => updateServiceType(index, 'category', event.target.value)}>
+                  <option value="Tech">Tech</option>
+                  <option value="Case">Case</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <label className="checkbox-field settings-service-type-tuning">
+                <input type="checkbox" checked={Boolean(item.isTuning)} onChange={(event) => updateServiceType(index, 'isTuning', event.target.checked)} />
+                <span>Tuning</span>
+              </label>
+              <div className="form-field settings-service-type-triggers">
+                <label htmlFor={`service-type-triggers-${index}`}>Also create existing requests</label>
+                <select
+                  id={`service-type-triggers-${index}`}
+                  multiple
+                  value={item.triggers || []}
+                  onChange={(event) => updateServiceType(index, 'triggers', [...event.target.selectedOptions].map((option) => option.value))}
+                >
+                  {serviceTypes.filter((option) => option.name !== item.name).map((option) => (
+                    <option key={option.name} value={option.name}>{option.name}</option>
+                  ))}
+                </select>
+                <p className="settings-help">Select one or more types to create alongside this request. Use Ctrl/Cmd to select multiple.</p>
+              </div>
+              <button type="button" className="clear-request-button" onClick={() => removeServiceType(index)} aria-label={`Remove ${item.name}`}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <div className="settings-service-type-add">
+          <div className="form-field">
+            <label htmlFor="new-service-type-name">New service type</label>
+            <input id="new-service-type-name" value={newServiceTypeName} onChange={(event) => setNewServiceTypeName(event.target.value)} placeholder="Enter service type" />
+          </div>
+          <button type="button" className="clear-request-button" onClick={addServiceType}>Add type</button>
+        </div>
+        <button type="button" className="submit-button" onClick={saveServiceTypes} disabled={serviceTypeSaving}>
+          {serviceTypeSaving ? 'Saving…' : 'Save Service Types'}
+        </button>
       </section>
 
       <section className="settings-section settings-section--locations">
