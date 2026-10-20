@@ -112,36 +112,109 @@ function beginAuthorization(firebaseIdToken) {
 function getPianos(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
   const accessToken = getGazelleAccessToken_();
+  const allPianos = [];
+  let after = null;
+  let totalCount = null;
+  const seenCursors = {};
 
-  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
-    method: 'post',
-    contentType: 'application/json',
-    headers: { Authorization: 'Bearer ' + accessToken },
-    payload: JSON.stringify({
-      query: 'query GetPianos { allPianos(first: 10) { totalCount pageInfo { hasNextPage endCursor } nodes { id referenceId make model serialNumber year type size location status lifecycleState notes } } }',
-    }),
-    muteHttpExceptions: true,
+  // Gazelle's allPianos field is a paginated PrivatePianoConnection. The
+  // piano's owning client must be explicitly selected; otherwise the UI has
+  // no client ID to match against the active linked locations.
+  do {
+    const query = `
+      query GetPianos($after: String) {
+        allPianos(first: 100, after: $after) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            id
+            referenceId
+            make
+            model
+            serialNumber
+            year
+            type
+            size
+            location
+            status
+            lifecycleState
+            notes
+            client {
+              id
+              companyName
+              defaultContact { firstName lastName }
+            }
+          }
+        }
+      }
+    `;
+    const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + accessToken },
+      payload: JSON.stringify({ query: query, variables: { after: after } }),
+      muteHttpExceptions: true,
+    });
+
+    const status = response.getResponseCode();
+    const body = response.getContentText();
+    let parsed;
+    try {
+      parsed = JSON.parse(body);
+    } catch (error) {
+      throw new Error('Gazelle returned a non-JSON piano response (HTTP ' + status + ').');
+    }
+
+    if (status < 200 || status >= 300) {
+      const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
+      throw new Error('Gazelle rejected the piano query: ' + detail);
+    }
+    if (parsed.errors && parsed.errors.length) {
+      throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+    }
+
+    const data = parsed.data || parsed;
+    const connection = data.allPianos;
+    if (!connection || !Array.isArray(connection.nodes)) {
+      throw new Error('Gazelle returned an unexpected piano-list response.');
+    }
+
+    if (totalCount === null && Number.isFinite(Number(connection.totalCount))) {
+      totalCount = Number(connection.totalCount);
+    }
+    allPianos.push.apply(allPianos, connection.nodes);
+
+    const pageInfo = connection.pageInfo || {};
+    if (!pageInfo.hasNextPage) break;
+    const nextCursor = pageInfo.endCursor;
+    if (!nextCursor || seenCursors[nextCursor]) {
+      throw new Error('Gazelle piano pagination did not return a new cursor.');
+    }
+    seenCursors[nextCursor] = true;
+    after = nextCursor;
+  } while (true);
+
+  // Preserve the GraphQL connection shape expected by GazellePianosPage and
+  // report a hard error rather than silently returning a truncated inventory.
+  const pianosById = new Map();
+  allPianos.forEach((piano) => {
+    if (!piano || piano.id == null || String(piano.id).trim() === '') return;
+    pianosById.set(String(piano.id), piano);
   });
+  const pianos = Array.from(pianosById.values());
 
-  const status = response.getResponseCode();
-  const body = response.getContentText();
-  let parsed;
-  try {
-    parsed = JSON.parse(body);
-  } catch (error) {
-    throw new Error('Gazelle returned a non-JSON response (HTTP ' + status + ').');
+  if (totalCount !== null && pianos.length !== totalCount) {
+    throw new Error('Gazelle piano list is incomplete: expected ' + totalCount +
+      ' records but received ' + pianos.length + '. Try loading pianos again.');
   }
 
-  if (status < 200 || status >= 300) {
-    const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
-    throw new Error('Gazelle rejected the piano query: ' + detail);
-  }
-
-  if (parsed.errors && parsed.errors.length) {
-    throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
-  }
-
-  return parsed.data || parsed;
+  return {
+    allPianos: {
+      totalCount: totalCount === null ? pianos.length : totalCount,
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: pianos,
+    },
+  };
 }
 
 
