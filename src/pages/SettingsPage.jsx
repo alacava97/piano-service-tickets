@@ -80,22 +80,49 @@ export default function SettingsPage({ locations, setLocations, loading }) {
         const connection = result?.allClients || result?.clients || result;
         const nodes = connection?.nodes || connection?.items || connection || [];
         const clients = Array.isArray(nodes) ? nodes.map((client) => {
-          const companyName = client.companyName || client.company || '';
+          // Gazelle may return `company` as a nested PrivateCompany object, not a string.
+          // Converting that object directly to a string produces "[object Object]" and
+          // hides legitimate company records such as "Waltham Showroom" from search.
+          const company = client.company;
+          const companyName = [
+            client.companyName,
+            typeof company === 'string' ? company : '',
+            company?.name,
+            company?.companyName,
+            company?.displayName,
+            company?.fullName,
+          ].find((value) => typeof value === 'string' && value.trim())?.trim() || '';
           const contact = client.defaultContact;
           const contactName = typeof contact === 'string'
             ? contact
             : [contact?.firstName, contact?.lastName].filter(Boolean).join(' ') ||
               contact?.name || contact?.fullName || '';
-          const personalName = client.name || client.displayName || client.fullName ||
-            [client.firstName, client.lastName].filter(Boolean).join(' ') || contactName;
-          const isOrganization = Boolean(companyName);
+          const personalName = [
+            client.name,
+            client.displayName,
+            client.fullName,
+            [client.firstName, client.lastName].filter(Boolean).join(' '),
+            contactName,
+          ].find((value) => typeof value === 'string' && value.trim())?.trim() || '';
+          const isOrganization = Boolean(companyName || company);
+          const clientType = typeof client.clientType === 'string'
+            ? client.clientType
+            : client.clientType?.name || client.clientType?.label || client.clientType?.value || '';
+          const extraSearchText = [
+            client.searchString,
+            client.type,
+            client.clientType,
+            client.address,
+            client.defaultLocation,
+            company?.address,
+          ].map((value) => typeof value === 'string' ? value : '').filter(Boolean).join(' ');
           return {
             id: String(client.id || client.referenceId || ''),
-            name: String(companyName || personalName || client.id || 'Unnamed client'),
+            name: companyName || personalName || String(client.id || 'Unnamed client'),
             kind: isOrganization ? 'Company / institution' : 'Private client',
             detail: isOrganization && contactName && contactName !== companyName ? contactName : '',
-            clientType: String(client.clientType || ''),
-            searchString: String(client.searchString || ''),
+            clientType: String(clientType || ''),
+            searchString: extraSearchText,
           };
         }).filter((client) => client.id) : [];
         // Gazelle connections can include the same client more than once; use its stable ID.
