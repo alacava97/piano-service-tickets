@@ -53,7 +53,7 @@ function notifyServiceRequestActivity_(notification) {
     const recipientEmail = String(ticket.submitterEmail || '').trim();
     if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
       sendServiceRequestCompletedEmail_({
-        requestId: notificationId,
+        requestId: ticket.id,
         recipientEmail: recipientEmail,
         requestConfirmationEmail: true,
         piano: details.piano,
