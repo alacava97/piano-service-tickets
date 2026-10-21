@@ -12,10 +12,10 @@ function notifyServiceRequestActivity_(notification) {
   if (!['created', 'cleared'].includes(eventType)) throw new Error('Unsupported notification event.');
   if (!ticket.id) throw new Error('A service request ID is required.');
 
-  // Deduplicate one delivery attempt, not the ticket's entire lifetime. A reopened
-  // request must be able to send another clear notification later.
-  const notificationId = String(notification.notificationId || (eventType + '-' + ticket.id));
-  const eventKey = emailPropertyKey_('request_activity_' + notificationId);
+  // Send each activity type at most once per ticket lifetime. Reopening and
+  // clearing the same ticket again must not resend its activity notification.
+  // Creation and clearing remain separate events, each deduplicated independently.
+  const eventKey = emailPropertyKey_('request_activity_' + eventType + '-' + ticket.id);
   const properties = PropertiesService.getScriptProperties();
   if (properties.getProperty(eventKey)) return { sent: false, reason: 'already_sent' };
 
