@@ -149,11 +149,20 @@ export default function RequestCardContent({ request, active, showOverview = fal
                       <button
                         type="button"
                         className="copy-timesheet-button"
-                        title="Copy timesheet entry"
-                        aria-label="Copy timesheet entry"
+                        title={copiedEntryId === entry.id ? 'Copied' : 'Copy timesheet entry'}
+                        aria-label={copiedEntryId === entry.id ? 'Timesheet entry copied' : 'Copy timesheet entry'}
                         onClick={() => copyTimesheetEntry(entry)}
                       >
-                        {copiedEntryId === entry.id ? 'Copied' : 'Copy timesheet entry'}
+                        {copiedEntryId === entry.id ? (
+                          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="m5 12 4 4L19 6" />
+                          </svg>
+                        ) : (
+                          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="8" y="8" width="12" height="13" rx="2" />
+                            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h3" />
+                          </svg>
+                        )}
                       </button>
                     </div>
                     {entry.serviceNotes && (
