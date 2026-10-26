@@ -160,3 +160,24 @@ This review did not execute a production browser session, perform a live Gazelle
 - Deployed Firestore security rules have not been inspected or changed. The absence of a tracked root rules file remains unresolved.
 - Firestore listener/read optimization and CSS consolidation remain deferred until representative browser checks can verify that behavior and layouts are preserved.
 - No live Gazelle history mutation has been run as part of this pass. Firebase Hosting deployment does not deploy the Apps Script web app; changes to `Code.gs` require a separate Apps Script deployment.
+
+
+## Follow-up pass — server-side Gazelle history retry safety
+
+**Changes made on 2026-10-26:**
+
+- The app now sends a stable operation ID derived from the service-request ID and sorted Firestore work-log entry IDs. Retries for the same set of work logs reuse the same key.
+- Apps Script validates the operation ID, hashes it into a bounded Script Properties key, and uses a script lock to atomically claim new operations.
+- A completed operation returns its saved result instead of creating another Gazelle client-log entry.
+- The server records a confirmed history write before attempting the last-tuned update. If the date update fails, a retry can resume that step without creating the history entry again.
+- If a createClientLog call has an uncertain result (for example, the remote service accepted it but the bridge timed out before receiving the response), the server leaves the operation pending and refuses an automatic retry. This is intentionally conservative: the user must inspect Gazelle history before any manual reset. Without a Gazelle-supported idempotency key or a reliable way to query a created log by operation ID, exactly-once delivery cannot be guaranteed.
+- CI now syntax-checks the repository Apps Script source as JavaScript, in addition to the Node.js scripts and frontend unit/build checks.
+
+**Important deployment boundary:** Firebase Hosting deployment does not deploy the Apps Script web app. The updated `scripts/gazelle-apps-script/Code.gs` must be copied/deployed to the existing Apps Script deployment separately. Until that deployment is updated, the server-side idempotency protection is not active in production. The frontend change is compatible with the new server requirement, but live integration remains unverified.
+
+**Still open / blocked on authorized production access:**
+
+- No deployed Firestore security-rules source was found in the repository, and the available GitHub access cannot inspect the live Firebase rules. Do not create replacement rules based on assumptions; retrieve the deployed rules from Firebase Console/CLI with an authorized account, then review them.
+- No live Gazelle mutation or production Firestore read/write was performed.
+- Firestore listener optimization and stylesheet consolidation are deferred until representative browser/usage measurements and desktop/mobile regression checks are available. The current listener model attaches time-entry and update listeners per request; changing it without tests could affect real-time history and closed-request views.
+- The operation ledger uses Apps Script Script Properties. It should be monitored for storage growth; an eventual bounded retention/archival strategy is needed, but completed keys must not be expired while clients may retry old operations.
