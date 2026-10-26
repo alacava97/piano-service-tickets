@@ -88,25 +88,27 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setServiceTypeError('');
   }
 
-  async function saveServiceTypes() {
+  async function saveServiceType(index) {
     setServiceTypeError('');
-    const names = serviceTypes.map((item) => item.name.trim().toLowerCase());
-    if (serviceTypes.some((item) => !item.name.trim())) {
-      setServiceTypeError('Every service type needs a name.');
+    const current = serviceTypes[index];
+    if (!current?.name.trim()) {
+      setServiceTypeError('Service type needs a name.');
       return false;
     }
-    if (new Set(names).size !== names.length) {
+    const trimmedName = current.name.trim();
+    if (serviceTypes.some((item, itemIndex) => itemIndex !== index && item.name.trim().toLowerCase() === trimmedName.toLowerCase())) {
       setServiceTypeError('Service type names must be unique.');
       return false;
     }
-    const knownNames = new Set(serviceTypes.map((item) => item.name));
-    const normalized = serviceTypes.map((item) => ({
+
+    const knownNames = new Set(serviceTypes.map((item, itemIndex) => itemIndex === index ? trimmedName : item.name.trim()));
+    const normalized = serviceTypes.map((item, itemIndex) => ({
       ...item,
-      name: item.name.trim(),
+      name: itemIndex === index ? trimmedName : item.name.trim(),
       category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
       isTuning: Boolean(item.isTuning),
       triggerMultiple: Boolean(item.triggerMultiple ?? (item.triggers || []).length),
-      triggers: item.triggerMultiple === false ? [] : [...new Set((item.triggers || []).filter((name) => knownNames.has(name) && name !== item.name))],
+      triggers: item.triggerMultiple === false ? [] : [...new Set((item.triggers || []).map((name) => name === current.name ? trimmedName : name).filter((name) => knownNames.has(name) && name !== (itemIndex === index ? trimmedName : item.name.trim())))],
     }));
     setServiceTypeSaving(true);
     try {
@@ -114,7 +116,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       setServiceTypes(normalized);
       return true;
     } catch (requestError) {
-      setServiceTypeError(requestError.message || 'Unable to save service types.');
+      setServiceTypeError(requestError.message || 'Unable to save this service type.');
       return false;
     } finally {
       setServiceTypeSaving(false);
@@ -488,7 +490,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                       </div>
                     )}
                     <div className="request-card-actions settings-form-actions">
-                      <button type="button" className="submit-button" disabled={serviceTypeSaving} onClick={async () => { if (await saveServiceTypes()) setEditingServiceType(null); }}>
+                      <button type="button" className="submit-button" disabled={serviceTypeSaving} onClick={async () => { if (await saveServiceType(index)) setEditingServiceType(null); }}>
                         {serviceTypeSaving ? 'Saving…' : 'Save service type'}
                       </button>
                       <button type="button" className="clear-request-button" disabled={serviceTypeSaving} onClick={() => { setEditingServiceType(null); setServiceTypeError(''); }}>
@@ -501,9 +503,6 @@ export default function SettingsPage({ locations, setLocations, loading }) {
             );
           })}
         </div>
-        <button type="button" className="submit-button" onClick={saveServiceTypes} disabled={serviceTypeSaving}>
-          {serviceTypeSaving ? 'Saving…' : 'Save Service Types'}
-        </button>
       </section>
 
       <section className="settings-section settings-section--locations">
