@@ -88,7 +88,9 @@ export default function ActiveRequestsPage() {
       ));
 
       const syncResult = await syncTicketWorkLogs({
-        ticket,
+        // Pass the committed status so the sync can retry a previously logged
+        // tuning date even when the user clears the request without new hours.
+        ticket: { ...ticket, status: 'cleared' },
         piano: ticket.piano,
         entries: allWorkLog,
         technicians,
