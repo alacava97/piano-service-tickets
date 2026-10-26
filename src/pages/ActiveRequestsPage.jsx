@@ -82,6 +82,10 @@ export default function ActiveRequestsPage() {
           })), isTuning);
           if (!gazelleResult?.skipped) {
             await markTicketTimeEntriesGazelleSynced(ticket.id, unsyncedWorkLog);
+            const syncedIds = new Set(unsyncedWorkLog.map((item) => item.id));
+            setTickets((current) => current.map((item) => item.id === ticket.id
+              ? { ...item, timeEntries: (item.timeEntries || []).map((entry) => syncedIds.has(entry.id) ? { ...entry, gazelleHistorySyncedAt: new Date() } : entry) }
+              : item));
           } else if (String(ticket.pianoId || '').startsWith('gazelle__')) {
             setError('Request was cleared, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'Unknown reason.'));
           }
@@ -122,6 +126,9 @@ export default function ActiveRequestsPage() {
           }], isTuning);
           if (!gazelleResult?.skipped) {
             await markTicketTimeEntriesGazelleSynced(ticket.id, [timeEntry]);
+            setTickets((current) => current.map((item) => item.id === ticket.id
+              ? { ...item, timeEntries: (item.timeEntries || []).map((entry) => entry.id === timeEntry.id ? { ...entry, gazelleHistorySyncedAt: new Date() } : entry) }
+              : item));
           } else if (String(ticket.pianoId || '').startsWith('gazelle__')) {
             setError('Hours were logged, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'Unknown reason.'));
           }
