@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "seed:service-requests": "node scripts/seedServiceRequests.js",
-    "firestore:init": "node scripts/initializeFirestoreAdmin.js"
+    "firestore:init": "node scripts/initializeFirestoreAdmin.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.4",
