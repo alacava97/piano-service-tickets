@@ -13,6 +13,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
+import { isTuningService } from '../constants/serviceTypes';
 
 function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
@@ -335,7 +336,7 @@ export async function clearTicket(ticket, entry) {
   const entryRef = entry
     ? doc(collection(db, 'serviceRequests', ticket.id, 'timeEntries'))
     : null;
-  const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+  const isTuning = isTuningService(ticket);
   const lockRef = isTuning
     ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
     : null;
