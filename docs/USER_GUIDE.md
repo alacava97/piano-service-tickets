@@ -15,7 +15,7 @@ Access is restricted to authorized company accounts. If sign-in fails, make sure
 Use the navigation menu to open:
 
 - **Service Requests** — review, filter, update, complete, and log work against requests.
-- **Pianos** — search piano records, add records, edit records, and open an individual piano's service history.
+- **Gazelle Pianos** — search active Gazelle records at linked locations and open a piano's service history.
 - **Technicians** — add or deactivate technicians used when logging service time.
 - **Settings** — manage locations and the default due-date interval.
 
@@ -37,7 +37,7 @@ In due-date view, click a request's summary bar to expand its details. On mobile
 
 ### Submit a new request
 
-To submit a service request, navigate to the pianos page.
+To submit a service request, open Gazelle Pianos.
 
 1. Select the relevant piano.
 2. On the piano details page select **New request**
@@ -93,24 +93,21 @@ Select **Clear Request** and provide the requested completion information if pro
 
 ### Find a piano
 
-1. Open **Pianos**.
-2. Search by make, model, serial number, or location.
-3. Select a piano record to open its detail page.
+1. Open **Gazelle Pianos**.
+2. Search by make, model, serial number, or linked location.
+3. Select a piano record to open its detail page and service history.
 
-### Add or edit a piano
+### Gazelle piano records
 
-- Select **Add Piano**, enter the make, model, and serial number, optionally select a location, and save.
-- To edit a record, use its edit control on the Piano Records page.
-- On an individual piano page, use **Edit piano record** to update the piano details.
-- On an individual piano page, **Delete piano** deletes the piano record. Confirm that the record should be removed before proceeding.
+Gazelle piano records are sourced from Gazelle and are not created as local piano records in this app. Open a record to view its service history, submit service requests, and log work. Only active Gazelle pianos associated with active linked locations appear in the list.
 
-Make, model, and serial number are required when adding a piano. Choose locations from the configured list; manage that list in Settings.
+If a piano is missing or its details need correction, contact **service@msteinert.com** or any Service Team member. Linked locations are managed in Settings.
 
 ### Use the piano's service history
 
 The piano detail page shows the piano record and its service requests, with active requests first and completed/closed requests separated below. Use **New request** to start a request for that piano.
 
-Use the **Filters** section to narrow the history by request status, service type, submitted-date range, and completed-date range. Date filters affect the requests shown; clear them or choose **All requests** to return to the full history. Use **← Back to Pianos** to return to the piano list.
+Use the **Filters** section to narrow the history by request status, service type, submitted-date range, and completed-date range. Date filters affect the requests shown; clear them or choose **All requests** to return to the full history. Use **← Back to Gazelle Pianos** to return to the list.
 
 ## 5. Technicians
 
