@@ -107,7 +107,9 @@ export default function ActiveRequestsPage() {
 
       const clearedTicket = { ...ticket, status: 'cleared', clearedAt: new Date(), timeEntries: workLog };
       const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
-      if (!notificationResult?.sent) {
+      // A missing recipient is an expected configuration outcome for completion:
+      // only report actual notification failures, not when nobody opted in.
+      if (!notificationResult?.sent && !/no eligible email recipients/i.test(notificationResult?.reason || '')) {
         issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
       }
       if (issues.length) setError('Request was cleared. ' + issues.join(' '));
