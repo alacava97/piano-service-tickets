@@ -67,6 +67,7 @@ function normalizePiano(piano, clientName) {
     nextServiceDue: firstValue(piano.calculatedNextService, piano.nextServiceDue),
     name: firstValue(piano.name, piano.displayName),
     status: readPianoStatus(piano) || (piano.isActive === true || piano.active === true ? 'Active' : 'Unknown'),
+    gazelleClientId: readClientId(piano),
     clientName,
     raw: piano,
   };
@@ -350,13 +351,13 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
           {filteredPianos.map((piano) => (
             <article className="piano-card piano-card-clickable" key={piano.id} role="link" tabIndex={0}
               onClick={() => {
-                const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName });
+                const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName, clientId: piano.gazelleClientId || '' });
                 onNavigate?.(`/gazelle-pianos/${encodeURIComponent(piano.id)}?${params.toString()}`);
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault();
-                  const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName });
+                  const params = new URLSearchParams({ make: piano.make, model: piano.model || piano.name, serialNumber: piano.serialNumber, location: piano.clientName, clientId: piano.gazelleClientId || '' });
                   onNavigate?.(`/gazelle-pianos/${encodeURIComponent(piano.id)}?${params.toString()}`);
                 }
               }}> 
