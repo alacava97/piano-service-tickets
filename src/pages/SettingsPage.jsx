@@ -38,6 +38,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [editingServiceType, setEditingServiceType] = useState(null);
   const [serviceTypeError, setServiceTypeError] = useState('');
   const [newServiceTypeName, setNewServiceTypeName] = useState('');
+  const [showNewServiceTypeForm, setShowNewServiceTypeForm] = useState(false);
   const [gazelleClientId, setGazelleClientId] = useState('');
   const [gazelleClientSearch, setGazelleClientSearch] = useState('');
   const [gazelleClientMenuOpen, setGazelleClientMenuOpen] = useState(false);
@@ -127,6 +128,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       setServiceTypeError('A service type with that name already exists.');
       return;
     }
+    const newIndex = serviceTypes.length;
     setServiceTypes((current) => [...current, {
       name: trimmedName,
       category: 'Tech',
@@ -135,6 +137,8 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       triggers: [],
     }]);
     setNewServiceTypeName('');
+    setShowNewServiceTypeForm(false);
+    setEditingServiceType(newIndex);
     setServiceTypeError('');
   }
 
@@ -398,7 +402,39 @@ export default function SettingsPage({ locations, setLocations, loading }) {
           <h2>Service Types</h2>
           <p>Manage request types, team assignment, tuning status, and request triggers.</p>
         </div>
+        <div className="settings-service-types-toolbar">
+          <button
+            type="button"
+            className="submit-button"
+            onClick={() => {
+              setShowNewServiceTypeForm((open) => !open);
+              setNewServiceTypeName('');
+              setServiceTypeError('');
+              setEditingServiceType(null);
+            }}
+          >
+            {showNewServiceTypeForm ? 'Cancel new service type' : '+ New service type'}
+          </button>
+        </div>
         {serviceTypeError && <p className="error" role="alert">{serviceTypeError}</p>}
+        {showNewServiceTypeForm && (
+          <form className="settings-service-type-new-form" onSubmit={(event) => { event.preventDefault(); addServiceType(); }}>
+            <div className="form-field">
+              <label htmlFor="new-service-type-name">Service type name</label>
+              <input
+                id="new-service-type-name"
+                autoFocus
+                value={newServiceTypeName}
+                onChange={(event) => setNewServiceTypeName(event.target.value)}
+                placeholder="Enter service type"
+              />
+            </div>
+            <div className="settings-item-actions">
+              <button type="submit" className="submit-button">Add service type</button>
+              <button type="button" className="clear-request-button" onClick={() => { setShowNewServiceTypeForm(false); setNewServiceTypeName(''); setServiceTypeError(''); }}>Cancel</button>
+            </div>
+          </form>
+        )}
         <div className="settings-service-types-list">
           {serviceTypes.map((item, index) => {
             const isEditing = editingServiceType === index;
@@ -464,13 +500,6 @@ export default function SettingsPage({ locations, setLocations, loading }) {
               </div>
             );
           })}
-        </div>
-        <div className="settings-service-type-add">
-          <div className="form-field">
-            <label htmlFor="new-service-type-name">New service type</label>
-            <input id="new-service-type-name" value={newServiceTypeName} onChange={(event) => setNewServiceTypeName(event.target.value)} placeholder="Enter service type" />
-          </div>
-          <button type="button" className="clear-request-button" onClick={() => { addServiceType(); setEditingServiceType(null); }}>Add type</button>
         </div>
         <button type="button" className="submit-button" onClick={saveServiceTypes} disabled={serviceTypeSaving}>
           {serviceTypeSaving ? 'Saving…' : 'Save Service Types'}
