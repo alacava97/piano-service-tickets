@@ -24,6 +24,12 @@ The audit made a set of low-risk cleanup changes and corrected several confirmed
 - Updated `getTickets()` to resolve missing local piano records from `gazellePianosCache`, so Gazelle-linked requests can carry piano details into the main request list. The cache lookup supports prefixed and raw IDs and uses linked locations to label records.
 - Updated the main Service Requests workflow to use configured service-type categories and tuning flags, pass those settings to request cards, report skipped Gazelle syncs, and send the existing clear-request notification from that page as well.
 
+## Repository hygiene findings
+
+- `.DS_Store` is still tracked in `main` even though `.gitignore` excludes it. It is machine-specific metadata and should be removed from the repository.
+- `firestore-backup.json` is still tracked even though `.gitignore` excludes backup files. The repository is private, but the backup may contain operational/customer data. I have not deleted it because it may be the restore source you previously needed; deleting the current copy also would not remove it from Git history.
+- `.env.example` contains placeholders rather than populated values. The Apps Script deployment URL is public client configuration; application secrets must remain in Apps Script properties and must not be added to frontend source.
+
 ## Findings by priority
 
 ### High — Keep service-request actions consistent
