@@ -72,7 +72,7 @@ export async function syncTicketWorkLogs({
       status: 'failed',
       reason: error?.message || 'Unknown Gazelle service-history error.',
       relevant: isPotentialGazellePiano,
-      entries: pendingEntries,
+      entries: entriesToSync,
     };
   }
 }
