@@ -13,7 +13,7 @@ import { getActiveTechnicians } from '../services/technicians';
 import { notifyServiceRequestActivity } from '../services/messaging';
 import { syncTicketWorkLogs } from '../services/requestActions';
 import { getServiceRequestSettings } from '../services/settings';
-import { defaultServiceTypeSettings, isTuningService } from '../constants/serviceTypes';
+import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
 export default function ActiveRequestsPage() {
   const [tickets, setTickets] = useState([]);
@@ -71,7 +71,6 @@ export default function ActiveRequestsPage() {
       const timeEntry = await clearTicket(ticket, entry);
 
       const allWorkLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])];
-      const unsyncedWorkLog = allWorkLog.filter((item) => !item.gazelleHistorySyncedAt);
       const issues = [];
       const workLog = allWorkLog.map((item) => ({
         ...item,
