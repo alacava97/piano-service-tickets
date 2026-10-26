@@ -35,6 +35,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
   const [dueDateSaving, setDueDateSaving] = useState(false);
   const [serviceTypes, setServiceTypes] = useState([]);
   const [serviceTypeSaving, setServiceTypeSaving] = useState(false);
+  const [editingServiceType, setEditingServiceType] = useState(null);
   const [serviceTypeError, setServiceTypeError] = useState('');
   const [newServiceTypeName, setNewServiceTypeName] = useState('');
   const [gazelleClientId, setGazelleClientId] = useState('');
@@ -91,11 +92,11 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     const names = serviceTypes.map((item) => item.name.trim().toLowerCase());
     if (serviceTypes.some((item) => !item.name.trim())) {
       setServiceTypeError('Every service type needs a name.');
-      return;
+      return false;
     }
     if (new Set(names).size !== names.length) {
       setServiceTypeError('Service type names must be unique.');
-      return;
+      return false;
     }
     const knownNames = new Set(serviceTypes.map((item) => item.name));
     const normalized = serviceTypes.map((item) => ({
@@ -110,8 +111,10 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     try {
       await saveServiceTypesRecord(normalized);
       setServiceTypes(normalized);
+      return true;
     } catch (requestError) {
       setServiceTypeError(requestError.message || 'Unable to save service types.');
+      return false;
     } finally {
       setServiceTypeSaving(false);
     }
@@ -393,68 +396,81 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       <section className="settings-section settings-section--service-types">
         <div className="request-section-header">
           <h2>Service Types</h2>
-          <p>Manage request types, assign each to Tech, Case, or Other, mark tuning services, and choose which existing requests are created when a type is submitted.</p>
+          <p>Manage request types, team assignment, tuning status, and request triggers.</p>
         </div>
         {serviceTypeError && <p className="error" role="alert">{serviceTypeError}</p>}
         <div className="settings-service-types-list">
-          {serviceTypes.map((item, index) => (
-            <div className="settings-service-type-row" key={item.name}>
-              <div className="form-field settings-service-type-name">
-                <label htmlFor={`service-type-name-${index}`}>Service type</label>
-                <input id={`service-type-name-${index}`} value={item.name} onChange={(event) => updateServiceType(index, 'name', event.target.value)} />
-              </div>
-              <div className="form-field settings-service-type-category">
-                <label htmlFor={`service-type-category-${index}`}>Assigned to</label>
-                <select id={`service-type-category-${index}`} value={item.category} onChange={(event) => updateServiceType(index, 'category', event.target.value)}>
-                  <option value="Tech">Tech</option>
-                  <option value="Case">Case</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-              <label className="checkbox-field settings-service-type-tuning">
-                <input type="checkbox" checked={Boolean(item.isTuning)} onChange={(event) => updateServiceType(index, 'isTuning', event.target.checked)} />
-                <span>Tuning</span>
-              </label>
-              <div className="settings-service-type-trigger-config">
-                <label className="checkbox-field settings-service-type-trigger-toggle">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(item.triggerMultiple)}
-                    onChange={(event) => {
-                      const enabled = event.target.checked;
-                      updateServiceType(index, 'triggerMultiple', enabled);
-                      if (!enabled) updateServiceType(index, 'triggers', []);
-                    }}
-                  />
-                  <span>Trigger multiple</span>
-                </label>
-                {item.triggerMultiple && (
-                  <div className="form-field settings-service-type-triggers">
-                    <label htmlFor={`service-type-triggers-${index}`}>Requests to create instead</label>
-                    <select
-                      id={`service-type-triggers-${index}`}
-                      multiple
-                      value={item.triggers || []}
-                      onChange={(event) => updateServiceType(index, 'triggers', [...event.target.selectedOptions].map((option) => option.value))}
-                    >
-                      {serviceTypes.filter((option) => option.name !== item.name).map((option) => (
-                        <option key={option.name} value={option.name}>{option.name}</option>
-                      ))}
-                    </select>
-                    <p className="settings-help">The selected requests are created instead of “{item.name}”. Hold Ctrl/Cmd to select multiple.</p>
+          {serviceTypes.map((item, index) => {
+            const isEditing = editingServiceType === index;
+            return (
+              <div className={`settings-service-type-row${isEditing ? ' settings-service-type-row--editing' : ''}`} key={item.name}>
+                <div className="settings-service-type-summary">
+                  <div className="settings-service-type-summary-text">
+                    <strong>{item.name}</strong>
+                    <span className="settings-help">{item.category || 'Other'}{item.isTuning ? ' · Tuning' : ''}{item.triggerMultiple ? ` · Creates: ${(item.triggers || []).join(', ')}` : ''}</span>
+                  </div>
+                  <div className="settings-item-actions">
+                    <button type="button" className="clear-request-button" onClick={() => { setEditingServiceType(isEditing ? null : index); setServiceTypeError(''); }}>
+                      {isEditing ? 'Cancel edit' : 'Edit'}
+                    </button>
+                    <button type="button" className="clear-request-button" onClick={() => { removeServiceType(index); setEditingServiceType(null); }} aria-label={`Remove ${item.name}`}>Remove</button>
+                  </div>
+                </div>
+                {isEditing && (
+                  <div className="settings-service-type-editor">
+                    <div className="form-field">
+                      <label htmlFor={`service-type-name-${index}`}>Service type</label>
+                      <input id={`service-type-name-${index}`} autoFocus value={item.name} onChange={(event) => updateServiceType(index, 'name', event.target.value)} />
+                    </div>
+                    <div className="form-field">
+                      <label htmlFor={`service-type-category-${index}`}>Assigned to</label>
+                      <select id={`service-type-category-${index}`} value={item.category || 'Other'} onChange={(event) => updateServiceType(index, 'category', event.target.value)}>
+                        <option value="Tech">Tech</option>
+                        <option value="Case">Case</option>
+                        <option value="Other">Other</option>
+                      </select>
+                    </div>
+                    <label className="checkbox-field">
+                      <input type="checkbox" checked={Boolean(item.isTuning)} onChange={(event) => updateServiceType(index, 'isTuning', event.target.checked)} />
+                      <span>Tuning</span>
+                    </label>
+                    <label className="checkbox-field">
+                      <input type="checkbox" checked={Boolean(item.triggerMultiple)} onChange={(event) => {
+                        const enabled = event.target.checked;
+                        updateServiceType(index, 'triggerMultiple', enabled);
+                        if (!enabled) updateServiceType(index, 'triggers', []);
+                      }} />
+                      <span>Trigger multiple</span>
+                    </label>
+                    {item.triggerMultiple && (
+                      <div className="form-field">
+                        <label htmlFor={`service-type-triggers-${index}`}>Requests to create instead</label>
+                        <select id={`service-type-triggers-${index}`} multiple value={item.triggers || []} onChange={(event) => updateServiceType(index, 'triggers', [...event.target.selectedOptions].map((option) => option.value))}>
+                          {serviceTypes.filter((option) => option.name !== item.name).map((option) => <option key={option.name} value={option.name}>{option.name}</option>)}
+                        </select>
+                        <p className="settings-help">Selected requests are created instead of “{item.name}”. Hold Ctrl/Cmd to select multiple.</p>
+                      </div>
+                    )}
+                    <div className="request-card-actions settings-form-actions">
+                      <button type="button" className="submit-button" disabled={serviceTypeSaving} onClick={async () => { if (await saveServiceTypes()) setEditingServiceType(null); }}>
+                        {serviceTypeSaving ? 'Saving…' : 'Save service type'}
+                      </button>
+                      <button type="button" className="clear-request-button" disabled={serviceTypeSaving} onClick={() => { setEditingServiceType(null); setServiceTypeError(''); }}>
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
-              <button type="button" className="clear-request-button" onClick={() => removeServiceType(index)} aria-label={`Remove ${item.name}`}>Remove</button>
-            </div>
-          ))}
+            );
+          })}
         </div>
         <div className="settings-service-type-add">
           <div className="form-field">
             <label htmlFor="new-service-type-name">New service type</label>
             <input id="new-service-type-name" value={newServiceTypeName} onChange={(event) => setNewServiceTypeName(event.target.value)} placeholder="Enter service type" />
           </div>
-          <button type="button" className="clear-request-button" onClick={addServiceType}>Add type</button>
+          <button type="button" className="clear-request-button" onClick={() => { addServiceType(); setEditingServiceType(null); }}>Add type</button>
         </div>
         <button type="button" className="submit-button" onClick={saveServiceTypes} disabled={serviceTypeSaving}>
           {serviceTypeSaving ? 'Saving…' : 'Save Service Types'}
