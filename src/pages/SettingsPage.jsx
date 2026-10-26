@@ -144,12 +144,22 @@ export default function SettingsPage({ locations, setLocations, loading }) {
     setServiceTypeError('');
   }
 
-  function removeServiceType(index) {
+  async function removeServiceType(index) {
     const removedName = serviceTypes[index]?.name;
-    setServiceTypes((current) => current
+    const remaining = serviceTypes
       .filter((_, itemIndex) => itemIndex !== index)
-      .map((item) => ({ ...item, triggers: item.triggers.filter((name) => name !== removedName) })));
+      .map((item) => ({ ...item, triggers: (item.triggers || []).filter((name) => name !== removedName) }));
     setServiceTypeError('');
+    setServiceTypeSaving(true);
+    try {
+      await saveServiceTypesRecord(remaining);
+      setServiceTypes(remaining);
+      setEditingServiceType(null);
+    } catch (requestError) {
+      setServiceTypeError(requestError.message || 'Unable to remove this service type.');
+    } finally {
+      setServiceTypeSaving(false);
+    }
   }
 
   useEffect(() => {
@@ -451,7 +461,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                     <button type="button" className="clear-request-button" onClick={() => { setEditingServiceType(isEditing ? null : index); setServiceTypeError(''); }}>
                       {isEditing ? 'Cancel edit' : 'Edit'}
                     </button>
-                    <button type="button" className="clear-request-button" onClick={() => { removeServiceType(index); setEditingServiceType(null); }} aria-label={`Remove ${item.name}`}>Remove</button>
+                    <button type="button" className="clear-request-button" onClick={() => removeServiceType(index)} aria-label={`Remove ${item.name}`} disabled={serviceTypeSaving}>{serviceTypeSaving ? 'Saving…' : 'Remove'}</button>
                   </div>
                 </div>
                 {isEditing && (
