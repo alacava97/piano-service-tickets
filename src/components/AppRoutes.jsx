@@ -17,6 +17,7 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
       serialNumber: params.get('serialNumber') || '',
       location: params.get('location') || '',
       gazelleId,
+      gazelleClientId: params.get('clientId') || '',
       source: 'gazelle',
     };
     return <ServiceRequestPage pianoId={externalPiano.id} externalPiano={externalPiano} onNavigate={(destination) => onNavigate?.({ preventDefault() {} }, destination)} />;
