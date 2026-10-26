@@ -2754,3 +2754,31 @@ textarea:focus-visible {
     grid-column: auto;
   }
 }
+
+
+.request-history-time-hours {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-timesheet-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 2px 5px;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.copy-timesheet-button:hover {
+  background: var(--surface-muted, #f8f8f8);
+}
