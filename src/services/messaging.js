@@ -243,6 +243,10 @@ export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isT
     requestId,
     idToken,
     serviceHistory: JSON.stringify({
+      // Stable across retries: the server uses this key to avoid duplicate
+      // Gazelle client-log entries when a response is lost after a successful write.
+      operationId: 'ticket-' + String(ticket.id) + '-work-' +
+        entries.map((entry) => String(entry.id)).sort().join('-'),
       clientId,
       pianoId: gazellePianoId,
       notes,
