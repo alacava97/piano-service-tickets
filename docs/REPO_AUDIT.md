@@ -1,56 +1,115 @@
 # Repository Audit — Piano Service Tickets
 
-**Scope:** Read-only review of the `main` branch source and configuration as of 2026-10-17. This is a source review, not a local runtime or production Firestore test.
+**Review date:** 2026-10-26  
+**Branch reviewed:** `main`  
+**Scope:** React/Vite client, Firestore access modules, request workflows, Apps Script bridge callers, repository scripts/configuration, documentation, and CSS. This is a source-level audit; no production Firestore data was read or changed.
 
-## Overview
+## Summary
 
-The project is a React 19 + Vite application using Firebase Authentication and Cloud Firestore. The main user workflows are implemented in page components under `src/pages`, reusable request/form components under `src/components`, and Firestore access modules under `src/services`.
+The recent Gazelle service-history work exposed a broader maintainability problem: similar service-request actions were implemented separately on the piano detail page and the main Service Requests page. Those implementations had drifted in piano resolution, tuning classification, error reporting, and notifications.
 
-## Findings
+The audit made a set of low-risk cleanup changes and corrected several confirmed inconsistencies. Some architectural and verification items remain open; they are called out explicitly rather than described as fixed.
 
-### 1. Repository hygiene: tracked operating-system metadata
-- **Finding:** `.DS_Store` exists in the tracked `main` tree even though the project has a `.gitignore`.
-- **Impact:** These machine-specific files can create noisy changes and merge conflicts.
-- **Recommendation:** Remove the tracked file from Git (for example, `git rm --cached .DS_Store`, then commit) and keep the ignore rule. An ignore rule does not remove a file already tracked.
+## Changes made during this audit
 
-### 2. Backup file committed in the repository
-- **Finding:** `firestore-backup.json` is tracked in the repository tree.
-- **Impact:** A database export can contain operational or business data and may become stale. Anyone with repository access may be able to read it.
-- **Recommendation:** Confirm that the file is intentionally versioned and contains no sensitive information. Prefer keeping production backups outside source control and using a controlled backup location. If the file should not be tracked, remove it from Git and ensure the ignore pattern covers it. Removing it from the current branch does not erase it from Git history.
+- Removed the redundant Firebase side-effect import from `src/main.jsx`; Firebase is initialized through the named `auth`/`db` imports.
+- Removed the duplicate global stylesheet import from `src/App.jsx`; `src/main.jsx` is the single entry point for `src/styles.css`.
+- Removed an unused `formatDate` helper from `src/pages/ServiceRequestPage.jsx`.
+- Removed the unused `unwrapPianos` helper from `src/pages/GazellePianosPage.jsx`.
+- Removed the duplicate `gazelleClientId` property from Gazelle piano normalization.
+- Centralized the Apps Script endpoint in `src/constants/appsScript.js` and switched the three bridge callers to that shared constant.
+- Updated Gazelle date normalization to recognize `calculatedLastService`, `eventLastService`, and `manualLastService`; next-service dates now prefer `nextServiceOverride` before calculated/fallback fields.
+- Removed the unused default export from `src/firebase.js`.
+- Removed `firestore:init:demo`: it passed `--demo` to a script that did not read that flag and performed the same operation as `firestore:init`.
+- Updated `getTickets()` to resolve missing local piano records from `gazellePianosCache`, so Gazelle-linked requests can carry piano details into the main request list. The cache lookup supports prefixed and raw IDs and uses linked locations to label records.
+- Updated the main Service Requests workflow to use configured service-type categories and tuning flags, pass those settings to request cards, report skipped Gazelle syncs, and send the existing clear-request notification from that page as well.
 
-### 3. User-facing documentation was minimal
-- **Finding:** The existing README is very short and does not explain the day-to-day workflows.
-- **Impact:** Staff may not know how requests, generated service types, time logging, due-date defaults, and locations work.
-- **Recommendation:** Add the user guide at `docs/USER_GUIDE.md` and link it from the README.
+## Findings by priority
 
-### 4. Due-date behavior should be documented clearly
-- **Finding:** Requests without an explicit due date can use the configured default interval; the Service Requests page computes an effective due date for older records when a submission date exists. When settings cannot be loaded, the UI falls back to 14 days.
-- **Impact:** Users may interpret a displayed due date as a value explicitly entered on the request.
-- **Recommendation:** Explain the default interval in Settings and in the user guide. If the UI later distinguishes an explicit due date from a calculated one, make that distinction visible.
+### High — Keep service-request actions consistent
 
-### 5. Existing-request handling is intentional but easy to misinterpret
-- **Finding:** A new Tuning request can be redirected to adding information to an existing active Tuning request for the same piano. Newly Unboxed, Newly Received, and Sold Piano have predefined generated request sets; matching active requests are updated with the added note/due-date information instead of creating duplicates.
-- **Impact:** Users may expect a new ticket but instead update existing work.
-- **Recommendation:** Document this behavior and retain clear messaging in the form.
+**Files:** `src/pages/ServiceRequestPage.jsx`, `src/pages/ActiveRequestsPage.jsx`, `src/services/messaging.js`, `src/services/tickets.js`
 
-### 6. Authorization is domain-restricted
-- **Finding:** The login page enforces a verified Google account ending in `@msteinert.com`; Firestore access also depends on the configured Firebase rules and project setup.
-- **Impact:** A valid Google account outside the allowed domain will not be able to use the app.
-- **Recommendation:** Keep the client-side domain check and Firestore rules aligned. Do not treat the client check alone as a security boundary.
+The two pages still contain separate implementations of log-hours and clear-request orchestration. They differ in loading/progress messaging and local state updates. This is the main source of behavior drift.
 
-## Functional areas reviewed
+**Recommendation:** Extract a shared request-action/service-history orchestration helper that handles the persisted work log, Gazelle piano resolution, service-type tuning classification, sync markers, and notifications. Keep page-specific UI state and messages in the pages. Do this with targeted tests so failures in Gazelle/email cannot undo a successful Firestore write.
 
-- Login and navigation
-- Piano search, creation, editing, and detail/history page
-- Service request submission, existing-request behavior, request filtering and views
-- Request edit, clear, reopen, delete, and time logging controls
-- Technician management
-- Location management and default due-date settings
-- Package scripts and repository file tree
+### High — Make Gazelle history sync idempotent
+
+**File:** `src/services/messaging.js`
+
+The client creates a new request ID with `Date.now()` for each service-history sync. If Gazelle records the history but the response is lost or times out, a retry can be treated as a new operation. The Firestore sync marker is only written after the client receives confirmation.
+
+**Recommendation:** Use a stable idempotency key per work-log batch and have the Apps Script bridge persist/recognize completed request IDs before writing another client-log entry. Verify the bridge's actual behavior before relying on client-side markers alone.
+
+### High — Version and verify Firestore authorization rules
+
+**Repository check:** A root `firestore.rules` file was not found at the expected path during this review.
+
+The UI's verified-`@msteinert.com` sign-in check is not a security boundary. Firestore rules must independently enforce access.
+
+**Recommendation:** Confirm the rules currently deployed in Firebase Console, add the authoritative rules file to source control, and validate it against the app's required collections. Do not replace deployed rules based on this audit alone.
+
+### Medium — Preserve one source of truth for service-type metadata
+
+**Files:** `src/pages/ActiveRequestsPage.jsx`, `src/pages/ServiceRequestPage.jsx`, `src/components/RequestFilters.jsx`, `src/components/TicketForm.jsx`, `src/constants/serviceTypes.js`
+
+Some parts of the app now use configured service-type categories and tuning flags, while other controls still derive options or labels from request data or hard-coded fallback lists. These are not always equivalent to the configured category, especially for custom service types.
+
+**Recommendation:** Define one normalized service-type model and use it for form options, team filters, tuning decisions, generated requests, and labels. Keep a single documented fallback list for first-run settings.
+
+### Medium — Avoid unbounded Firestore listener/read growth
+
+**File:** `src/services/tickets.js`
+
+`subscribeTickets()` subscribes to the entire request and piano collections, then creates two child-collection listeners per request. `getTickets()` also fetches time-entry and update subcollections per request. This increases reads and active listeners as request history grows.
+
+**Recommendation:** Measure current collection sizes and read costs before redesigning. Consider querying only active requests where appropriate, loading completed history on demand, and consolidating child data when it is fetched. Preserve the existing live-update behavior on piano detail pages.
+
+### Medium — Consolidate Apps Script bridge transport
+
+**Files:** `src/services/messaging.js`, `src/pages/GazellePianosPage.jsx`, `src/pages/SettingsPage.jsx`
+
+The endpoint URL is now centralized, but the hidden-form/iframe transport and message-origin checks are still implemented separately. Their timeout, cleanup, and origin-validation behavior is not uniform.
+
+**Recommendation:** Move the common transport into one small bridge service with explicit allowed origins, request correlation, timeout handling, and cleanup. Keep action-specific payload parsing in callers.
+
+### Medium — Consolidate CSS overrides carefully
+
+**File:** `src/styles.css`
+
+The stylesheet is approximately 49 KB and contains repeated definitions for `.request-filters` and several successive blocks for `.gazelle-piano-list .piano-card` and its details. Some later blocks override earlier styling from previous iterations.
+
+**Recommendation:** Merge the Gazelle panel rules into one base block plus clearly ordered responsive overrides. Do this with desktop and mobile visual regression checks; broad deletion of cascading rules without a browser comparison could change the UI.
+
+### Medium — Review developer scripts and defaults
+
+**Files:** `package.json`, `scripts/initializeFirestoreAdmin.js`, `scripts/seedServiceRequests.js`
+
+- `firestore:init` writes `defaultDueDays: 7`, while client-side fallbacks use 14 days. Confirm whether the initialization default is intentional.
+- `seedServiceRequests.js` manually parses `.env` and uses the Firebase client SDK. Its success depends on the configured rules/auth environment; it should not be assumed to bypass authorization.
+- There is no dedicated lint or automated test script in `package.json`.
+
+**Recommendation:** Document which scripts are safe for development versus production. Add automated checks for the build, request state transitions, service-type normalization, and bridge response handling before further large refactors.
+
+### Low — Documentation is partly stale
+
+**Files:** `docs/USER_GUIDE.md`, `src/pages/HelpPage.jsx`
+
+Some guidance still describes a general Pianos page with add/edit/delete controls, while the current navigation presents Gazelle Pianos and uses those records as external source records. Keep help text aligned with the actual deployed UI and clarify how staff should request additions or corrections to Gazelle records.
+
+## Verification checklist
+
+- [x] Inspected request orchestration, Firestore ticket/piano services, settings, technician/location services, form components, route/navigation components, package configuration, and major CSS sections.
+- [x] Removed the confirmed unused/redundant imports, helper functions, duplicate field, and no-op demo script alias listed above.
+- [x] Corrected the confirmed Gazelle cache-resolution gap in `getTickets()`.
+- [x] Corrected configured service-type handling and clear-request notification behavior on the main request list.
+- [ ] Run a clean production build against the final `main` head.
+- [ ] Run browser tests for both local and Gazelle piano request flows.
+- [ ] Verify a real Gazelle service-history write, including the retry/duplicate case.
+- [ ] Confirm deployed Firestore rules and the deployed Firebase app match the reviewed source.
+- [ ] Consolidate duplicated request-action orchestration and CSS only after tests/visual checks exist.
 
 ## Verification limits
 
-- No production Firestore reads or writes were performed.
-- No end-to-end browser session was run as part of this source review.
-- This review does not claim that the deployed site and the current `main` branch are identical.
-- The current `package.json` scripts should be checked before following any developer database import/export instructions; this document is not a database administration guide.
+This review did not execute a production browser session, perform a live Gazelle mutation, or read/write production Firestore records. The Apps Script bridge's server-side idempotency and deployed authorization rules must be verified independently. The report distinguishes source-level corrections from those outstanding runtime checks.
