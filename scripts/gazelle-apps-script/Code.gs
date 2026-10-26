@@ -217,15 +217,23 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     const pianoQuery = `
       mutation UpdatePianoLastService($id: ID!, $input: PrivatePianoInput!) {
         updatePiano(id: $id, input: $input) {
-          __typename
+          id
+          manualLastService
         }
       }
     `;
     try {
-      executeGazelleMutation_(pianoQuery, {
+      const updatedPiano = executeGazelleMutation_(pianoQuery, {
         id: pianoId,
         input: { manualLastService: serviceDate + 'T12:00:00.000Z' },
       }, accessToken, 'updatePiano');
+      const savedDate = String(updatedPiano && updatedPiano.manualLastService || '');
+      if (!savedDate || savedDate.slice(0, 10) !== serviceDate) {
+        throw new Error(
+          'Gazelle accepted the update request but did not return the requested last-tuned date. ' +
+          'Requested ' + serviceDate + '; Gazelle returned ' + (savedDate || 'no date') + '.'
+        );
+      }
       lastTunedUpdated = true;
       try {
         updateGazellePianoCacheLastTuned_(pianoId, serviceDate);
