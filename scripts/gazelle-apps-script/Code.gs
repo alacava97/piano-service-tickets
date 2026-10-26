@@ -142,7 +142,21 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     if (state) {
       const saved = JSON.parse(state);
       if (saved.status === 'completed') {
-        return Object.assign({}, saved.result, { alreadyProcessed: true });
+        // A work-log sync can happen before the request is cleared. If that
+        // earlier operation recorded history but did not update the tuning
+        // date, reuse its saved state and retry only the date mutation.
+        if (isTuning && saved.result && saved.result.lastTunedUpdated !== true) {
+          state = {
+            status: 'history_logged',
+            operationId: operationId,
+            clientId: clientId,
+            pianoId: pianoId,
+            serviceDate: serviceDate,
+            isTuning: true,
+          };
+        } else {
+          return Object.assign({}, saved.result, { alreadyProcessed: true });
+        }
       }
       if (saved.status === 'pending') {
         throw new Error(
