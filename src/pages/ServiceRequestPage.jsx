@@ -109,7 +109,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
     () => tickets
-      .filter((ticket) => ticket.pianoId === selectedPianoId)
+      .filter((ticket) => ticket.pianoId === selectedPianoId ||
+        (selectedPiano?.source === 'gazelle' && String(ticket.pianoId || '') === String(selectedPiano.gazelleId || '')))
       .sort((a, b) => {
         const dateValue = (ticket) => {
           const value = ticket.createdAt;
@@ -119,7 +120,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         };
         return dateValue(b) - dateValue(a);
       }),
-    [tickets, selectedPianoId]
+    [tickets, selectedPianoId, selectedPiano?.source, selectedPiano?.gazelleId]
   );
   const openTickets = pianoTickets.filter((ticket) => ticket.status === 'open');
   const [statusFilter, setStatusFilter] = useState('all');
