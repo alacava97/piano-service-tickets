@@ -265,8 +265,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           confirmations.push('Gazelle service history recorded.');
           if (isTuning && gazelleResult.lastTunedUpdated) {
             confirmations.push('Gazelle last-tuned date updated.');
-          } else if (isTuning && gazelleResult.warning) {
-            issues.push('Service history was recorded, but the Gazelle last-tuned date could not be updated: ' + gazelleResult.warning);
+          }
+          if (isTuning && gazelleResult.warning) {
+            issues.push(gazelleResult.lastTunedUpdated
+              ? 'Gazelle was updated, but the ticketing app cache could not be fully refreshed: ' + gazelleResult.warning
+              : 'Service history was recorded, but the Gazelle last-tuned date could not be updated: ' + gazelleResult.warning);
           }
         }
       } catch (gazelleError) {
