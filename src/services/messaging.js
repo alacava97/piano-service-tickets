@@ -1,4 +1,5 @@
-import { auth } from '../firebase';
+import { doc, getDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase';
 
 const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
@@ -162,12 +163,34 @@ function displayWorkDate(value) {
  * Last-service date is changed only when the ticket is marked as tuning.
  */
 export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isTuning = false) {
-  const gazellePianoId = String(piano?.gazelleId || '').trim();
-  if (!gazellePianoId || piano?.source !== 'gazelle') {
+  let pianoRecord = piano || ticket?.piano || null;
+  const ticketPianoId = String(ticket?.pianoId || '');
+  if ((!pianoRecord || pianoRecord.source !== 'gazelle' || !pianoRecord.gazelleId) && ticketPianoId.startsWith('gazelle__')) {
+    const gazelleId = ticketPianoId.slice('gazelle__'.length);
+    try {
+      const cached = await getDoc(doc(db, 'gazellePianosCache', gazelleId));
+      if (cached.exists()) {
+        const data = cached.data();
+        const client = data.client || data.ownerClient || data.privateClient || data.customer || {};
+        pianoRecord = {
+          ...data,
+          id: ticketPianoId,
+          source: 'gazelle',
+          gazelleId,
+          gazelleClientId: data.gazelleClientId || data.clientId || client.id || client.referenceId || data.customerId || '',
+        };
+      }
+    } catch (lookupError) {
+      console.warn('Unable to load cached Gazelle piano before syncing service history.', lookupError);
+    }
+  }
+
+  const gazellePianoId = String(pianoRecord?.gazelleId || '').trim();
+  if (!gazellePianoId || pianoRecord?.source !== 'gazelle') {
     return { skipped: true, reason: 'This ticket is not linked to a Gazelle piano.' };
   }
 
-  const clientId = String(piano?.gazelleClientId || piano?.clientId || '').trim();
+  const clientId = String(pianoRecord?.gazelleClientId || pianoRecord?.clientId || '').trim();
   if (!clientId) {
     throw new Error('The Gazelle piano is missing its client ID. Check the client association in Gazelle and reopen the piano.');
   }
