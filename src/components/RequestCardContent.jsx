@@ -164,6 +164,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                           )}
                         </button>
                       </div>
+                    </div>
                     {entry.serviceNotes && (
                       <div className="request-history-time-notes">
                         <span>Service notes</span>
