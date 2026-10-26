@@ -164,30 +164,45 @@ function displayWorkDate(value) {
  */
 export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isTuning = false) {
   let pianoRecord = piano || ticket?.piano || null;
-  const ticketPianoId = String(ticket?.pianoId || '');
-  if ((!pianoRecord || pianoRecord.source !== 'gazelle' || !pianoRecord.gazelleId) && ticketPianoId.startsWith('gazelle__')) {
-    const gazelleId = ticketPianoId.slice('gazelle__'.length);
-    try {
-      const cached = await getDoc(doc(db, 'gazellePianosCache', gazelleId));
-      if (cached.exists()) {
+  const ticketPianoId = String(ticket?.pianoId || '').trim();
+
+  // Gazelle piano IDs are stored raw when a request is created from the
+  // Gazelle piano list, while older/imported tickets may use the gazelle__
+  // prefix. Do not rely on that prefix to recognize a Gazelle piano: request
+  // list pages often have no embedded piano object at all.
+  if (!pianoRecord?.gazelleId || pianoRecord?.source !== 'gazelle') {
+    const candidateIds = [...new Set([
+      ticketPianoId.startsWith('gazelle__') ? ticketPianoId.slice('gazelle__'.length) : ticketPianoId,
+      pianoRecord?.gazelleId,
+      pianoRecord?.id,
+    ].map((value) => String(value || '').trim()).filter(Boolean))];
+
+    for (const gazelleId of candidateIds) {
+      try {
+        const cached = await getDoc(doc(db, 'gazellePianosCache', gazelleId));
+        if (!cached.exists()) continue;
         const data = cached.data();
         const client = data.client || data.ownerClient || data.privateClient || data.customer || {};
         pianoRecord = {
           ...data,
-          id: ticketPianoId,
+          id: ticketPianoId || gazelleId,
           source: 'gazelle',
-          gazelleId,
+          gazelleId: String(data.id || gazelleId),
           gazelleClientId: data.gazelleClientId || data.clientId || client.id || client.referenceId || data.customerId || '',
         };
+        break;
+      } catch (lookupError) {
+        console.warn('Unable to load cached Gazelle piano before syncing service history.', {
+          gazelleId,
+          error: lookupError,
+        });
       }
-    } catch (lookupError) {
-      console.warn('Unable to load cached Gazelle piano before syncing service history.', lookupError);
     }
   }
 
   const gazellePianoId = String(pianoRecord?.gazelleId || '').trim();
   if (!gazellePianoId || pianoRecord?.source !== 'gazelle') {
-    return { skipped: true, reason: 'This ticket is not linked to a Gazelle piano.' };
+    return { skipped: true, reason: 'The ticket piano could not be matched to a Gazelle piano in the cache.' };
   }
 
   const clientId = String(pianoRecord?.gazelleClientId || pianoRecord?.clientId || '').trim();
