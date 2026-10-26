@@ -33,9 +33,14 @@ jobs:
 
       - name: Check maintained Node.js scripts
         run: |
+          node --check scripts/exportFirestore.js
+          node --check scripts/exportFirestoreLocal.js
           node --check scripts/importFirestore.js
+          node --check scripts/initializeFirestore.js
           node --check scripts/initializeFirestoreAdmin.js
           node --check scripts/seedServiceRequests.js
+          node --check < scripts/gazelle-apps-script/Code.gs
+          node --check < scripts/gazelle-apps-script/Messaging.gs
 
       - name: Run unit tests
         run: npm test
