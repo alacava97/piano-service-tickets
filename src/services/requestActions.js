@@ -44,11 +44,12 @@ export async function syncTicketWorkLogs({
     !piano;
 
   try {
+    const isTuning = isTuningService(ticket, serviceTypeSettings);
     const result = await syncGazelleServiceHistory(
       ticket,
       piano,
       withTechnicianNames(entriesToSync, technicians),
-      isTuningService(ticket, serviceTypeSettings)
+      isTuning
     );
 
     if (result?.skipped) {
@@ -58,6 +59,14 @@ export async function syncTicketWorkLogs({
         relevant: isPotentialGazellePiano,
         entries: entriesToSync,
       };
+    }
+
+    // A successful history-log write is not enough for a tuning request:
+    // do not report full success unless Gazelle confirms the last-tuned update.
+    // The Apps Script operation ID makes retrying safe without duplicating history.
+    if (isTuning && result?.lastTunedUpdated !== true) {
+      throw new Error(result?.warning ||
+        'Gazelle did not confirm that the piano last-tuned date was updated.');
     }
 
     await markTicketTimeEntriesGazelleSynced(ticket.id, entriesToSync);
