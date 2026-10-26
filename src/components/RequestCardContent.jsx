@@ -60,12 +60,9 @@ export default function RequestCardContent({ request, active, showOverview = fal
       .map((part) => String(part ?? '').trim())
       .filter(Boolean)
       .join(' ');
-    const row = [
-      dateText,
-      piano.location || '',
-      modelSerial,
-      Number(entry.hours || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }),
-    ].map(csvField).join(',');
+    const row = [dateText, piano.location || '', modelSerial]
+      .map(spreadsheetCell)
+      .join('\\t');
 
     try {
       await navigator.clipboard.writeText(row);
@@ -149,8 +146,8 @@ export default function RequestCardContent({ request, active, showOverview = fal
                       <button
                         type="button"
                         className="copy-timesheet-button"
-                        title="Copy timesheet entry as CSV"
-                        aria-label="Copy timesheet entry as CSV"
+                        title="Copy timesheet row"
+                        aria-label="Copy timesheet row"
                         onClick={() => copyTimesheetEntry(entry)}
                       >
                         {copiedEntryId === entry.id ? 'Copied' : '⧉'}
