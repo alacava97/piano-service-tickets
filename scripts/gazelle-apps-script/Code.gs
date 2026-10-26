@@ -120,7 +120,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
   if (notes.length > 10000) {
     throw new Error('Gazelle service-history notes exceed the supported length.');
   }
-  if (isTuning && !/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) {
+  if (isTuning && !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) {
     throw new Error('A valid service date is required to update the last-tuned date.');
   }
 
