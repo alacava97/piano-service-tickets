@@ -135,6 +135,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
   }, accessToken, 'createClientLog');
 
   let lastTunedUpdated = false;
+  let warning = '';
   if (isTuning) {
     const pianoQuery = `
       mutation UpdatePianoLastService($id: ID!, $input: PrivatePianoInput!) {
@@ -143,11 +144,17 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
         }
       }
     `;
-    executeGazelleMutation_(pianoQuery, {
-      id: pianoId,
-      input: { manualLastService: serviceDate },
-    }, accessToken, 'updatePiano');
-    lastTunedUpdated = true;
+    try {
+      executeGazelleMutation_(pianoQuery, {
+        id: pianoId,
+        input: { manualLastService: serviceDate },
+      }, accessToken, 'updatePiano');
+      lastTunedUpdated = true;
+    } catch (error) {
+      // The service-history log already succeeded. Report the partial result
+      // instead of hiding it or suggesting the history entry failed too.
+      warning = String(error && error.message || error);
+    }
   }
 
   return {
@@ -155,6 +162,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     historyLogged: true,
     lastTunedUpdated: lastTunedUpdated,
     serviceDate: isTuning ? serviceDate : null,
+    warning: warning,
   };
 }
 
