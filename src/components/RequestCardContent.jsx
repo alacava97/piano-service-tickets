@@ -137,8 +137,6 @@ export default function RequestCardContent({ request, active, showOverview = fal
                 const technician = technicians.find((item) => item.id === entry.technicianId);
                 return (
                   <div className="request-history-time-entry" key={entry.id}>
-                    {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
-                    <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
                     <div className="request-history-time-details-row">
                       <div className="request-history-time-details">
                         {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
