@@ -22,6 +22,7 @@ test('explicit tuning flag takes precedence and legacy Tuning label remains a fa
   assert.equal(isTuningService({ serviceType: 'Regulation', isTuning: true }, defaultServiceTypeSettings), true);
   assert.equal(isTuningService({ serviceType: 'Tuning' }, []), true);
   assert.equal(isTuningService({ serviceType: 'Unknown' }, []), false);
+  assert.equal(isTuningService({ serviceType: 'Tuning' }, [{ name: 'Regulation', isTuning: false }]), false);
 });
 
 test('default multiple-trigger service types only create their configured children', () => {
