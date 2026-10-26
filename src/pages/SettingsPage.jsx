@@ -366,7 +366,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
 
   return (
     <main className="app">
-      <iframe ref={bridgeRef} name="settingsGazelleBridgeFrame" title="Gazelle client lookup bridge" src={`${SCRIPT_URL}?embed=1`} aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, left: -10000, top: 0, border: 0 }} />
+      <iframe ref={bridgeRef} name="settingsGazelleBridgeFrame" title="Gazelle client lookup bridge" src={`${APPS_SCRIPT_URL}?embed=1`} aria-hidden="true" tabIndex={-1} style={{ position: 'absolute', width: 1, height: 1, left: -10000, top: 0, border: 0 }} />
       <header className="page-header">
         <h1>Settings</h1>
         <p>Manage locations used by piano records.</p>
