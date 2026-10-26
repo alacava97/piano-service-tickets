@@ -1,7 +1,7 @@
 import { doc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { APPS_SCRIPT_URL } from '../constants/appsScript';
 
-const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
 /**
  * POST to Apps Script through a hidden iframe so its postMessage response is
@@ -18,7 +18,7 @@ function postToAppsScript(fields) {
 
     const form = document.createElement('form');
     form.method = 'POST';
-    form.action = SCRIPT_URL;
+    form.action = APPS_SCRIPT_URL;
     form.target = iframe.name;
     form.style.display = 'none';
 
