@@ -216,22 +216,28 @@ export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isT
     .filter((item) => item.date)
     .sort((a, b) => b.date.getTime() - a.date.getTime());
   const serviceDate = dateOnly(datedEntries[0]?.date || new Date());
-  const notes = [
-    'Service request: ' + String(ticket?.id || ''),
-    'Service type: ' + String(ticket?.otherServiceType && ticket?.serviceType === 'Other'
+  const requestType = String(
+    ticket?.otherServiceType && ticket?.serviceType === 'Other'
       ? ticket.otherServiceType
-      : ticket?.serviceType || 'Service request'),
-    ticket?.notes ? 'Request notes: ' + String(ticket.notes).trim() : '',
-    ...entries.map((entry, index) => {
-      const details = [
-        displayWorkDate(entry.workedAt) ? 'Date: ' + displayWorkDate(entry.workedAt) : '',
-        Number.isFinite(Number(entry.hours)) ? 'Hours: ' + Number(entry.hours) : '',
-        entry.technicianName || entry.technicianId ? 'Technician: ' + String(entry.technicianName || entry.technicianId) : '',
-        entry.serviceNotes ? 'Work performed: ' + String(entry.serviceNotes).trim() : '',
-      ].filter(Boolean);
-      return details.length ? 'Work log ' + (index + 1) + ': ' + details.join('; ') : '';
-    }),
-  ].filter(Boolean).join('\n').slice(0, 9500);
+      : ticket?.serviceType || 'Service request'
+  ).trim();
+  const technicians = [...new Set(entries
+    .map((entry) => String(entry.technicianName || entry.technicianId || '').trim())
+    .filter(Boolean))];
+  const totalHours = entries.reduce((total, entry) => {
+    const hours = Number(entry.hours);
+    return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
+  }, 0);
+  const resolutions = entries
+    .map((entry) => String(entry.serviceNotes || '').trim())
+    .filter(Boolean);
+  const notes = [
+    'Technician: ' + (technicians.join(', ') || 'Not specified'),
+    'Request Type: ' + (requestType || 'Service request'),
+    'Request: ' + (String(ticket?.notes || '').trim() || 'No request notes'),
+    'Hours: ' + totalHours,
+    'Resolution: ' + (resolutions.join('\n') || 'Not specified'),
+  ].join('\n').slice(0, 9500);
 
   const user = auth.currentUser;
   if (!user) throw new Error('Sign in to the ticketing app before syncing Gazelle service history.');
