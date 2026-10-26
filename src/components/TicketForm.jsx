@@ -74,17 +74,17 @@ export default function TicketForm({
     });
   }, [ticket]);
 
-  const filteredServiceTypes = useMemo(() => {
-    const query = serviceTypeQuery.trim().toLowerCase();
-    return availableServiceTypes.filter((type) => type.toLowerCase().includes(query));
-  }, [availableServiceTypes.join('\\n'), serviceTypeQuery]);
-
   const selectedServiceType = serviceTypeSettings.find((item) => item.name === form.serviceType);
   const triggerMultiple = mode === 'create' && Boolean(selectedServiceType?.triggerMultiple);
   const generatedTypes = triggerMultiple ? (selectedServiceType?.triggers || []) : [];
   const availableServiceTypes = serviceTypeSettings.length
     ? serviceTypeSettings.map((item) => item.name)
     : ['Tuning', 'Regulation', 'Voicing', 'Repair', 'Newly Unboxed', 'Newly Received', 'Sold Piano', 'C&A Rental', 'Event Prep', 'Selection Prep', 'Case Repair', 'Case Cleaning', 'Initial Tuning', 'Initial Prep', 'Initial Case Prep', 'Sold Tuning', 'Sold Prep', 'Sold Case Prep', 'Other'];
+
+  const filteredServiceTypes = useMemo(() => {
+    const query = serviceTypeQuery.trim().toLowerCase();
+    return availableServiceTypes.filter((type) => type.toLowerCase().includes(query));
+  }, [availableServiceTypes.join('\\n'), serviceTypeQuery]);
 
   const existingTicket = mode === 'create' && selectedServiceType?.isTuning
     ? existingTickets.find(
