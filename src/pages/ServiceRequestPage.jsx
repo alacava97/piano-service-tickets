@@ -19,19 +19,6 @@ import {
 } from '../services/tickets';
 import { getServiceRequestSettings, getServiceTypes } from '../services/settings';
 
-function formatDate(value) {
-  if (!value) return '—';
-  const date = typeof value?.toDate === 'function'
-    ? value.toDate()
-    : value instanceof Date
-      ? value
-      : new Date(value);
-  return Number.isNaN(date.getTime())
-    ? String(value)
-    : date.toLocaleDateString();
-}
-
-
 function displayServiceType(ticket) {
   return ticket.serviceType === 'Other' && ticket.otherServiceType
     ? ticket.otherServiceType
