@@ -112,12 +112,30 @@ Some guidance still describes a general Pianos page with add/edit/delete control
 - [x] Removed the confirmed unused/redundant imports, helper functions, duplicate field, no-op demo script alias, and tracked `.DS_Store` listed above.
 - [x] Corrected the confirmed Gazelle cache-resolution gap in `getTickets()`.
 - [x] Corrected configured service-type handling and clear-request notification behavior on the main request list.
-- [ ] Run a clean production build against the final `main` head.
+- [x] Add a repeatable `npm test` command using Node's built-in test runner, with tests for tuning classification and configured multi-trigger service types.
+- [x] Add `.github/workflows/quality.yml` to run `npm ci`, unit tests, and a production build on pushes and pull requests targeting `main`.
+- [ ] Confirm the new GitHub Actions quality workflow passes on the final `main` head.
 - [ ] Run browser tests for both local and Gazelle piano request flows.
 - [ ] Verify a real Gazelle service-history write, including the retry/duplicate case.
 - [ ] Confirm deployed Firestore rules and the deployed Firebase app match the reviewed source.
-- [ ] Consolidate duplicated request-action orchestration and CSS only after tests/visual checks exist.
+- [x] Centralize work-log/Gazelle synchronization policy across the detail and main request pages.
+- [ ] Consolidate the remaining duplicated request-action and notification orchestration after tests cover both paths.
+- [ ] Consolidate CSS only after desktop and mobile visual checks exist.
 
 ## Verification limits
 
 This review did not execute a production browser session, perform a live Gazelle mutation, or read/write production Firestore records. The Apps Script bridge's server-side idempotency and deployed authorization rules must be verified independently. The report distinguishes source-level corrections from those outstanding runtime checks.
+
+
+## Follow-up pass — test baseline and shared sync policy
+
+**Changes made after the initial audit:**
+
+- Added `npm test` using Node's built-in test runner; no additional test dependency was introduced.
+- Added `.github/workflows/quality.yml` to install the lockfile with `npm ci`, run unit tests, and build the production bundle on pushes and pull requests to `main`.
+- Added tests for configured tuning types, non-tuning types, custom service-type tuning flags, legacy tuning fallback, and default multi-trigger mappings.
+- Added `isTuningService()` as the shared tuning classifier and used it in both request pages and the ticket-clear lock-release logic.
+- Added `src/services/requestActions.js` to centralize unsynced work-log selection, technician-name enrichment, Gazelle sync, and Firestore sync-marker writes. Both request pages now use this helper for log-hours and clear-request paths.
+- Removed obsolete per-page imports and duplicate sync code.
+
+**Still unverified:** The quality workflow was added, but its passing result has not yet been confirmed here. No live browser test or Gazelle mutation was performed. Server-side idempotency is still an open risk because the Apps Script source and deployed implementation have not been independently inspected; a timeout after Gazelle accepts a log can still leave the client unsure whether retrying is safe.
