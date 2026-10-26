@@ -85,9 +85,9 @@ const sections = [
           <li>Select the technician and confirm the date the work was performed.</li>
           <li>Add a description of the work performed or resolution, then save the entry.</li>
           <li>Create a separate entry for each work session so dates, technicians, and work notes remain accurate.</li>
+          <li>Technicians: After logging hours, press the small copy button next to the logged hours and paste directly into your timesheet.</li>
         </ol>
         <h3>Copy an entry for a spreadsheet</h3>
-        <p>Use the small copy button beside a logged-hours entry to copy its timesheet details. The copied entry can be pasted directly into a timesheet spreadsheet, with each value placed in a separate cell. The copied fields are the work date (MM/DD), the app's location name, and the piano model/serial number; hours are not included in this copy shortcut.</p>
         <p>Choose the app location, not the Gazelle client name, when recording or checking location details for a timesheet.</p>
       </>
     ),
