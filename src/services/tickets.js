@@ -18,6 +18,47 @@ function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
 }
 
+function firstText(...values) {
+  for (const value of values) {
+    const text = value && typeof value === 'object'
+      ? value.name || value.label || value.value
+      : value;
+    if (text !== undefined && text !== null && String(text).trim()) return String(text).trim();
+  }
+  return '';
+}
+
+function readGazelleClientId(piano) {
+  const client = piano.client || piano.ownerClient || piano.privateClient || piano.customer || {};
+  return String(
+    piano.gazelleClientId || piano.clientId || client.id ||
+    client.referenceId || piano.customerId || ''
+  ).trim();
+}
+
+function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) {
+  const clientId = readGazelleClientId(data);
+  const linkedLocation = locations.find((location) =>
+    location.active !== false && String(location.gazelleClientId || '') === clientId
+  );
+  const client = data.client || data.ownerClient || data.privateClient || data.customer || {};
+
+  return {
+    id: ticketPianoId,
+    source: 'gazelle',
+    gazelleId: String(data.id || gazelleId),
+    gazelleClientId: clientId,
+    make: firstText(data.make, data.manufacturer, data.brand),
+    model: firstText(data.model, data.modelName),
+    serialNumber: firstText(data.serialNumber, data.serial, data.serialNo),
+    name: firstText(data.name, data.displayName),
+    location: linkedLocation?.name || linkedLocation?.gazelleClientName ||
+      firstText(client.companyName, client.name, data.clientName),
+    lastTuned: firstText(data.lastTuned, data.calculatedLastService, data.eventLastService, data.manualLastService),
+    nextServiceDue: firstText(data.nextServiceOverride, data.calculatedNextService, data.nextServiceDue),
+  };
+}
+
 export function subscribeTickets(onChange, onError = () => {}) {
   let ticketData = new Map();
   let pianoData = new Map();
@@ -96,9 +137,39 @@ export async function getTickets() {
   ]);
 
   const pianos = new Map(mapSnapshot(pianoSnapshot).map((piano) => [piano.id, piano]));
+  const ticketRecords = mapSnapshot(ticketSnapshot);
+  const missingPianoTickets = ticketRecords.filter((ticket) => ticket.pianoId && !pianos.has(ticket.pianoId));
+  const gazelleIds = [...new Set(missingPianoTickets.map((ticket) =>
+    String(ticket.pianoId).startsWith('gazelle__')
+      ? String(ticket.pianoId).slice('gazelle__'.length)
+      : String(ticket.pianoId)
+  ).filter(Boolean))];
+  const gazelleSnapshots = await Promise.all(gazelleIds.map(async (id) => {
+    try {
+      const snapshot = await getDoc(doc(db, 'gazellePianosCache', id));
+      return snapshot.exists() ? [id, snapshot.data()] : [id, null];
+    } catch {
+      return [id, null];
+    }
+  }));
+  const gazelleCache = new Map(gazelleSnapshots);
+  const locations = gazelleIds.length
+    ? mapSnapshot(await getDocs(collection(db, 'locations')))
+    : [];
+  const gazellePianos = new Map();
+
+  missingPianoTickets.forEach((ticket) => {
+    const gazelleId = String(ticket.pianoId).startsWith('gazelle__')
+      ? String(ticket.pianoId).slice('gazelle__'.length)
+      : String(ticket.pianoId);
+    const cached = gazelleCache.get(gazelleId);
+    if (cached) {
+      gazellePianos.set(ticket.pianoId, normalizeCachedGazellePiano(ticket.pianoId, gazelleId, cached, locations));
+    }
+  });
 
   return Promise.all(
-    mapSnapshot(ticketSnapshot).map(async (ticket) => {
+    ticketRecords.map(async (ticket) => {
       const [timeSnapshot, updateSnapshot] = await Promise.all([
         getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
         getDocs(collection(db, 'serviceRequests', ticket.id, 'updates')),
@@ -106,7 +177,7 @@ export async function getTickets() {
 
       return {
         ...ticket,
-        piano: pianos.get(ticket.pianoId) || null,
+        piano: pianos.get(ticket.pianoId) || gazellePianos.get(ticket.pianoId) || null,
         timeEntries: mapSnapshot(timeSnapshot),
         updates: mapSnapshot(updateSnapshot),
       };
