@@ -445,7 +445,19 @@ export async function updateTicket(ticket, updates, serviceTypeSettings = []) {
 
   await runTransaction(db, async (transaction) => {
     const oldIsTuning = ticket.status === 'open' && isTuningService(ticket, serviceTypeSettings);
-    const newIsTuning = ticket.status === 'open' && isTuningService({ ...ticket, ...updates, serviceType: nextServiceType }, serviceTypeSettings);
+    const newTicket = {
+      ...ticket,
+      ...updates,
+      serviceType: nextServiceType,
+      // When the service type changes, derive tuning behavior from its new
+      // configuration instead of carrying the old type's stored flag forward.
+      isTuning: updates.isTuning !== undefined
+        ? updates.isTuning
+        : nextServiceType !== ticket.serviceType
+          ? undefined
+          : ticket.isTuning,
+    };
+    const newIsTuning = ticket.status === 'open' && isTuningService(newTicket, serviceTypeSettings);
 
     const oldLockRef = oldIsTuning
       ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
