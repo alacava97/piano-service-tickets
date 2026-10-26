@@ -31,8 +31,12 @@ function firstText(...values) {
 function readGazelleClientId(piano) {
   const client = piano.client || piano.ownerClient || piano.privateClient || piano.customer || {};
   return String(
-    piano.gazelleClientId || piano.clientId || client.id ||
-    client.referenceId || piano.customerId || ''
+    piano.gazelleClientId || piano.clientId ||
+    piano.client?.id || piano.client?.referenceId ||
+    piano.owner?.id || piano.ownerClient?.id ||
+    piano.customer?.id || piano.customerId ||
+    piano.privateClient?.id || piano.company?.id ||
+    client.id || client.referenceId || ''
   ).trim();
 }
 
