@@ -74,7 +74,6 @@ function normalizePiano(piano, clientName) {
     nextServiceDue: firstValue(piano.calculatedNextService, piano.nextServiceDue),
     name: firstValue(piano.name, piano.displayName),
     status: readPianoStatus(piano) || (piano.isActive === true || piano.active === true ? 'Active' : 'Unknown'),
-    gazelleClientId: readClientId(piano),
     clientName,
     raw: piano,
   };
@@ -269,7 +268,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       return matchesSearch && matchesLocation && matchesMake && matchesModel;
     });
 
-    const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
     if (sortBy && sortDirection) {
       const dateValue = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') ? value : '';
       results.sort((a, b) => {
