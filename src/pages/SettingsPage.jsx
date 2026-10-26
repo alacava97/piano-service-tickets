@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
+import { APPS_SCRIPT_URL } from '../constants/appsScript';
 import { createLocation, deleteLocation as deleteLocationRecord, setLocationActive, updateLocation } from '../services/locations';
 import { getServiceRequestSettings, getServiceTypes, locationHasServiceRequests, renamePianoLocation, saveDefaultDueDays as saveDefaultDueDaysRecord, saveServiceTypes as saveServiceTypesRecord } from '../services/settings';
 
-const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
 
 function normalizeClientSearch(value) {
   return String(value || '')
@@ -219,7 +219,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
       requestIdRef.current = requestId;
       const form = document.createElement('form');
       form.method = 'POST';
-      form.action = SCRIPT_URL;
+      form.action = APPS_SCRIPT_URL;
       form.target = 'settingsGazelleBridgeFrame';
       form.hidden = true;
       [['action', 'clients'], ['requestId', requestId], ['idToken', idToken]].forEach(([field, value]) => {
