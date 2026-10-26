@@ -165,7 +165,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
       }
       // A previous call confirmed the history write but stopped before finishing
       // the last-tuned update. Resume only that update, never create the log again.
-      if (saved.status !== 'history_logged') {
+      if (state.status !== 'history_logged') {
         throw new Error('Unknown Gazelle service-history operation state; manual review is required.');
       }
     } else {
