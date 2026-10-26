@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import PianoSearch from './PianoSearch';
 
 const emptyForm = {
@@ -46,6 +46,8 @@ export default function TicketForm({
       : {}),
   }));
   const [localError, setLocalError] = useState('');
+  const [serviceTypeQuery, setServiceTypeQuery] = useState('');
+  const [serviceTypeDropdownOpen, setServiceTypeDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (!ticket) return;
@@ -60,6 +62,11 @@ export default function TicketForm({
       requestConfirmationEmail: ticket.requestConfirmationEmail !== false,
     });
   }, [ticket]);
+
+  const filteredServiceTypes = useMemo(() => {
+    const query = serviceTypeQuery.trim().toLowerCase();
+    return availableServiceTypes.filter((type) => type.toLowerCase().includes(query));
+  }, [availableServiceTypes.join('\\n'), serviceTypeQuery]);
 
   const selectedServiceType = serviceTypeSettings.find((item) => item.name === form.serviceType);
   const triggerMultiple = mode === 'create' && Boolean(selectedServiceType?.triggerMultiple);
@@ -184,17 +191,76 @@ export default function TicketForm({
 
       <div className="form-field">
         <label htmlFor={`${mode}-service-type`}>Service type</label>
-        <select
-          id={`${mode}-service-type`}
-          name="serviceType"
-          value={form.serviceType}
-          onChange={updateField}
-        >
-          <option value="">Select a service type</option>
-          {availableServiceTypes.map((type) => (
-            <option key={type} value={type}>{type}</option>
-          ))}
-        </select>
+        {mode === 'create' ? (
+          <div className="piano-search service-type-search">
+            <input
+              id={`${mode}-service-type`}
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={serviceTypeDropdownOpen}
+              aria-controls={`${mode}-service-type-options`}
+              value={serviceTypeDropdownOpen ? serviceTypeQuery : form.serviceType}
+              placeholder="Type to search service types"
+              autoComplete="off"
+              onFocus={() => {
+                setServiceTypeQuery('');
+                setServiceTypeDropdownOpen(true);
+              }}
+              onChange={(event) => {
+                setServiceTypeQuery(event.target.value);
+                setServiceTypeDropdownOpen(true);
+                if (form.serviceType) setForm((current) => ({ ...current, serviceType: '' }));
+                setLocalError('');
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setServiceTypeDropdownOpen(false);
+                if (event.key === 'Enter' && serviceTypeDropdownOpen && filteredServiceTypes.length) {
+                  event.preventDefault();
+                  const match = filteredServiceTypes[0];
+                  setForm((current) => ({ ...current, serviceType: match, otherServiceType: match === 'Other' ? current.otherServiceType : '' }));
+                  setServiceTypeQuery('');
+                  setServiceTypeDropdownOpen(false);
+                  setLocalError('');
+                }
+              }}
+            />
+            {serviceTypeDropdownOpen && (
+              <div className="piano-search-results" id={`${mode}-service-type-options`} role="listbox">
+                {filteredServiceTypes.length ? filteredServiceTypes.map((type) => (
+                  <button
+                    type="button"
+                    className="piano-search-option"
+                    role="option"
+                    aria-selected={form.serviceType === type}
+                    key={type}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setForm((current) => ({ ...current, serviceType: type, otherServiceType: type === 'Other' ? current.otherServiceType : '' }));
+                      setServiceTypeQuery('');
+                      setServiceTypeDropdownOpen(false);
+                      setLocalError('');
+                    }}
+                  >
+                    <strong>{type}</strong>
+                  </button>
+                )) : <div className="piano-search-empty">No service types found.</div>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <select
+            id={`${mode}-service-type`}
+            name="serviceType"
+            value={form.serviceType}
+            onChange={updateField}
+          >
+            <option value="">Select a service type</option>
+            {availableServiceTypes.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {form.serviceType === 'Other' && (
