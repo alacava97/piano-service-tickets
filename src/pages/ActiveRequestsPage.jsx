@@ -68,7 +68,7 @@ export default function ActiveRequestsPage() {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
 
-      const timeEntry = await clearTicket(ticket, entry);
+      const timeEntry = await clearTicket(ticket, entry, serviceTypeSettings);
 
       const allWorkLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])];
       const issues = [];
@@ -171,7 +171,7 @@ export default function ActiveRequestsPage() {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
 
-      await reopenTicket(ticket);
+      await reopenTicket(ticket, serviceTypeSettings);
 
       setTickets((current) => current.map((item) =>
         item.id === ticketId ? { ...item, status: 'open', clearedAt: null } : item
@@ -194,7 +194,7 @@ export default function ActiveRequestsPage() {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
 
-      await updateTicket(ticket, updates);
+      await updateTicket(ticket, updates, serviceTypeSettings);
 
       setTickets((current) => current.map((item) =>
         item.id === ticketId
@@ -225,7 +225,7 @@ export default function ActiveRequestsPage() {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
 
-      await deleteTicket(ticket);
+      await deleteTicket(ticket, serviceTypeSettings);
       setTickets((current) => current.filter((item) => item.id !== ticketId));
     } catch (requestError) {
       setError(requestError.message || 'Unable to delete the service request.');
