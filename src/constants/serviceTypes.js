@@ -41,3 +41,18 @@ export const defaultServiceTypeSettings = [
   { name: 'Sold Case Prep', category: 'Case', isTuning: false, triggerMultiple: false, triggers: [] },
   { name: 'Other', category: 'Other', isTuning: false, triggerMultiple: false, triggers: [] },
 ];
+
+/**
+ * Resolve tuning behavior consistently for request actions.
+ * An explicit tuning flag or configured tuning type wins; the legacy
+ * "Tuning" label is only a fallback when no matching setting exists.
+ */
+export function isTuningService(ticket, serviceTypeSettings = []) {
+  if (ticket?.isTuning === true) return true;
+
+  const serviceType = String(ticket?.serviceType || '');
+  const setting = serviceTypeSettings.find((item) => item.name === serviceType);
+  if (setting) return setting.isTuning === true;
+
+  return serviceType === 'Tuning';
+}
