@@ -20,6 +20,7 @@ The audit made a set of low-risk cleanup changes and corrected several confirmed
 - Centralized the Apps Script endpoint in `src/constants/appsScript.js` and switched the three bridge callers to that shared constant.
 - Updated Gazelle date normalization to recognize `calculatedLastService`, `eventLastService`, and `manualLastService`; next-service dates now prefer `nextServiceOverride` before calculated/fallback fields.
 - Removed the unused default export from `src/firebase.js`.
+- Removed the tracked `.DS_Store` macOS metadata file; the existing ignore rule now prevents it from being re-added.
 - Removed `firestore:init:demo`: it passed `--demo` to a script that did not read that flag and performed the same operation as `firestore:init`.
 - Updated `getTickets()` to resolve missing local piano records from `gazellePianosCache`, so Gazelle-linked requests can carry piano details into the main request list. The cache lookup supports prefixed and raw IDs and uses linked locations to label records.
 - Updated the piano detail history filter to include legacy Gazelle requests whose `pianoId` was stored as a raw Gazelle ID rather than the newer `gazelle__`-prefixed ID.
@@ -27,7 +28,7 @@ The audit made a set of low-risk cleanup changes and corrected several confirmed
 
 ## Repository hygiene findings
 
-- `.DS_Store` is still tracked in `main` even though `.gitignore` excludes it. It is machine-specific metadata and should be removed from the repository.
+- The tracked `.DS_Store` file was removed during this audit. The ignore rule remains in `.gitignore`.
 - `firestore-backup.json` is still tracked even though `.gitignore` excludes backup files. The repository is private, but the backup may contain operational/customer data. I have not deleted it because it may be the restore source you previously needed; deleting the current copy also would not remove it from Git history.
 - `.env.example` contains placeholders rather than populated values. The Apps Script deployment URL is public client configuration; application secrets must remain in Apps Script properties and must not be added to frontend source.
 
@@ -108,7 +109,7 @@ Some guidance still describes a general Pianos page with add/edit/delete control
 ## Verification checklist
 
 - [x] Inspected request orchestration, Firestore ticket/piano services, settings, technician/location services, form components, route/navigation components, package configuration, and major CSS sections.
-- [x] Removed the confirmed unused/redundant imports, helper functions, duplicate field, and no-op demo script alias listed above.
+- [x] Removed the confirmed unused/redundant imports, helper functions, duplicate field, no-op demo script alias, and tracked `.DS_Store` listed above.
 - [x] Corrected the confirmed Gazelle cache-resolution gap in `getTickets()`.
 - [x] Corrected configured service-type handling and clear-request notification behavior on the main request list.
 - [ ] Run a clean production build against the final `main` head.
