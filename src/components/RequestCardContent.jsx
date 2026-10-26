@@ -20,6 +20,21 @@ function formatDateTime(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
 }
 
+function toDate(value) {
+  if (!value) return null;
+  const date = typeof value?.toDate === 'function'
+    ? value.toDate()
+    : value instanceof Date
+      ? value
+      : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function csvField(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+
 function formatSubmittedDate(value) {
   if (!value) return '—';
   const date = typeof value?.toDate === 'function'
@@ -31,6 +46,34 @@ function formatSubmittedDate(value) {
 }
 
 export default function RequestCardContent({ request, active, showOverview = false, technicians = [] }) {
+  const [copiedEntryId, setCopiedEntryId] = useState('');
+
+  async function copyTimesheetEntry(entry) {
+    const date = toDate(entry.workedAt);
+    const piano = request.piano || {};
+    const dateText = date
+      ? String(date.getMonth() + 1).padStart(2, '0') + '/' + String(date.getDate()).padStart(2, '0')
+      : '';
+    const modelSerial = [piano.model, piano.serialNumber || piano.serial]
+      .map((part) => String(part ?? '').trim())
+      .filter(Boolean)
+      .join(' ');
+    const row = [
+      dateText,
+      piano.location || '',
+      modelSerial,
+      Number(entry.hours || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }),
+    ].map(csvField).join(',');
+
+    try {
+      await navigator.clipboard.writeText(row);
+      setCopiedEntryId(entry.id);
+      window.setTimeout(() => setCopiedEntryId((current) => current === entry.id ? '' : current), 1600);
+    } catch {
+      setCopiedEntryId('');
+    }
+  }
+
   const entries = [
     {
       id: 'original',
@@ -98,7 +141,19 @@ export default function RequestCardContent({ request, active, showOverview = fal
                   <div className="request-history-time-entry" key={entry.id}>
                     {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
                     <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
-                    <div><span>Hours</span><strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong></div>
+                    <div className="request-history-time-hours">
+                      <span>Hours</span>
+                      <strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+                      <button
+                        type="button"
+                        className="copy-timesheet-button"
+                        title="Copy timesheet entry as CSV"
+                        aria-label="Copy timesheet entry as CSV"
+                        onClick={() => copyTimesheetEntry(entry)}
+                      >
+                        {copiedEntryId === entry.id ? 'Copied' : '⧉'}
+                      </button>
+                    </div>
                     {entry.serviceNotes && <p>{entry.serviceNotes}</p>}
                   </div>
                 );
