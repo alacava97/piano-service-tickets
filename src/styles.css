@@ -2772,6 +2772,7 @@ textarea:focus-visible {
   border: 1px solid var(--border-light);
   border-radius: var(--radius-small);
   background: var(--surface);
+  text-align: left;
 }
 
 .request-history-time-details {
