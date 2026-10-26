@@ -10,6 +10,7 @@ import {
   runTransaction,
   where,
   serverTimestamp,
+  updateDoc,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 
@@ -296,6 +297,14 @@ export async function clearTicket(ticket, entry) {
         serviceNotes: entry.serviceNotes,
       }
     : null;
+}
+
+export async function markTicketTimeEntriesGazelleSynced(ticketId, entries) {
+  const pending = (entries || []).filter((entry) => entry?.id && !entry.gazelleHistorySyncedAt);
+  await Promise.all(pending.map((entry) => updateDoc(
+    doc(db, 'serviceRequests', ticketId, 'timeEntries', entry.id),
+    { gazelleHistorySyncedAt: serverTimestamp() }
+  )));
 }
 
 export async function logTicketTime(ticketId, entry) {
