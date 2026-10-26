@@ -43,6 +43,7 @@ function doPost(e) {
     else if (action === 'refreshPianos') result = refreshGazellePianos(token);
     else if (action === 'clients') result = getClients(token);
     else if (action === 'notifyServiceRequest') result = notifyServiceRequestAction_(token, params.notification);
+    else if (action === 'logServiceHistory') result = logGazelleServiceHistoryAction_(token, params.serviceHistory);
     else throw new Error('Unsupported Gazelle action.');
 
     message = { type: 'gazelle-bridge-result', requestId: requestId, action: action, result: result };
@@ -80,6 +81,113 @@ function notifyServiceRequestAction_(firebaseIdToken, serializedNotification) {
     throw new Error('Invalid service-request notification payload.');
   }
   return notifyServiceRequestActivity_(notification);
+}
+
+
+/**
+ * Writes service history to Gazelle when a ticket for a Gazelle piano is cleared.
+ * This intentionally does not complete or create an appointment in Gazelle.
+ */
+function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
+  requireAllowedUser_(firebaseIdToken);
+  if (!serializedHistory || String(serializedHistory).length > 30000) {
+    throw new Error('Missing or oversized Gazelle service-history payload.');
+  }
+
+  let history;
+  try {
+    history = JSON.parse(serializedHistory);
+  } catch (error) {
+    throw new Error('Invalid Gazelle service-history payload.');
+  }
+
+  const clientId = String(history.clientId || '').trim();
+  const pianoId = String(history.pianoId || '').trim();
+  const notes = String(history.notes || '').trim();
+  const serviceDate = String(history.serviceDate || '').trim();
+  const isTuning = history.isTuning === true;
+
+  if (!clientId || !pianoId || !notes) {
+    throw new Error('Gazelle service history requires a client ID, piano ID, and service notes.');
+  }
+  if (clientId.indexOf('/') >= 0 || pianoId.indexOf('/') >= 0) {
+    throw new Error('Gazelle returned an invalid client or piano ID.');
+  }
+  if (notes.length > 10000) {
+    throw new Error('Gazelle service-history notes exceed the supported length.');
+  }
+  if (isTuning && !/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) {
+    throw new Error('A valid service date is required to update the last-tuned date.');
+  }
+
+  const accessToken = getGazelleAccessToken_();
+  const logQuery = `
+    mutation CreateClientLog($clientId: ID!, $pianoId: ID!, $input: PrivateClientLogInput!) {
+      createClientLog(clientId: $clientId, pianoId: $pianoId, input: $input) {
+        __typename
+      }
+    }
+  `;
+  executeGazelleMutation_(logQuery, {
+    clientId: clientId,
+    pianoId: pianoId,
+    input: { notes: notes },
+  }, accessToken, 'createClientLog');
+
+  let lastTunedUpdated = false;
+  if (isTuning) {
+    const pianoQuery = `
+      mutation UpdatePianoLastService($id: ID!, $input: PrivatePianoInput!) {
+        updatePiano(id: $id, input: $input) {
+          __typename
+        }
+      }
+    `;
+    executeGazelleMutation_(pianoQuery, {
+      id: pianoId,
+      input: { manualLastService: serviceDate },
+    }, accessToken, 'updatePiano');
+    lastTunedUpdated = true;
+  }
+
+  return {
+    success: true,
+    historyLogged: true,
+    lastTunedUpdated: lastTunedUpdated,
+    serviceDate: isTuning ? serviceDate : null,
+  };
+}
+
+/** Run one authenticated Gazelle GraphQL mutation and surface schema/API errors. */
+function executeGazelleMutation_(query, variables, accessToken, operationName) {
+  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({ query: query, variables: variables }),
+    muteHttpExceptions: true,
+  });
+
+  const status = response.getResponseCode();
+  let parsed;
+  try {
+    parsed = JSON.parse(response.getContentText());
+  } catch (error) {
+    throw new Error('Gazelle returned a non-JSON ' + operationName + ' response (HTTP ' + status + ').');
+  }
+  if (status < 200 || status >= 300) {
+    throw new Error('Gazelle rejected ' + operationName + ' (HTTP ' + status + ').');
+  }
+  if (parsed.errors && parsed.errors.length) {
+    throw new Error('Gazelle ' + operationName + ' failed: ' +
+      parsed.errors.map(function (item) { return item.message; }).join('; '));
+  }
+
+  const data = parsed.data || parsed;
+  if (!data || !Object.prototype.hasOwnProperty.call(data, operationName) || data[operationName] == null) {
+    throw new Error('Gazelle did not confirm ' + operationName + ' succeeded.');
+  }
+  return data[operationName];
 }
 
 function doGet(e) {
