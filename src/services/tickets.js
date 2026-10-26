@@ -157,7 +157,8 @@ export async function getTickets() {
     }
   }));
   const gazelleCache = new Map(gazelleSnapshots);
-  const locations = gazelleIds.length
+  const hasCachedGazellePianos = gazelleSnapshots.some(([, data]) => Boolean(data));
+  const locations = hasCachedGazellePianos
     ? mapSnapshot(await getDocs(collection(db, 'locations')))
     : [];
   const gazellePianos = new Map();
