@@ -2398,39 +2398,67 @@ textarea:focus-visible {
   line-height: 1.5;
 }
 
+.settings-service-types-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  margin: 16px 0;
+}
+
 .settings-service-types-list {
-  display: grid;
-  gap: 12px;
-  margin: 20px 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .settings-service-type-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(150px, .8fr) auto;
-  grid-template-areas:
-    "name category remove"
-    "tuning tuning tuning"
-    "options options options";
-  align-items: start;
-  gap: 16px 20px;
-  padding: 18px;
+  min-width: 0;
+  padding: 12px 14px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
-.settings-service-type-name { grid-area: name; }
-.settings-service-type-category { grid-area: category; }
-.settings-service-type-tuning { grid-area: tuning; }
-.settings-service-type-trigger-config { grid-area: options; }
-.settings-service-type-row > .clear-request-button { grid-area: remove; }
+.settings-service-type-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
 
-.settings-service-type-row .form-field {
+.settings-service-type-summary-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+
+.settings-service-type-summary .settings-help {
+  margin: 0;
+  line-height: 1.4;
+}
+
+.settings-service-type-row .settings-item-actions {
+  flex: 0 0 auto;
+}
+
+.settings-service-type-editor {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-light);
+}
+
+.settings-service-type-editor .form-field {
   min-width: 0;
   margin: 0;
 }
 
-.settings-service-type-row .form-field > label {
+.settings-service-type-editor .form-field > label {
   display: block;
   margin-bottom: 7px;
   color: var(--text-soft);
@@ -2438,96 +2466,56 @@ textarea:focus-visible {
   font-weight: 600;
 }
 
-.settings-service-type-row .form-field input,
-.settings-service-type-row .form-field select {
+.settings-service-type-editor .form-field input,
+.settings-service-type-editor .form-field select {
   width: 100%;
   min-width: 0;
 }
 
-.settings-service-type-tuning,
-.settings-service-type-trigger-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 40px;
-  margin: 0;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.settings-service-type-tuning input,
-.settings-service-type-trigger-toggle input {
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  flex: 0 0 auto;
-  accent-color: var(--text);
-}
-
-.settings-service-type-tuning {
-  grid-area: tuning;
-  align-self: center;
-}
-
-.settings-service-type-trigger-config {
-  display: grid;
-  grid-template-columns: minmax(160px, .7fr) minmax(0, 1.3fr);
-  align-items: start;
-  gap: 16px 24px;
-  min-width: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--border-light);
-}
-
-.settings-service-type-trigger-toggle {
-  margin: 0;
-  padding-top: 2px;
-}
-
-.settings-service-type-triggers {
-  min-width: 0;
-  max-width: 680px;
-}
-
-.settings-service-type-triggers select {
+.settings-service-type-editor .form-field select[multiple] {
   min-height: 112px;
 }
 
-.settings-service-type-triggers .settings-help {
-  margin: 7px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-}
-
-.settings-service-type-row > .clear-request-button {
-  justify-self: end;
-  align-self: start;
-  min-height: 36px;
+.settings-service-type-editor .checkbox-field {
+  align-self: center;
   margin: 0;
 }
 
-.settings-service-type-add {
+.settings-service-type-editor .settings-form-actions {
+  grid-column: 1 / -1;
   display: flex;
-  align-items: end;
+  flex-direction: row;
+  gap: 8px;
+  margin: 0;
+}
+
+.settings-service-type-new-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
   gap: 12px;
-  margin: 24px 0 16px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border-light);
+  margin: 0 0 18px;
+  padding: 16px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
 }
 
-.settings-service-type-add .form-field {
-  width: min(100%, 420px);
+.settings-service-type-new-form .form-field {
+  flex: 1 1 260px;
+  min-width: 0;
   margin: 0;
 }
 
-.settings-service-type-add .clear-request-button {
-  margin: 0;
+.settings-service-type-new-form .settings-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .settings-section--service-types > .submit-button {
   min-width: 180px;
+  margin-top: 16px;
 }
 
 @media (max-width: 760px) {
@@ -2537,56 +2525,54 @@ textarea:focus-visible {
     padding: 16px;
   }
 
-  .settings-service-type-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      "name name"
-      "category category"
-      "tuning remove"
-      "options options";
-    gap: 12px 16px;
-    padding: 15px;
-  }
-
-  .settings-service-type-row > .clear-request-button {
-    justify-self: end;
-    align-self: center;
-  }
-
-  .settings-service-type-trigger-config {
+  .settings-service-type-editor {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
 
-  .settings-service-type-triggers {
-    max-width: none;
+  .settings-service-type-editor .settings-form-actions {
+    grid-column: auto;
   }
 
-  .settings-service-type-add {
+  .settings-service-type-new-form {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .settings-service-type-add .form-field {
+  .settings-service-type-new-form .settings-item-actions {
     width: 100%;
   }
 
-  .settings-service-type-add button,
-  .settings-section--service-types > .submit-button {
+  .settings-service-type-new-form .settings-item-actions button {
+    flex: 1;
+  }
+}
+
+@media (max-width: 600px) {
+  .settings-service-type-summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .settings-service-type-row .settings-item-actions {
+    width: 100%;
+  }
+
+  .settings-service-type-row .settings-item-actions button {
+    flex: 1;
+  }
+
+  .settings-service-type-editor .settings-form-actions {
+    flex-direction: column;
+  }
+
+  .settings-service-type-editor .settings-form-actions button,
+  .settings-section--service-types > .submit-button,
+  .settings-service-types-toolbar > button {
     width: 100%;
   }
 }
-
-@media (max-width: 400px) {
-  .settings-service-type-row {
-    padding: 12px;
-  }
-
-  .settings-service-type-trigger-config {
-    gap: 8px;
-  }
-}
-
 
 /* Gazelle cache refresh controls */
 .gazelle-pianos-page-header {
