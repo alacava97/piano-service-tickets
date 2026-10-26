@@ -455,7 +455,7 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                   </div>
                 </div>
                 {isEditing && (
-                  <div className="settings-service-type-editor">
+                  <form className="settings-service-type-editor" onSubmit={async (event) => { event.preventDefault(); if (await saveServiceType(index)) setEditingServiceType(null); }}>
                     <div className="form-field">
                       <label htmlFor={`service-type-name-${index}`}>Service type</label>
                       <input id={`service-type-name-${index}`} autoFocus value={item.name} onChange={(event) => updateServiceType(index, 'name', event.target.value)} />
@@ -490,14 +490,14 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                       </div>
                     )}
                     <div className="request-card-actions settings-form-actions">
-                      <button type="button" className="submit-button" disabled={serviceTypeSaving} onClick={async () => { if (await saveServiceType(index)) setEditingServiceType(null); }}>
+                      <button type="submit" className="submit-button" disabled={serviceTypeSaving}>
                         {serviceTypeSaving ? 'Saving…' : 'Save service type'}
                       </button>
                       <button type="button" className="clear-request-button" disabled={serviceTypeSaving} onClick={() => { setEditingServiceType(null); setServiceTypeError(''); }}>
                         Cancel
                       </button>
                     </div>
-                  </div>
+                  </form>
                 )}
               </div>
             );
