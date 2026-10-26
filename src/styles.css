@@ -2782,3 +2782,73 @@ textarea:focus-visible {
 .copy-timesheet-button:hover {
   background: var(--surface-muted, #f8f8f8);
 }
+
+
+/* Logged-hours entries: details and copy action on the first row, notes below. */
+.request-history-time-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.request-history-time-details-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.request-history-time-details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px 24px;
+  min-width: 0;
+}
+
+.request-history-time-details > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.request-history-time-details > div > span,
+.request-history-time-notes > span {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.request-history-time-notes {
+  padding-top: 9px;
+  border-top: 1px solid var(--border-light);
+  overflow-wrap: anywhere;
+}
+
+.request-history-time-notes p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+}
+
+.request-history-time-details-row .copy-timesheet-button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .request-history-time-details-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .request-history-time-details-row .copy-timesheet-button {
+    align-self: flex-end;
+  }
+
+  .request-history-time-details {
+    gap: 8px 14px;
+  }
+}
