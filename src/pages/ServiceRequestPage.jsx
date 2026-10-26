@@ -13,6 +13,7 @@ import {
   getTickets,
   subscribeTickets,
   logTicketTime,
+  markTicketTimeEntriesGazelleSynced,
   reopenTicket,
   updateTicket,
 } from '../services/tickets';
@@ -235,7 +236,9 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       if (!ticket) throw new Error('Service request not found.');
       const timeEntry = await clearTicket(ticket, entry);
       setRequestActionStage({ ticketId, message: 'Updating request status…' });
-      const workLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])].map((item) => ({
+      const allWorkLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])];
+      const unsyncedWorkLog = allWorkLog.filter((item) => !item.gazelleHistorySyncedAt);
+      const workLog = allWorkLog.map((item) => ({
         ...item,
         technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
       }));
@@ -260,8 +263,14 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
       setRequestActionStage({ ticketId, message: 'Recording service history in Gazelle…' });
       try {
-        const gazelleResult = await syncGazelleServiceHistory(clearedTicket, piano, workLog, isTuning);
+        const gazelleResult = unsyncedWorkLog.length
+          ? await syncGazelleServiceHistory(clearedTicket, piano || externalPiano, unsyncedWorkLog.map((item) => ({
+              ...item,
+              technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
+            })), isTuning)
+          : { skipped: true, reason: 'All work logs have already been synced.' };
         if (!gazelleResult?.skipped) {
+          await markTicketTimeEntriesGazelleSynced(ticket.id, unsyncedWorkLog);
           confirmations.push('Gazelle service history recorded.');
           if (isTuning && gazelleResult.lastTunedUpdated) {
             confirmations.push('Gazelle last-tuned date updated.');
@@ -307,6 +316,26 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       setTickets((current) => current.map((item) => item.id === ticketId
         ? { ...item, timeEntries: [...(item.timeEntries || []), timeEntry] }
         : item));
+      const ticket = tickets.find((item) => item.id === ticketId);
+      if (ticket) {
+        setRequestActionStage({ ticketId, message: 'Recording service history in Gazelle…' });
+        try {
+          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
+          const piano = ticket.piano || pianos.find((item) => item.id === ticket.pianoId) || externalPiano || null;
+          const gazelleResult = await syncGazelleServiceHistory(ticket, piano, [{
+            ...timeEntry,
+            technicianName: technicians.find((technician) => technician.id === timeEntry.technicianId)?.name || timeEntry.technicianId || '',
+          }], isTuning);
+          if (!gazelleResult?.skipped) {
+            await markTicketTimeEntriesGazelleSynced(ticket.id, [timeEntry]);
+            setSuccess('Hours logged. Gazelle service history recorded.' + (isTuning && gazelleResult.lastTunedUpdated ? ' Last-tuned date updated.' : ''));
+          } else if (piano?.source === 'gazelle') {
+            setError('Hours were logged, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'Unknown reason.'));
+          }
+        } catch (gazelleError) {
+          setError('Hours were logged, but Gazelle service history could not be updated: ' + (gazelleError?.message || 'Unknown Gazelle error.'));
+        }
+      }
       return true;
     } catch (actionError) {
       setError(actionError.message || 'Unable to log service time.');
