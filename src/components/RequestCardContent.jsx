@@ -32,9 +32,8 @@ function toDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function csvField(value) {
-  const text = String(value ?? '');
-  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+function spreadsheetCell(value) {
+  return String(value ?? '').replace(/[\t\r\n]/g, ' ');
 }
 
 function formatSubmittedDate(value) {
