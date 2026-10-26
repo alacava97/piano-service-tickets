@@ -167,7 +167,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
 
   if (!state) {
     const logQuery = `
-      mutation CreateClientLog($clientId: ID!, $pianoId: ID!, $input: PrivateClientLogInput!) {
+      mutation CreateClientLog($clientId: String!, $pianoId: String, $input: PrivateClientLogInput!) {
         createClientLog(clientId: $clientId, pianoId: $pianoId, input: $input) {
           __typename
         }
