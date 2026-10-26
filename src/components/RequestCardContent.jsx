@@ -61,7 +61,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
       .join(' ');
     const row = [dateText, piano.location || '', modelSerial]
       .map(spreadsheetCell)
-      .join('\\t');
+      .join('\t');
 
     try {
       await navigator.clipboard.writeText(row);
