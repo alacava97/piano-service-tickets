@@ -178,7 +178,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     executeGazelleMutation_(logQuery, {
       clientId: clientId,
       pianoId: pianoId,
-      input: { notes: notes },
+      input: { comment: notes },
     }, accessToken, 'createClientLog');
 
     lock.waitLock(10000);
