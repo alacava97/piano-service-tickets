@@ -18,6 +18,7 @@ import {
   updateTicket,
 } from '../services/tickets';
 import { getServiceRequestSettings, getServiceTypes } from '../services/settings';
+import { isTuningService } from '../constants/serviceTypes';
 
 function displayServiceType(ticket) {
   return ticket.serviceType === 'Other' && ticket.otherServiceType
@@ -245,9 +246,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const confirmations = [];
       const issues = [];
       const piano = clearedTicket.piano;
-      const isTuning = ticket.isTuning === true ||
-        serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true ||
-        ticket.serviceType === 'Tuning';
+      const isTuning = isTuningService(ticket, serviceTypeSettings);
 
       setRequestActionStage({ ticketId, message: 'Recording service history in Gazelle…' });
       try {
@@ -314,7 +313,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       if (ticket) {
         setRequestActionStage({ ticketId, message: 'Recording service history in Gazelle…' });
         try {
-          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
+          const isTuning = isTuningService(ticket, serviceTypeSettings);
           const piano = ticket.piano || pianos.find((item) => item.id === ticket.pianoId) || externalPiano || null;
           const gazelleResult = await syncGazelleServiceHistory(ticket, piano, [{
             ...timeEntry,
