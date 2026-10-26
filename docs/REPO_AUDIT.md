@@ -139,3 +139,24 @@ This review did not execute a production browser session, perform a live Gazelle
 - Removed obsolete per-page imports and duplicate sync code.
 
 **Still unverified:** The quality workflow was added, but its passing result has not yet been confirmed here. No live browser test or Gazelle mutation was performed. Server-side idempotency is still an open risk because the Apps Script source and deployed implementation have not been independently inspected; a timeout after Gazelle accepts a log can still leave the client unsure whether retrying is safe.
+
+
+## Follow-up pass — CI consolidation and transition consistency
+
+**Changes made on 2026-10-26:**
+
+- Consolidated the quality, syntax, and production build checks into `.github/workflows/ci.yml`.
+- Removed the redundant `.github/workflows/quality.yml` and `.github/workflows/isolated-build.yml`; Firebase Hosting deployment remains a separate workflow.
+- Changed CI dependency installation to `npm ci` so builds use the committed lockfile rather than potentially changing dependency resolution.
+- Expanded CI syntax validation to the maintained Firestore scripts and the Apps Script `Code.gs` and `Messaging.gs` source files.
+- Passed configured service-type settings into clear, reopen, update, and delete ticket operations from both request pages.
+- Corrected tuning-state recalculation when an open request's service type changes, so a prior type's `isTuning` flag is not blindly carried to the new type.
+
+**Verification:** CI passed for commit `fe9b8aa4acbdbd4db09ac792aeb4e9d516718567` before the latest CI expansion. The expanded CI workflow is running on the latest commit; its result is not yet confirmed in this report. Firebase Hosting deployment was also in progress at the time of this update.
+
+**Still open:**
+
+- Server-side Gazelle history idempotency is not implemented. The current Apps Script `logGazelleServiceHistory` action writes the Gazelle client log and then returns success; it does not persist a stable operation key to prevent a retry from creating a duplicate if execution is interrupted after Gazelle accepts the mutation.
+- Deployed Firestore security rules have not been inspected or changed. The absence of a tracked root rules file remains unresolved.
+- Firestore listener/read optimization and CSS consolidation remain deferred until representative browser checks can verify that behavior and layouts are preserved.
+- No live Gazelle history mutation has been run as part of this pass. Firebase Hosting deployment does not deploy the Apps Script web app; changes to `Code.gs` require a separate Apps Script deployment.
