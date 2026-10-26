@@ -50,6 +50,17 @@ export default function TicketForm({
   const [serviceTypeDropdownOpen, setServiceTypeDropdownOpen] = useState(false);
 
   useEffect(() => {
+    if (!serviceTypeDropdownOpen) return;
+
+    function closeServiceTypeDropdown(event) {
+      if (!event.target.closest('.service-type-search')) setServiceTypeDropdownOpen(false);
+    }
+
+    document.addEventListener('mousedown', closeServiceTypeDropdown);
+    return () => document.removeEventListener('mousedown', closeServiceTypeDropdown);
+  }, [serviceTypeDropdownOpen]);
+
+  useEffect(() => {
     if (!ticket) return;
     setForm({
       ...emptyForm,
