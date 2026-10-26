@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { auth } from './firebase';
 import LoginPage from './components/LoginPage';
-import './styles.css';
 import Navigation from './components/Navigation';
 import AppRoutes from './components/AppRoutes';
 import useLocations from './hooks/useLocations';
