@@ -58,8 +58,15 @@ function isActivePiano(piano) {
 }
 
 function normalizePiano(piano, clientName) {
+  const gazelleId = firstValue(piano.id, piano.referenceId);
   return {
-    id: firstValue(piano.id, piano.referenceId, piano.serialNumber, piano.serial),
+    id: gazelleId || firstValue(piano.serialNumber, piano.serial),
+    // Preserve the source identifiers required by the service-history bridge.
+    // Without these fields, a Gazelle piano selected here is mistaken for a
+    // local-only piano and service history is silently skipped.
+    source: 'gazelle',
+    gazelleId,
+    gazelleClientId: readClientId(piano),
     make: firstValue(piano.make, piano.manufacturer, piano.brand),
     model: firstValue(piano.model, piano.modelName),
     serialNumber: firstValue(piano.serialNumber, piano.serial, piano.serialNo),
