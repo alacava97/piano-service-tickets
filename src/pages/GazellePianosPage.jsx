@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { APPS_SCRIPT_URL } from '../constants/appsScript';
 
-const SCRIPT_URL = 'https://script.google.com/a/macros/msteinert.com/s/AKfycbxAW9xuK9qoyFnLGimWxg8ptM0Kx7oF6PIl_MKvdCn1TUtUbNNtF5c5UbweI6AwsBXo/exec';
-
-function unwrapPianos(result) {
-  const connection = result?.allPianos || result?.pianos || result?.data?.allPianos || result?.data?.pianos || result;
-  const nodes = connection?.nodes || connection?.items || connection?.edges?.map((edge) => edge?.node) || connection;
-  return Array.isArray(nodes) ? nodes.filter(Boolean) : [];
-}
 
 function readClientId(piano) {
   const candidates = [
@@ -169,7 +163,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         requestIdRef.current = requestId;
         const form = document.createElement('form');
         form.method = 'POST';
-        form.action = SCRIPT_URL;
+        form.action = APPS_SCRIPT_URL;
         form.target = 'gazellePianosBridgeFrame';
         form.hidden = true;
         [['action', 'refreshPianos'], ['requestId', requestId], ['idToken', idToken]].forEach(([field, value]) => {
