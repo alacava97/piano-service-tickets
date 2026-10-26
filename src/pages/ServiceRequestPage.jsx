@@ -271,6 +271,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           : { skipped: true, reason: 'All work logs have already been synced.' };
         if (!gazelleResult?.skipped) {
           await markTicketTimeEntriesGazelleSynced(ticket.id, unsyncedWorkLog);
+          const syncedIds = new Set(unsyncedWorkLog.map((item) => item.id));
+          setTickets((current) => current.map((item) => item.id === ticket.id
+            ? { ...item, timeEntries: (item.timeEntries || []).map((entry) => syncedIds.has(entry.id) ? { ...entry, gazelleHistorySyncedAt: new Date() } : entry) }
+            : item));
           confirmations.push('Gazelle service history recorded.');
           if (isTuning && gazelleResult.lastTunedUpdated) {
             confirmations.push('Gazelle last-tuned date updated.');
@@ -328,6 +332,9 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           }], isTuning);
           if (!gazelleResult?.skipped) {
             await markTicketTimeEntriesGazelleSynced(ticket.id, [timeEntry]);
+            setTickets((current) => current.map((item) => item.id === ticket.id
+              ? { ...item, timeEntries: (item.timeEntries || []).map((entry) => entry.id === timeEntry.id ? { ...entry, gazelleHistorySyncedAt: new Date() } : entry) }
+              : item));
             setSuccess('Hours logged. Gazelle service history recorded.' + (isTuning && gazelleResult.lastTunedUpdated ? ' Last-tuned date updated.' : ''));
           } else if (piano?.source === 'gazelle') {
             setError('Hours were logged, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'Unknown reason.'));
