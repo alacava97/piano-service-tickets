@@ -233,8 +233,7 @@ export async function createTickets({
 }) {
   const ticketRefs = serviceTypes.map(() => doc(collection(db, 'serviceRequests')));
   const tuningServiceTypes = serviceTypes.filter((serviceType) =>
-    serviceTypeSettings.find((item) => item.name === serviceType)?.isTuning ||
-    (!serviceTypeSettings.length && serviceType === 'Tuning')
+    isTuningService({ serviceType }, serviceTypeSettings)
   );
   const lockRefs = tuningServiceTypes.map((serviceType) =>
     doc(db, 'activeServiceRequests', `${pianoId}__${serviceType}`)
@@ -295,7 +294,7 @@ export async function createTickets({
       transaction.set(ticketRef, {
         pianoId,
         serviceType,
-        isTuning: serviceTypeSettings.find((item) => item.name === serviceType)?.isTuning === true || (!serviceTypeSettings.length && serviceType === 'Tuning'),
+        isTuning: isTuningService({ serviceType }, serviceTypeSettings),
         serviceCategory: serviceTypeSettings.find((item) => item.name === serviceType)?.category || 'Other',
         otherServiceType: '',
         dueDate,
