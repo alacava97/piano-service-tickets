@@ -71,7 +71,7 @@ const sections = [
           <li><strong>Reopen Request:</strong> return a completed request to active work if more attention is needed.</li>
           <li><strong>Delete Request:</strong> permanently remove an active request. Deleting is not the same as completing a request, so use this carefully.</li>
         </ul>
-        <p>Wait for the action to finish and read any status or error message before navigating away. Whenever possible, record the work performed and hours before clearing the request.</p>
+        <p>Wait for the action to finish and read any status or error message before navigating away. Whenever possible, record the work performed and hours before clearing the request. When you complete a request linked to a Gazelle piano, the app automatically updates that piano's <strong>Date Last Tuned</strong> and adds the service-history notes in Gazelle.</p>
       </>
     ),
   },
@@ -87,7 +87,7 @@ const sections = [
           <li>Create a separate entry for each work session so dates, technicians, and work notes remain accurate.</li>
         </ol>
         <h3>Copy an entry for a spreadsheet</h3>
-        <p>Use the small copy button beside a logged-hours entry to copy its timesheet details as tabular text. Paste into a spreadsheet and the values will be placed in separate cells. The copied fields are the work date (MM/DD), the app's location name, and the piano model/serial number; hours are not included in this copy shortcut.</p>
+        <p>Use the small copy button beside a logged-hours entry to copy its timesheet details. The copied entry can be pasted directly into a timesheet spreadsheet, with each value placed in a separate cell. The copied fields are the work date (MM/DD), the app's location name, and the piano model/serial number; hours are not included in this copy shortcut.</p>
         <p>Choose the app location, not the Gazelle client name, when recording or checking location details for a timesheet.</p>
       </>
     ),
