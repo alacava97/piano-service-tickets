@@ -140,7 +140,7 @@ export default function ActiveRequestsPage() {
 
       if (ticket) {
         try {
-          const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
           const gazelleResult = await syncGazelleServiceHistory(ticket, ticket.piano, [{
             ...timeEntry,
             technicianName: technicians.find((technician) => technician.id === timeEntry.technicianId)?.name || timeEntry.technicianId || '',
@@ -288,12 +288,12 @@ export default function ActiveRequestsPage() {
 
   const activeTickets = useMemo(
     () => displayTickets.filter((ticket) => ticket.status === 'open' && matchesFilters(ticket)),
-    [displayTickets, filters]
+    [displayTickets, filters, serviceTypeSettings]
   );
 
   const clearedTickets = useMemo(
     () => displayTickets.filter((ticket) => ticket.status === 'cleared' && matchesFilters(ticket)),
-    [displayTickets, filters]
+    [displayTickets, filters, serviceTypeSettings]
   );
 
   return (
