@@ -132,3 +132,89 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
     return { sent: false, recipientCount: 0, reason: error?.message || 'Apps Script notification failed.' };
   }
 }
+
+
+function asDate(value) {
+  if (value && typeof value.toDate === 'function') return value.toDate();
+  if (value instanceof Date) return value;
+  if (value && typeof value.seconds === 'number') return new Date(value.seconds * 1000);
+  const parsed = value ? new Date(value) : null;
+  return parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+}
+
+function dateOnly(value) {
+  const date = asDate(value);
+  if (!date) return '';
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function displayWorkDate(value) {
+  const date = asDate(value);
+  return date ? date.toLocaleDateString() : '';
+}
+
+/**
+ * Writes one Gazelle client-log entry for a cleared Gazelle piano ticket.
+ * Last-service date is changed only when the ticket is marked as tuning.
+ */
+export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isTuning = false) {
+  const gazellePianoId = String(piano?.gazelleId || '').trim();
+  if (!gazellePianoId || piano?.source !== 'gazelle') {
+    return { skipped: true, reason: 'This ticket is not linked to a Gazelle piano.' };
+  }
+
+  const clientId = String(piano?.gazelleClientId || piano?.clientId || '').trim();
+  if (!clientId) {
+    throw new Error('The Gazelle piano is missing its client ID. Check the client association in Gazelle and reopen the piano.');
+  }
+
+  const entries = Array.isArray(workLog) ? workLog : [];
+  const datedEntries = entries
+    .map((entry) => ({ entry, date: asDate(entry.workedAt) }))
+    .filter((item) => item.date)
+    .sort((a, b) => b.date.getTime() - a.date.getTime());
+  const serviceDate = dateOnly(datedEntries[0]?.date || new Date());
+  const notes = [
+    'Service request: ' + String(ticket?.id || ''),
+    'Service type: ' + String(ticket?.otherServiceType && ticket?.serviceType === 'Other'
+      ? ticket.otherServiceType
+      : ticket?.serviceType || 'Service request'),
+    ticket?.notes ? 'Request notes: ' + String(ticket.notes).trim() : '',
+    ...entries.map((entry, index) => {
+      const details = [
+        displayWorkDate(entry.workedAt) ? 'Date: ' + displayWorkDate(entry.workedAt) : '',
+        Number.isFinite(Number(entry.hours)) ? 'Hours: ' + Number(entry.hours) : '',
+        entry.technicianName || entry.technicianId ? 'Technician: ' + String(entry.technicianName || entry.technicianId) : '',
+        entry.serviceNotes ? 'Work performed: ' + String(entry.serviceNotes).trim() : '',
+      ].filter(Boolean);
+      return details.length ? 'Work log ' + (index + 1) + ': ' + details.join('; ') : '';
+    }),
+  ].filter(Boolean).join('\n').slice(0, 9500);
+
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sign in to the ticketing app before syncing Gazelle service history.');
+
+  const idToken = await user.getIdToken();
+  const requestId = 'gazelle-history-' + ticket.id + '-' + Date.now();
+  const result = await postToAppsScript({
+    action: 'logServiceHistory',
+    requestId,
+    idToken,
+    serviceHistory: JSON.stringify({
+      clientId,
+      pianoId: gazellePianoId,
+      notes,
+      isTuning: isTuning === true,
+      serviceDate,
+    }),
+  });
+
+  if (!result?.success || !result?.historyLogged) {
+    throw new Error('Gazelle did not confirm that the service-history entry was saved.');
+  }
+  return result;
+}
