@@ -330,12 +330,12 @@ export async function createTickets({
   return serviceTypes.map((serviceType) => createdOrUpdated.get(serviceType));
 }
 
-export async function clearTicket(ticket, entry) {
+export async function clearTicket(ticket, entry, serviceTypeSettings = []) {
   const ticketRef = doc(db, 'serviceRequests', ticket.id);
   const entryRef = entry
     ? doc(collection(db, 'serviceRequests', ticket.id, 'timeEntries'))
     : null;
-  const isTuning = isTuningService(ticket);
+  const isTuning = isTuningService(ticket, serviceTypeSettings);
   const lockRef = isTuning
     ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
     : null;
@@ -404,9 +404,9 @@ export async function logTicketTime(ticketId, entry) {
   };
 }
 
-export async function reopenTicket(ticket) {
+export async function reopenTicket(ticket, serviceTypeSettings = []) {
   await runTransaction(db, async (transaction) => {
-    const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+    const isTuning = isTuningService(ticket, serviceTypeSettings);
     const lockRef = isTuning
       ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
       : null;
@@ -439,17 +439,13 @@ export async function reopenTicket(ticket) {
   });
 }
 
-export async function updateTicket(ticket, updates) {
+export async function updateTicket(ticket, updates, serviceTypeSettings = []) {
   const nextPianoId = updates.pianoId ?? ticket.pianoId;
   const nextServiceType = updates.serviceType ?? ticket.serviceType;
 
   await runTransaction(db, async (transaction) => {
-    const oldIsTuning = ticket.status === 'open' && (ticket.isTuning === true || ticket.serviceType === 'Tuning');
-    const newIsTuning = ticket.status === 'open' && (
-      updates.isTuning === true ||
-      (updates.isTuning === undefined && nextServiceType === ticket.serviceType && oldIsTuning) ||
-      nextServiceType === 'Tuning'
-    );
+    const oldIsTuning = ticket.status === 'open' && isTuningService(ticket, serviceTypeSettings);
+    const newIsTuning = ticket.status === 'open' && isTuningService({ ...ticket, ...updates, serviceType: nextServiceType }, serviceTypeSettings);
 
     const oldLockRef = oldIsTuning
       ? doc(db, 'activeServiceRequests', `${ticket.pianoId}__${ticket.serviceType}`)
@@ -483,7 +479,7 @@ export async function updateTicket(ticket, updates) {
   });
 }
 
-export async function deleteTicket(ticket) {
+export async function deleteTicket(ticket, serviceTypeSettings = []) {
   const timeSnapshot = await getDocs(
     collection(db, 'serviceRequests', ticket.id, 'timeEntries')
   );
@@ -491,7 +487,7 @@ export async function deleteTicket(ticket) {
   await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
   await deleteDoc(doc(db, 'serviceRequests', ticket.id));
 
-  if (ticket.status === 'open' && (ticket.isTuning === true || ticket.serviceType === 'Tuning')) {
+  if (ticket.status === 'open' && isTuningService(ticket, serviceTypeSettings)) {
     await deleteDoc(
       doc(
         db,
