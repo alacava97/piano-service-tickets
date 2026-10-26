@@ -3,7 +3,7 @@ import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
 import RequestGroup from '../components/RequestGroup';
 import { getActiveTechnicians } from '../services/technicians';
-import { notifyServiceRequestActivity } from '../services/messaging';
+import { notifyServiceRequestActivity, syncGazelleServiceHistory } from '../services/messaging';
 import { deletePiano, getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
@@ -246,18 +246,47 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         clearedAt: new Date(),
         timeEntries: workLog,
       };
-      // Reflect the successful database write immediately; email delivery can be slower.
+      // Reflect the successful database write immediately; external sync and email may take longer.
       setTickets((current) => current.map((item) => item.id === ticketId
         ? { ...item, ...clearedTicket, clearedAt: { toDate: () => new Date() } }
         : item));
+
+      const confirmations = [];
+      const issues = [];
+      const piano = clearedTicket.piano;
+      const isTuning = ticket.isTuning === true ||
+        serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true ||
+        ticket.serviceType === 'Tuning';
+
+      setRequestActionStage({ ticketId, message: 'Recording service history in Gazelle…' });
+      try {
+        const gazelleResult = await syncGazelleServiceHistory(clearedTicket, piano, workLog, isTuning);
+        if (!gazelleResult?.skipped) {
+          confirmations.push('Gazelle service history recorded.');
+          if (isTuning && gazelleResult.lastTunedUpdated) {
+            confirmations.push('Gazelle last-tuned date updated.');
+          } else if (isTuning && gazelleResult.warning) {
+            issues.push('Service history was recorded, but the Gazelle last-tuned date could not be updated: ' + gazelleResult.warning);
+          }
+        }
+      } catch (gazelleError) {
+        issues.push('Gazelle service history could not be updated: ' + (gazelleError?.message || 'Unknown Gazelle error.'));
+      }
+
       setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
-      // Email delivery is separate from the database write. Report its result even
-      // though a notification failure must not undo a successfully cleared request.
+      // Email delivery is separate from the database write. Neither external
+      // integration failure should undo a successfully cleared ticket.
       const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
       if (notificationResult?.sent) {
-        setSuccess(`Request cleared. Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
+        confirmations.push(`Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
       } else {
-        setError(`Request was cleared, but no email was sent: ${notificationResult?.reason || 'The email service did not confirm delivery. Check the Apps Script deployment and execution log.'}`);
+        issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
+      }
+
+      if (issues.length) {
+        setError('Request was cleared. ' + [...confirmations, ...issues].join(' '));
+      } else {
+        setSuccess('Request cleared. ' + confirmations.join(' '));
       }
       return true;
     } catch (actionError) {
