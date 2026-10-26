@@ -5,29 +5,32 @@ const sections = [
     title: 'Sign in and navigate',
     content: (
       <>
-        <p>Open Piano Service Tickets and choose <strong>Continue with Google</strong>. Sign in with your verified company Google account ending in <code>@msteinert.com</code>. If sign-in fails, check that you selected the right account and that your browser allows the sign-in pop-up.</p>
+        <p>Open Piano Service Tickets and choose <strong>Continue with Google</strong>. Sign in with your verified company Google account ending in <code>@msteinert.com</code>. If sign-in fails, confirm that you selected the correct account and that your browser allows the sign-in pop-up.</p>
         <ul>
-          <li><strong>Service Requests:</strong> review, filter, update, complete, and log work against requests.</li>
-          <li><strong>Gazelle Pianos:</strong> search active Gazelle records at linked locations and open a piano’s service history.</li>
-          <li><strong>Technicians:</strong> maintain the technician list used for time entries.</li>
-          <li><strong>Settings:</strong> manage locations and the default due-date interval.</li>
+          <li><strong>Service Requests:</strong> review, filter, submit, update, and complete work requests.</li>
+          <li><strong>Gazelle Pianos:</strong> find active piano records imported from Gazelle, open their details, and work with requests linked to those pianos.</li>
+          <li><strong>Piano Records:</strong> manage piano records maintained directly in the ticketing system.</li>
+          <li><strong>Technicians:</strong> manage the technician list used for work logs and email notifications.</li>
+          <li><strong>Settings:</strong> configure service types, locations, due-date defaults, and other request options.</li>
+          <li><strong>Help:</strong> return to this guide.</li>
         </ul>
         <p>On a phone, tap the menu icon to open navigation.</p>
       </>
     ),
   },
   {
-    title: 'Find and review service requests',
+    title: 'Find and organize service requests',
     content: (
       <>
-        <p>The Service Requests page opens in <strong>Sort by Due Date</strong> view. Active requests appear first; completed and closed requests are shown separately below.</p>
+        <p>The Service Requests page opens in <strong>Sort by Due Date</strong> view. Active requests appear separately from completed and closed requests.</p>
         <ul>
-          <li>Requests are sorted by due date, then piano serial number.</li>
-          <li>Use <strong>Group by Piano</strong> to organize requests under each piano.</li>
-          <li>Use the filters to narrow results by service category, location, make, or model. Select the all-items option to clear a filter.</li>
-          <li>In due-date view, select a request summary bar to expand its details. On mobile, tap the compact summary.</li>
+          <li>In due-date view, requests are ordered by due date, then piano serial number.</li>
+          <li>Choose <strong>Group by Piano</strong> to organize requests under each piano instead.</li>
+          <li>Use the filters to narrow requests by service type, location, make, or model. Choose the all-items option to clear an individual filter.</li>
+          <li>Select a request summary to expand its details and available actions. On mobile, use the compact request summary.</li>
+          <li>When a request has no saved due date, the app can calculate an effective due date using the default interval in Settings.</li>
         </ul>
-        <p>If a request has no explicit due date, the app can calculate an effective date from its submission date and the default interval in Settings.</p>
+        <p>Use the active and completed/closed sections to distinguish work that still needs attention from requests that have already been handled.</p>
       </>
     ),
   },
@@ -36,111 +39,135 @@ const sections = [
     content: (
       <>
         <ol>
-          <li>Open <strong>Gazelle Pianos</strong> and select the relevant piano.</li>
-          <li>On the piano detail page, select <strong>New request</strong>.</li>
-          <li>Choose a service type and, if needed, set a due date.</li>
-          <li>Choose a priority from <strong>1 (highest)</strong> to <strong>5 (lowest)</strong>.</li>
-          <li>Add notes describing the work or issue.</li>
-          <li>Leave <strong>Request confirmation email</strong> selected if a confirmation email is wanted.</li>
-          <li>Select <strong>Submit Service Request</strong>.</li>
+          <li>Open <strong>Gazelle Pianos</strong> or <strong>Piano Records</strong> and select the relevant piano.</li>
+          <li>On the piano detail page, choose <strong>New request</strong>.</li>
+          <li>Choose the appropriate service type, due date, and priority. Priority <strong>1</strong> is highest and <strong>5</strong> is lowest.</li>
+          <li>Add notes that explain the problem, requested work, or other useful context.</li>
+          <li>Select <strong>Request confirmation email</strong> if the person submitting the request should receive a confirmation.</li>
+          <li>Choose <strong>Submit Service Request</strong> and wait for the save operation to finish.</li>
         </ol>
-        <p>If an active request already exists for the same piano and service, the app may offer <strong>Add to Existing Request</strong>. Use it to add a note and/or due-date information rather than creating a duplicate. At least a note or a due date must be provided.</p>
-        <h3>Service types that create multiple requests</h3>
+        <h3>Adding to an existing request</h3>
+        <p>If a matching active request already exists, the app may let you choose <strong>Add to Existing Request</strong>. Use this to add relevant notes or due-date information to the existing work rather than duplicating it. At least a note or due date is needed for an update.</p>
+        <h3>Service types that can trigger multiple requests</h3>
+        <p>Some service types are configured to create a set of related requests. Common examples include:</p>
         <ul>
           <li><strong>Newly Unboxed:</strong> Initial Tuning and Initial Prep.</li>
           <li><strong>Newly Received:</strong> Initial Tuning, Initial Prep, and Initial Case Prep.</li>
           <li><strong>Sold Piano:</strong> Sold Tuning, Sold Prep, and Sold Case Prep.</li>
         </ul>
-        <p>If matching active generated requests already exist, the app adds information to those requests instead of creating a second set. For <strong>Other</strong>, enter a description in the additional service-type field.</p>
+        <p>The exact combinations are controlled by the service-type settings. If matching active requests already exist, the app can add information to those requests instead of creating another set. For <strong>Other</strong>, provide a description when prompted.</p>
       </>
     ),
   },
   {
-    title: 'Update, complete, reopen, or delete a request',
+    title: 'Edit, clear, reopen, or delete a request',
     content: (
       <>
         <p>Expand a request to see its details and available actions.</p>
         <ul>
-          <li><strong>Edit Request:</strong> change request details such as service type, due date, priority, notes, or confirmation-email preference.</li>
-          <li><strong>Log Hours:</strong> record work performed.</li>
-          <li><strong>Clear Request:</strong> mark work completed. If time has already been logged, the app can use the existing time log; otherwise, it may ask for completion information.</li>
-          <li><strong>Reopen Request:</strong> return a completed request to active work.</li>
-          <li><strong>Delete Request:</strong> permanently remove an active request. Deleting is different from completing it, so use carefully.</li>
+          <li><strong>Edit Request:</strong> update request information such as service type, due date, priority, notes, or confirmation-email preference.</li>
+          <li><strong>Log Hours:</strong> add a work session to the request.</li>
+          <li><strong>Clear Request:</strong> mark the request complete. If hours have already been logged, the app can use the existing work log; otherwise, it may ask for completion details.</li>
+          <li><strong>Reopen Request:</strong> return a completed request to active work if more attention is needed.</li>
+          <li><strong>Delete Request:</strong> permanently remove an active request. Deleting is not the same as completing a request, so use this carefully.</li>
         </ul>
-        <p>Log service time before clearing a request whenever possible so the service history reflects the work performed.</p>
+        <p>Wait for the action to finish and read any status or error message before navigating away. Whenever possible, record the work performed and hours before clearing the request.</p>
       </>
     ),
   },
   {
-    title: 'Log technician hours',
+    title: 'Log technician hours and copy timesheet details',
     content: (
-      <ol>
-        <li>Open the request and select <strong>Log Hours</strong>.</li>
-        <li>Enter the hours worked in quarter-hour increments.</li>
-        <li>Select the technician.</li>
-        <li>Confirm the date and time the work was performed.</li>
-        <li>Add service notes if useful, then save.</li>
-        <li>Create a separate entry for each work session.</li>
-      </ol>
+      <>
+        <ol>
+          <li>Open the request and choose <strong>Log Hours</strong>.</li>
+          <li>Enter the hours worked in quarter-hour increments.</li>
+          <li>Select the technician and confirm the date the work was performed.</li>
+          <li>Add a description of the work performed or resolution, then save the entry.</li>
+          <li>Create a separate entry for each work session so dates, technicians, and work notes remain accurate.</li>
+        </ol>
+        <h3>Copy an entry for a spreadsheet</h3>
+        <p>Use the small copy button beside a logged-hours entry to copy its timesheet details as tabular text. Paste into a spreadsheet and the values will be placed in separate cells. The copied fields are the work date (MM/DD), the app's location name, and the piano model/serial number; hours are not included in this copy shortcut.</p>
+        <p>Choose the app location, not the Gazelle client name, when recording or checking location details for a timesheet.</p>
+      </>
     ),
   },
   {
-    title: 'Find Gazelle pianos and service history',
+    title: 'Find Gazelle pianos, refresh data, and review request history',
     content: (
       <>
-        <h3>Find a piano</h3>
+        <h3>Search and filter pianos</h3>
         <ul>
-          <li>Open <strong>Gazelle Pianos</strong> and search by make, model, serial number, or linked location.</li>
-          <li>Select a piano record to open its detail page and service history, then submit requests or log work as needed.</li>
-          <li>Gazelle piano records are sourced from Gazelle rather than created as local piano records in this app.</li>
-          <li>If a piano is missing or its details need correction, contact <strong>service@msteinert.com</strong> or any Service Team member.</li>
+          <li>Open <strong>Gazelle Pianos</strong> and search by piano make, model, serial number, or client/location.</li>
+          <li>Use the location, make, and model filters to narrow the list.</li>
+          <li>Use <strong>Next service due</strong> or <strong>Last tuned</strong> to sort by date. Click the same sort option again to reverse the order; click again to clear sorting.</li>
+          <li>The list shows active Gazelle piano records associated with active locations that are linked to a Gazelle client.</li>
         </ul>
-        <h3>Filter a piano’s history</h3>
-        <p>The piano detail page shows the piano information, active requests, and completed/closed requests. Use <strong>Filters</strong> to narrow history by status, service type, submitted-date range, and completed-date range. Clear filters or choose <strong>All requests</strong> to return to the full history.</p>
-        <p>Use <strong>← Back to Gazelle Pianos</strong> to return to the list.</p>
+        <h3>Refresh Gazelle data</h3>
+        <p>Choose <strong>Refresh Gazelle Data</strong> to request an updated piano cache from Gazelle. The page shows the last successful refresh when available. Existing cached records remain available while a refresh is running. If the list is empty or a piano is missing, check the location-to-client links in Settings and refresh again.</p>
+        <h3>Use a piano's detail page</h3>
+        <p>Select a piano to open its detail page. You can review its information, see active and completed/closed requests, submit new requests, and log work. Use the filters to narrow the request history by status, service type, submitted-date range, and completed-date range. Clear the filters or choose <strong>All requests</strong> to see the full history.</p>
+        <p>Use <strong>← Back to Gazelle Pianos</strong> to return to the list. Gazelle piano records originate in Gazelle; this app's piano list is not the place to create a missing Gazelle piano.</p>
+        <p><strong>Can't find a piano?</strong> Contact <a href="mailto:service@msteinert.com">service@msteinert.com</a> or any Service Team member to confirm that the record exists and is linked to the correct client/location.</p>
       </>
     ),
   },
   {
-    title: 'Manage technicians',
+    title: 'Manage technicians and email notifications',
     content: (
       <>
-        <p>Open <strong>Technicians</strong> to maintain the list used when logging time.</p>
+        <p>Open <strong>Technicians</strong> to maintain the list used for time entries and request notifications.</p>
         <ul>
-          <li>To add a technician, enter their name and email and select <strong>Add Technician</strong>.</li>
-          <li>Select <strong>Deactivate</strong> to remove a technician from the active selection list.</li>
+          <li>Add a technician with their name and email address.</li>
+          <li>Use <strong>Deactivate</strong> to remove a technician from active selection lists without erasing historical work logs.</li>
+          <li>Where available, enable the technician option to receive emails whenever a request is created or cleared.</li>
         </ul>
-        <p>Deactivation preserves historical time entries. Only active technicians appear as choices when logging time.</p>
+        <p>Only active technicians are available for new time entries. Deactivation preserves past entries and their attribution.</p>
+        <h3>Request emails</h3>
+        <p>The person submitting a request can opt into a confirmation email using <strong>Request confirmation email</strong>. Technician notifications depend on the technician's email-notification setting and a valid email address. If an email does not arrive, verify the relevant checkbox and email address; also check spam or junk folders.</p>
       </>
     ),
   },
   {
-    title: 'Settings: due dates and locations',
+    title: 'Settings: service types, locations, and due dates',
     content: (
       <>
+        <h3>Service types</h3>
+        <p>In <strong>Settings</strong>, each service type is managed independently. Use <strong>New Service Type</strong> to add one, or use that row's <strong>Edit</strong> or <strong>Remove</strong> action to change an existing type. Save changes in the individual form.</p>
+        <ul>
+          <li>Set the service type's display name.</li>
+          <li>Assign the type to the appropriate team or work category, such as technician, case, or other work, where those options are available.</li>
+          <li>Mark whether the type counts as a tuning service when applicable.</li>
+          <li>Enable the multiple-request trigger option and select the request types it should create when one intake type needs to generate several work items.</li>
+        </ul>
+        <p>These settings control the options shown on request forms and how configured intake types generate work.</p>
+        <h3>Locations and Gazelle client links</h3>
+        <p>Locations are the app's locations used in piano records and timesheet details. A location can also be linked to a Gazelle client so that the correct Gazelle pianos appear under that location.</p>
+        <ul>
+          <li>Add a location to create a new app location.</li>
+          <li>Edit a location to change its name or its associated Gazelle client. The client picker can be searched by typing.</li>
+          <li>Keep the location active and its Gazelle client link correct for the location's pianos to appear in Gazelle Pianos.</li>
+          <li>Delete a location only when it is not in use. If records depend on it, the app may disable it instead to preserve history.</li>
+          <li>Use <strong>Enable</strong> to reactivate a disabled location.</li>
+        </ul>
         <h3>Default due date</h3>
-        <p>Under <strong>Settings → Service Request Defaults</strong>, enter a whole number of days (0 or greater) and select <strong>Save Default Due Date</strong>. For example, 14 means a request submitted without a due date is due 14 days after submission; 0 means the submission date. This setting also supplies an effective due date for older requests without one.</p>
-        <h3>Locations</h3>
-        <p>Locations appear in the piano record location dropdown.</p>
-        <ul>
-          <li><strong>Add Location</strong> creates a location.</li>
-          <li><strong>Edit</strong> renames it and updates piano records using that location.</li>
-          <li><strong>Delete</strong> removes a location only when it is not in use. If service requests reference it, the app disables it instead to preserve history.</li>
-          <li><strong>Enable</strong> reactivates a disabled location.</li>
-        </ul>
+        <p>Under <strong>Service Request Defaults</strong>, set the default number of days (0 or greater) and save it. For example, 14 means a request without a specified due date is due 14 days after submission; 0 means the submission date. This default can also supply an effective due date for older requests that have no saved due date.</p>
       </>
     ),
   },
   {
-    title: 'Good recordkeeping practices',
+    title: 'Piano Records and recordkeeping tips',
     content: (
-      <ul>
-        <li>Search for the piano and check its active requests before submitting another request.</li>
-        <li>Use notes to describe the problem, work performed, and useful follow-up.</li>
-        <li>Log hours against the correct technician and work date.</li>
-        <li>Clear a request only when work is complete; reopen it if more work is needed.</li>
-        <li>Prefer deactivating technicians and disabling in-use locations over erasing historical records.</li>
-      </ul>
+      <>
+        <p><strong>Piano Records</strong> is for piano records maintained directly in the ticketing system. Search the list, choose <strong>Add Piano</strong> to create a record, or select an existing piano to open its detail page. Enter make, model, and serial number when creating or editing a record; location is optional where the form allows it.</p>
+        <ul>
+          <li>Search for a piano and review its active requests before creating another request.</li>
+          <li>Use clear notes for the requested work, the issue found, the resolution, and any follow-up.</li>
+          <li>Record hours against the correct technician and work date.</li>
+          <li>Clear requests only when the work is complete; reopen them if more work is required.</li>
+          <li>Prefer deactivating technicians and disabling in-use locations over removing historical context.</li>
+        </ul>
+      </>
     ),
   },
 ];
@@ -154,7 +181,7 @@ export default function HelpPage() {
       </header>
 
       <div className="help-intro">
-        <p>Use this guide for common tasks, from submitting service requests to maintaining piano records and settings. Select a topic below to expand its instructions.</p>
+        <p>Use this guide for common tasks, including managing service requests, logging work, finding Gazelle pianos, configuring service types, and maintaining settings. Select a topic below to expand its instructions.</p>
       </div>
 
       <div className="help-sections">
@@ -166,7 +193,7 @@ export default function HelpPage() {
         ))}
       </div>
 
-      <p className="help-footer">Tip: check a piano’s active requests before creating a new one to avoid duplicate work.</p>
+      <p className="help-footer">Tip: check a piano's active requests before creating a new one, and keep work notes and time entries up to date.</p>
     </main>
   );
 }
