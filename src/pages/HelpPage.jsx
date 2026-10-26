@@ -8,7 +8,7 @@ const sections = [
         <p>Open Piano Service Tickets and choose <strong>Continue with Google</strong>. Sign in with your verified company Google account ending in <code>@msteinert.com</code>. If sign-in fails, check that you selected the right account and that your browser allows the sign-in pop-up.</p>
         <ul>
           <li><strong>Service Requests:</strong> review, filter, update, complete, and log work against requests.</li>
-          <li><strong>Pianos:</strong> search and manage piano records, then open a piano’s service history.</li>
+          <li><strong>Gazelle Pianos:</strong> search active Gazelle records at linked locations and open a piano’s service history.</li>
           <li><strong>Technicians:</strong> maintain the technician list used for time entries.</li>
           <li><strong>Settings:</strong> manage locations and the default due-date interval.</li>
         </ul>
@@ -36,7 +36,7 @@ const sections = [
     content: (
       <>
         <ol>
-          <li>Open <strong>Pianos</strong> and select the relevant piano.</li>
+          <li>Open <strong>Gazelle Pianos</strong> and select the relevant piano.</li>
           <li>On the piano detail page, select <strong>New request</strong>.</li>
           <li>Choose a service type and, if needed, set a due date.</li>
           <li>Choose a priority from <strong>1 (highest)</strong> to <strong>5 (lowest)</strong>.</li>
@@ -85,20 +85,19 @@ const sections = [
     ),
   },
   {
-    title: 'Manage piano records and service history',
+    title: 'Find Gazelle pianos and service history',
     content: (
       <>
-        <h3>Find, add, or edit a piano</h3>
+        <h3>Find a piano</h3>
         <ul>
-          <li>Open <strong>Pianos</strong> and search by make, model, serial number, or location.</li>
-          <li>Select a piano record to open its detail page and service history.</li>
-          <li>Select <strong>Add Piano</strong> to create a record. Make, model, and serial number are required; location is optional.</li>
-          <li>Edit a record from the piano list or use <strong>Edit piano record</strong> on its detail page.</li>
-          <li><strong>Delete piano</strong> removes the piano record. Confirm the record should be removed before proceeding.</li>
+          <li>Open <strong>Gazelle Pianos</strong> and search by make, model, serial number, or linked location.</li>
+          <li>Select a piano record to open its detail page and service history, then submit requests or log work as needed.</li>
+          <li>Gazelle piano records are sourced from Gazelle rather than created as local piano records in this app.</li>
+          <li>If a piano is missing or its details need correction, contact <strong>service@msteinert.com</strong> or any Service Team member.</li>
         </ul>
         <h3>Filter a piano’s history</h3>
         <p>The piano detail page shows the piano information, active requests, and completed/closed requests. Use <strong>Filters</strong> to narrow history by status, service type, submitted-date range, and completed-date range. Clear filters or choose <strong>All requests</strong> to return to the full history.</p>
-        <p>Use <strong>← Back to Pianos</strong> to return to the piano list.</p>
+        <p>Use <strong>← Back to Gazelle Pianos</strong> to return to the list.</p>
       </>
     ),
   },
