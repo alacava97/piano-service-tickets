@@ -11,8 +11,9 @@ import {
   updateTicket,
 } from '../services/tickets';
 import { getActiveTechnicians } from '../services/technicians';
-import { syncGazelleServiceHistory } from '../services/messaging';
+import { notifyServiceRequestActivity, syncGazelleServiceHistory } from '../services/messaging';
 import { getServiceRequestSettings } from '../services/settings';
+import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
 export default function ActiveRequestsPage() {
   const [tickets, setTickets] = useState([]);
@@ -26,12 +27,21 @@ export default function ActiveRequestsPage() {
   const [technicians, setTechnicians] = useState([]);
   const [viewMode, setViewMode] = useState('dueDate');
   const [defaultDueDays, setDefaultDueDays] = useState(14);
+  const [serviceTypeSettings, setServiceTypeSettings] = useState(defaultServiceTypeSettings);
 
   useEffect(() => {
     getServiceRequestSettings()
       .then((settings) => {
         const days = Number(settings.defaultDueDays);
         if (Number.isInteger(days) && days >= 0) setDefaultDueDays(days);
+        const configuredTypes = Array.isArray(settings.serviceTypes) && settings.serviceTypes.length
+          ? settings.serviceTypes
+          : defaultServiceTypeSettings;
+        setServiceTypeSettings(configuredTypes.map((item) => ({
+          ...item,
+          category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
+          isTuning: item.isTuning === true,
+        })));
       })
       .catch(() => {
         // Keep the established 14-day default when settings are unavailable.
@@ -62,6 +72,11 @@ export default function ActiveRequestsPage() {
 
       const allWorkLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])];
       const unsyncedWorkLog = allWorkLog.filter((item) => !item.gazelleHistorySyncedAt);
+      const issues = [];
+      const workLog = allWorkLog.map((item) => ({
+        ...item,
+        technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
+      }));
       setTickets((current) => current.map((item) =>
         item.id === ticketId
           ? {
@@ -75,7 +90,7 @@ export default function ActiveRequestsPage() {
 
       if (unsyncedWorkLog.length) {
         try {
-          const isTuning = ticket.isTuning === true || ticket.serviceType === 'Tuning';
+          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
           const gazelleResult = await syncGazelleServiceHistory(ticket, ticket.piano, unsyncedWorkLog.map((item) => ({
             ...item,
             technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
@@ -86,14 +101,20 @@ export default function ActiveRequestsPage() {
             setTickets((current) => current.map((item) => item.id === ticket.id
               ? { ...item, timeEntries: (item.timeEntries || []).map((entry) => syncedIds.has(entry.id) ? { ...entry, gazelleHistorySyncedAt: new Date() } : entry) }
               : item));
-          } else if (String(ticket.pianoId || '').startsWith('gazelle__')) {
-            setError('Request was cleared, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'Unknown reason.'));
+          } else if (ticket.piano?.source === 'gazelle' || String(ticket.pianoId || '').startsWith('gazelle__') || !ticket.piano) {
+            issues.push('Gazelle service history was skipped: ' + (gazelleResult.reason || 'The piano could not be matched to Gazelle.'));
           }
         } catch (gazelleError) {
-          setError('Request was cleared, but Gazelle service history could not be updated: ' + (gazelleError?.message || 'Unknown Gazelle error.'));
+          issues.push('Gazelle service history could not be updated: ' + (gazelleError?.message || 'Unknown Gazelle error.'));
         }
       }
 
+      const clearedTicket = { ...ticket, status: 'cleared', clearedAt: new Date(), timeEntries: workLog };
+      const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
+      if (!notificationResult?.sent) {
+        issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
+      }
+      if (issues.length) setError('Request was cleared. ' + issues.join(' '));
       return true;
     } catch (requestError) {
       setError(requestError.message || 'Unable to clear the service request.');
@@ -251,23 +272,13 @@ export default function ActiveRequestsPage() {
 
   const matchesFilters = (ticket) => {
     const piano = ticket.piano;
-    const techServices = new Set([
-      'Tuning', 'Regulation', 'Voicing', 'Repair', 'Sold Piano',
-      'C&A Rental', 'Event Prep', 'Selection Prep',
-    ]);
-    const caseServices = new Set(['Case Repair', 'Case Cleaning']);
-
     if (!piano) return false;
     if (filters.location && piano.location !== filters.location) return false;
     if (filters.make && piano.make !== filters.make) return false;
     if (filters.model && piano.model !== filters.model) return false;
 
     if (filters.team) {
-      const team = techServices.has(ticket.serviceType)
-        ? 'tech'
-        : caseServices.has(ticket.serviceType)
-          ? 'case'
-          : 'other';
+      const team = String(serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.category || 'Other').toLowerCase();
       if (team !== filters.team) return false;
     }
     if (filters.serviceType && ticket.serviceType !== filters.serviceType) return false;
@@ -339,6 +350,7 @@ export default function ActiveRequestsPage() {
               onDelete={deleteRequest}
               deletingId={deletingId}
               technicians={technicians}
+              serviceTypeSettings={serviceTypeSettings}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -380,6 +392,7 @@ export default function ActiveRequestsPage() {
               onDelete={deleteRequest}
               deletingId={deletingId}
               technicians={technicians}
+              serviceTypeSettings={serviceTypeSettings}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -409,6 +422,7 @@ export default function ActiveRequestsPage() {
               onDelete={deleteRequest}
               deletingId={deletingId}
               technicians={technicians}
+              serviceTypeSettings={serviceTypeSettings}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -438,6 +452,7 @@ export default function ActiveRequestsPage() {
               onDelete={deleteRequest}
               deletingId={deletingId}
               technicians={technicians}
+              serviceTypeSettings={serviceTypeSettings}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
