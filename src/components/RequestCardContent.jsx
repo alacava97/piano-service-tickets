@@ -139,20 +139,31 @@ export default function RequestCardContent({ request, active, showOverview = fal
                   <div className="request-history-time-entry" key={entry.id}>
                     {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
                     <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
-                    <div className="request-history-time-hours">
-                      <span>Hours</span>
-                      <strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+                    <div className="request-history-time-details-row">
+                      <div className="request-history-time-details">
+                        {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
+                        <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
+                        <div className="request-history-time-hours">
+                          <span>Hours</span>
+                          <strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         className="copy-timesheet-button"
-                        title="Copy timesheet row"
-                        aria-label="Copy timesheet row"
+                        title="Copy timesheet entry"
+                        aria-label="Copy timesheet entry"
                         onClick={() => copyTimesheetEntry(entry)}
                       >
-                        {copiedEntryId === entry.id ? 'Copied' : '⧉'}
+                        {copiedEntryId === entry.id ? 'Copied' : 'Copy timesheet entry'}
                       </button>
                     </div>
-                    {entry.serviceNotes && <p>{entry.serviceNotes}</p>}
+                    {entry.serviceNotes && (
+                      <div className="request-history-time-notes">
+                        <span>Service notes</span>
+                        <p>{entry.serviceNotes}</p>
+                      </div>
+                    )}
                   </div>
                 );
               })}
