@@ -2765,7 +2765,7 @@ textarea:focus-visible {
 
 .request-history-time-entry {
   display: flex;
-  align-itmes: flex-start;
+  align-items: flex-start;
   min-width: 0;
   flex-direction: column;
   gap: 9px;
