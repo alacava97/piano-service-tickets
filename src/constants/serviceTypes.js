@@ -54,5 +54,5 @@ export function isTuningService(ticket, serviceTypeSettings = []) {
   const setting = serviceTypeSettings.find((item) => item.name === serviceType);
   if (setting) return setting.isTuning === true;
 
-  return serviceType === 'Tuning';
+  return serviceType === 'Tuning' && serviceTypeSettings.length === 0;
 }
