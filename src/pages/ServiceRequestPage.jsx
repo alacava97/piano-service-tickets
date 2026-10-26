@@ -284,6 +284,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               ? 'Gazelle was updated, but the ticketing app cache could not be fully refreshed: ' + gazelleResult.warning
               : 'Service history was recorded, but the Gazelle last-tuned date could not be updated: ' + gazelleResult.warning);
           }
+        } else if (piano?.source === 'gazelle' || String(ticket.pianoId || '').startsWith('gazelle__')) {
+          issues.push('Request was cleared, but Gazelle service history was skipped: ' + (gazelleResult.reason || 'The piano could not be matched to Gazelle.'));
         }
       } catch (gazelleError) {
         issues.push('Gazelle service history could not be updated: ' + (gazelleError?.message || 'Unknown Gazelle error.'));
