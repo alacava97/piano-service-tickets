@@ -13,7 +13,7 @@ import {
 import { getActiveTechnicians } from '../services/technicians';
 import { notifyServiceRequestActivity, syncGazelleServiceHistory } from '../services/messaging';
 import { getServiceRequestSettings } from '../services/settings';
-import { defaultServiceTypeSettings } from '../constants/serviceTypes';
+import { defaultServiceTypeSettings, isTuningService } from '../constants/serviceTypes';
 
 export default function ActiveRequestsPage() {
   const [tickets, setTickets] = useState([]);
@@ -90,7 +90,7 @@ export default function ActiveRequestsPage() {
 
       if (unsyncedWorkLog.length) {
         try {
-          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
+          const isTuning = isTuningService(ticket, serviceTypeSettings);
           const gazelleResult = await syncGazelleServiceHistory(ticket, ticket.piano, unsyncedWorkLog.map((item) => ({
             ...item,
             technicianName: technicians.find((technician) => technician.id === item.technicianId)?.name || item.technicianName || item.technicianId || '',
@@ -140,7 +140,7 @@ export default function ActiveRequestsPage() {
 
       if (ticket) {
         try {
-          const isTuning = ticket.isTuning === true || serviceTypeSettings.find((item) => item.name === ticket.serviceType)?.isTuning === true || ticket.serviceType === 'Tuning';
+          const isTuning = isTuningService(ticket, serviceTypeSettings);
           const gazelleResult = await syncGazelleServiceHistory(ticket, ticket.piano, [{
             ...timeEntry,
             technicianName: technicians.find((technician) => technician.id === timeEntry.technicianId)?.name || timeEntry.technicianId || '',
