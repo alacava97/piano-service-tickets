@@ -4,7 +4,7 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 
 ## Files
 
-- `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, Gazelle piano query, and the form-POST endpoint used by the React app.
+- `Code.gs`: OAuth callback, token storage/refresh, Firebase user-token verification, Gazelle piano queries, service-history mutations, and the form-POST endpoint used by the React app.
 - `Bridge.html`: readiness handshake for the Apps Script HTMLService sandbox. Requests are submitted to `doPost` because HTMLService runs in a nested Google-hosted frame and direct `postMessage` RPC is unreliable.
 - `appsscript.json`: required OAuth scopes for outbound API calls and Firestore REST access.
 
@@ -31,6 +31,12 @@ This backend uses Google Apps Script for OAuth and Gazelle GraphQL calls. It doe
 1. After adding the updated `Code.gs`, `Bridge.html`, manifest scopes, and Script Properties, run `installDailyGazelleRefresh` once from the Apps Script editor and accept the requested authorization. This creates a daily trigger around 3 AM in the script's time zone.
 2. Run `refreshGazellePianosScheduled` manually once from the Apps Script editor to perform the initial cache fill, or use **Refresh Gazelle Data** on the Gazelle Pianos page after deploying the updated React app. A successful refresh stores piano documents in `gazellePianosCache` and the last-successful-refresh timestamp in `gazellePianoCacheMetadata/current`.
 3. Redeploy the Apps Script web app as a new version after updating `Code.gs`; deploying Firebase Hosting does not update the Apps Script deployment.
+
+## Sync completed service requests to Gazelle
+
+When a ticket linked to a Gazelle piano is cleared, the React app calls the Apps Script bridge to create a Gazelle client-log entry using the linked client ID, piano ID, and a summary of the request and logged work notes. If the ticket is marked as a tuning service, the bridge also updates the piano's `manualLastService` date to the work date. Non-tuning tickets never change that date. This does not complete or create a Gazelle appointment.
+
+After updating `Code.gs`, redeploy the Apps Script web app as a **new version** using the existing deployment URL. Updating the GitHub repository or Firebase Hosting alone does not update the deployed Apps Script backend. If the service-history mutation succeeds but the last-tuned update fails, the app reports the partial failure so the service-history entry is not mistaken for a failed write.
 
 ## Test
 
