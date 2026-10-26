@@ -101,12 +101,16 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     throw new Error('Invalid Gazelle service-history payload.');
   }
 
+  const operationId = String(history.operationId || '').trim();
   const clientId = String(history.clientId || '').trim();
   const pianoId = String(history.pianoId || '').trim();
   const notes = String(history.notes || '').trim();
   const serviceDate = String(history.serviceDate || '').trim();
   const isTuning = history.isTuning === true;
 
+  if (!operationId || operationId.length > 1000) {
+    throw new Error('A stable operation ID is required for Gazelle service history.');
+  }
   if (!clientId || !pianoId || !notes) {
     throw new Error('Gazelle service history requires a client ID, piano ID, and service notes.');
   }
@@ -116,23 +120,82 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
   if (notes.length > 10000) {
     throw new Error('Gazelle service-history notes exceed the supported length.');
   }
-  if (isTuning && !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) {
+  if (isTuning && !/^\\d{4}-\\d{2}-\\d{2}$/.test(serviceDate)) {
     throw new Error('A valid service date is required to update the last-tuned date.');
   }
 
+  const props = PropertiesService.getScriptProperties();
+  const digest = Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, operationId)
+  ).replace(/=+$/g, '');
+  const stateKey = 'gazelle_history_' + digest;
   const accessToken = getGazelleAccessToken_();
-  const logQuery = `
-    mutation CreateClientLog($clientId: ID!, $pianoId: ID!, $input: PrivateClientLogInput!) {
-      createClientLog(clientId: $clientId, pianoId: $pianoId, input: $input) {
-        __typename
+  const lock = LockService.getScriptLock();
+  let state;
+
+  // Atomically claim the operation. A pending operation is deliberately not
+  // retried automatically: Gazelle may have accepted its mutation even if the
+  // bridge lost the response. This favors avoiding duplicate history entries.
+  lock.waitLock(10000);
+  try {
+    state = props.getProperty(stateKey);
+    if (state) {
+      const saved = JSON.parse(state);
+      if (saved.status === 'completed') {
+        return Object.assign({}, saved.result, { alreadyProcessed: true });
       }
+      if (saved.status === 'pending') {
+        throw new Error(
+          'This service-history operation has an uncertain prior result. It was not retried to avoid a duplicate Gazelle entry. Check the piano history before resetting the operation.'
+        );
+      }
+      // A previous call confirmed the history write but stopped before finishing
+      // the last-tuned update. Resume only that update, never create the log again.
+      if (saved.status !== 'history_logged') {
+        throw new Error('Unknown Gazelle service-history operation state; manual review is required.');
+      }
+    } else {
+      props.setProperty(stateKey, JSON.stringify({
+        status: 'pending',
+        operationId: operationId,
+        startedAt: new Date().toISOString(),
+      }));
     }
-  `;
-  executeGazelleMutation_(logQuery, {
-    clientId: clientId,
-    pianoId: pianoId,
-    input: { notes: notes },
-  }, accessToken, 'createClientLog');
+  } finally {
+    lock.releaseLock();
+  }
+
+  if (!state) {
+    const logQuery = `
+      mutation CreateClientLog($clientId: ID!, $pianoId: ID!, $input: PrivateClientLogInput!) {
+        createClientLog(clientId: $clientId, pianoId: $pianoId, input: $input) {
+          __typename
+        }
+      }
+    `;
+    // If this call throws after the request reached Gazelle, leave the operation
+    // pending. A retry will require inspection instead of blindly duplicating it.
+    executeGazelleMutation_(logQuery, {
+      clientId: clientId,
+      pianoId: pianoId,
+      input: { notes: notes },
+    }, accessToken, 'createClientLog');
+
+    lock.waitLock(10000);
+    try {
+      props.setProperty(stateKey, JSON.stringify({
+        status: 'history_logged',
+        operationId: operationId,
+        clientId: clientId,
+        pianoId: pianoId,
+        serviceDate: serviceDate,
+        isTuning: isTuning,
+        historyLoggedAt: new Date().toISOString(),
+      }));
+    } finally {
+      lock.releaseLock();
+    }
+  }
 
   let lastTunedUpdated = false;
   let warning = '';
@@ -157,21 +220,32 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
           String(cacheError && cacheError.message || cacheError);
       }
     } catch (error) {
-      // The service-history log already succeeded. Report the partial result
-      // instead of hiding it or suggesting the history entry failed too.
+      // The history log succeeded. Preserve that success and report the date
+      // update as a partial failure; do not recreate the history entry on retry.
       warning = String(error && error.message || error);
     }
   }
 
-  return {
+  const result = {
     success: true,
     historyLogged: true,
     lastTunedUpdated: lastTunedUpdated,
     serviceDate: isTuning ? serviceDate : null,
     warning: warning,
   };
+  lock.waitLock(10000);
+  try {
+    props.setProperty(stateKey, JSON.stringify({
+      status: 'completed',
+      operationId: operationId,
+      result: result,
+      completedAt: new Date().toISOString(),
+    }));
+  } finally {
+    lock.releaseLock();
+  }
+  return result;
 }
-
 
 /** Update the cached piano's visible last-tuned date without refetching all pianos. */
 function updateGazellePianoCacheLastTuned_(pianoId, serviceDate) {
