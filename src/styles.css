@@ -2409,6 +2409,7 @@ textarea:focus-visible {
   grid-template-columns: minmax(0, 1.5fr) minmax(150px, .8fr) auto;
   grid-template-areas:
     "name category remove"
+    "tuning tuning tuning"
     "options options options";
   align-items: start;
   gap: 16px 20px;
