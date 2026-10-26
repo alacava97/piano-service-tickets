@@ -223,7 +223,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     try {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
-      const timeEntry = await clearTicket(ticket, entry);
+      const timeEntry = await clearTicket(ticket, entry, serviceTypeSettings);
       setRequestActionStage({ ticketId, message: 'Updating request status…' });
       const allWorkLog = [...(ticket.timeEntries || []), ...(timeEntry ? [timeEntry] : [])];
       const workLog = allWorkLog.map((item) => ({
@@ -344,7 +344,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     try {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
-      await reopenTicket(ticket);
+      await reopenTicket(ticket, serviceTypeSettings);
       setTickets((current) => current.map((item) => item.id === ticketId ? { ...item, status: 'open', clearedAt: null } : item));
       return true;
     } catch (actionError) {
@@ -359,7 +359,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     try {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
-      await updateTicket(ticket, updates);
+      await updateTicket(ticket, updates, serviceTypeSettings);
       const refreshed = await getTickets();
       setTickets(refreshed);
       return true;
@@ -375,7 +375,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     try {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
-      await deleteTicket(ticket);
+      await deleteTicket(ticket, serviceTypeSettings);
       setTickets((current) => current.filter((item) => item.id !== ticketId));
     } catch (actionError) {
       setError(actionError.message || 'Unable to delete the service request.');
