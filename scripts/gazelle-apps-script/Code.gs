@@ -150,6 +150,12 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
         input: { manualLastService: serviceDate },
       }, accessToken, 'updatePiano');
       lastTunedUpdated = true;
+      try {
+        updateGazellePianoCacheLastTuned_(pianoId, serviceDate);
+      } catch (cacheError) {
+        warning = 'Gazelle was updated, but the ticketing app cache could not be refreshed: ' +
+          String(cacheError && cacheError.message || cacheError);
+      }
     } catch (error) {
       // The service-history log already succeeded. Report the partial result
       // instead of hiding it or suggesting the history entry failed too.
@@ -164,6 +170,26 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     serviceDate: isTuning ? serviceDate : null,
     warning: warning,
   };
+}
+
+
+/** Update the cached piano's visible last-tuned date without refetching all pianos. */
+function updateGazellePianoCacheLastTuned_(pianoId, serviceDate) {
+  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
+  const resourceBase = 'projects/' + projectId + '/databases/(default)/documents';
+  const base = 'https://firestore.googleapis.com/v1/' + resourceBase;
+  const now = new Date().toISOString();
+  firestoreCommitWrites_(base, [{
+    update: {
+      name: resourceBase + '/gazellePianosCache/' + pianoId,
+      fields: firestoreEncodeFields_({
+        manualLastService: serviceDate,
+        lastTuned: serviceDate,
+        cacheUpdatedAt: now,
+      }),
+    },
+    updateMask: { fieldPaths: ['manualLastService', 'lastTuned', 'cacheUpdatedAt'] },
+  }]);
 }
 
 /** Run one authenticated Gazelle GraphQL mutation and surface schema/API errors. */
