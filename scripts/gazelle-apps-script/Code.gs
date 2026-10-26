@@ -291,6 +291,7 @@ function fetchPianosFromGazelle_() {
               serialNumber
               year
               calculatedNextService
+              manualLastService
               type
               size
               location
@@ -477,7 +478,12 @@ function attachLastTunedDates_(pianos, accessToken) {
   }
 
   pianos.forEach((piano) => {
-    if (piano && piano.id != null) piano.lastTuned = latestByPiano.get(String(piano.id)) || null;
+    if (!piano || piano.id == null) return;
+    const eventDate = latestByPiano.get(String(piano.id)) || '';
+    const manualDate = piano.manualLastService ? String(piano.manualLastService).slice(0, 10) : '';
+    // Reflect the most recent of Gazelle's completed tuning events and its
+    // manually recorded last-service date in the ticketing app's piano list.
+    piano.lastTuned = [eventDate, manualDate].filter(Boolean).sort().pop() || null;
   });
 }
 
