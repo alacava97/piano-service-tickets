@@ -22,6 +22,7 @@ The audit made a set of low-risk cleanup changes and corrected several confirmed
 - Removed the unused default export from `src/firebase.js`.
 - Removed `firestore:init:demo`: it passed `--demo` to a script that did not read that flag and performed the same operation as `firestore:init`.
 - Updated `getTickets()` to resolve missing local piano records from `gazellePianosCache`, so Gazelle-linked requests can carry piano details into the main request list. The cache lookup supports prefixed and raw IDs and uses linked locations to label records.
+- Updated the piano detail history filter to include legacy Gazelle requests whose `pianoId` was stored as a raw Gazelle ID rather than the newer `gazelle__`-prefixed ID.
 - Updated the main Service Requests workflow to use configured service-type categories and tuning flags, pass those settings to request cards, report skipped Gazelle syncs, and send the existing clear-request notification from that page as well.
 
 ## Repository hygiene findings
