@@ -134,7 +134,7 @@ This review did not execute a production browser session, perform a live Gazelle
 - Added `npm test` using Node's built-in test runner; no additional test dependency was introduced.
 - Added `.github/workflows/quality.yml` to install the lockfile with `npm ci`, run unit tests, and build the production bundle on pushes and pull requests to `main`.
 - Added tests for configured tuning types, non-tuning types, custom service-type tuning flags, legacy tuning fallback, and default multi-trigger mappings.
-- Added `isTuningService()` as the shared tuning classifier and used it in both request pages and the ticket-clear lock-release logic.
+- Added `isTuningService()` as the shared tuning classifier and used it in both request pages, ticket creation, and ticket-clear lock-release logic.
 - Added `src/services/requestActions.js` to centralize unsynced work-log selection, technician-name enrichment, Gazelle sync, and Firestore sync-marker writes. Both request pages now use this helper for log-hours and clear-request paths.
 - Removed obsolete per-page imports and duplicate sync code.
 
