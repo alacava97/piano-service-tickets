@@ -45,7 +45,7 @@ export const defaultServiceTypeSettings = [
 /**
  * Resolve tuning behavior consistently for request actions.
  * An explicit tuning flag or configured tuning type wins; the legacy
- * "Tuning" label is only a fallback when no matching setting exists.
+ * "Tuning" label is only a fallback when no settings have been configured.
  */
 export function isTuningService(ticket, serviceTypeSettings = []) {
   if (ticket?.isTuning === true) return true;
