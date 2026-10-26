@@ -25,7 +25,19 @@ export async function syncTicketWorkLogs({
   serviceTypeSettings = [],
 }) {
   const pendingEntries = entries.filter((entry) => entry?.id && !entry.gazelleHistorySyncedAt);
-  if (!pendingEntries.length) return { status: 'already-synced', entries: [] };
+  const shouldRetryTuningDate = ticket?.status === 'cleared' &&
+    isTuningService(ticket, serviceTypeSettings) &&
+    entries.some((entry) => entry?.id);
+  // A work log may have been synced when hours were entered, before the
+  // request was completed. Revisit that same idempotent operation on clear so
+  // the Apps Script can retry a missed last-tuned update without duplicating
+  // the Gazelle service-history entry.
+  const entriesToSync = pendingEntries.length
+    ? pendingEntries
+    : shouldRetryTuningDate
+      ? entries.filter((entry) => entry?.id).map(({ gazelleHistorySyncedAt, ...entry }) => entry)
+      : [];
+  if (!entriesToSync.length) return { status: 'already-synced', entries: [] };
 
   const isPotentialGazellePiano = piano?.source === 'gazelle' ||
     String(ticket?.pianoId || '').startsWith('gazelle__') ||
@@ -35,7 +47,7 @@ export async function syncTicketWorkLogs({
     const result = await syncGazelleServiceHistory(
       ticket,
       piano,
-      withTechnicianNames(pendingEntries, technicians),
+      withTechnicianNames(entriesToSync, technicians),
       isTuningService(ticket, serviceTypeSettings)
     );
 
@@ -44,14 +56,14 @@ export async function syncTicketWorkLogs({
         status: 'skipped',
         reason: result.reason || 'Gazelle service history was skipped.',
         relevant: isPotentialGazellePiano,
-        entries: pendingEntries,
+        entries: entriesToSync,
       };
     }
 
-    await markTicketTimeEntriesGazelleSynced(ticket.id, pendingEntries);
+    await markTicketTimeEntriesGazelleSynced(ticket.id, entriesToSync);
     return {
       status: 'synced',
-      entries: pendingEntries,
+      entries: entriesToSync,
       syncedAt: new Date(),
       result,
     };
