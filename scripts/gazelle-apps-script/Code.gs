@@ -147,7 +147,7 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
     try {
       executeGazelleMutation_(pianoQuery, {
         id: pianoId,
-        input: { manualLastService: serviceDate },
+        input: { manualLastService: serviceDate + 'T12:00:00.000Z' },
       }, accessToken, 'updatePiano');
       lastTunedUpdated = true;
       try {
@@ -183,7 +183,7 @@ function updateGazellePianoCacheLastTuned_(pianoId, serviceDate) {
     update: {
       name: resourceBase + '/gazellePianosCache/' + pianoId,
       fields: firestoreEncodeFields_({
-        manualLastService: serviceDate,
+        manualLastService: serviceDate + 'T12:00:00.000Z',
         lastTuned: serviceDate,
         cacheUpdatedAt: now,
       }),
