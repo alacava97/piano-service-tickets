@@ -214,23 +214,36 @@ function logGazelleServiceHistoryAction_(firebaseIdToken, serializedHistory) {
   let lastTunedUpdated = false;
   let warning = '';
   if (isTuning) {
-    const pianoQuery = `
-      mutation UpdatePianoLastService($id: ID!, $input: PrivatePianoInput!) {
+    const pianoMutation = `
+      mutation UpdatePianoLastService($id: String!, $input: PrivatePianoInput!) {
         updatePiano(id: $id, input: $input) {
-          id
-          manualLastService
+          __typename
         }
       }
     `;
     try {
-      const updatedPiano = executeGazelleMutation_(pianoQuery, {
+      // UpdatePianoPayload does not expose piano fields. Confirm the mutation,
+      // then read the piano separately to verify the persisted date.
+      executeGazelleMutation_(pianoMutation, {
         id: pianoId,
         input: { manualLastService: serviceDate + 'T12:00:00.000Z' },
       }, accessToken, 'updatePiano');
-      const savedDate = String(updatedPiano && updatedPiano.manualLastService || '');
+
+      const verifyQuery = `
+        query VerifyPianoLastService($id: String!) {
+          piano(id: $id) {
+            id
+            manualLastService
+          }
+        }
+      `;
+      const verifiedPiano = executeGazelleMutation_(verifyQuery, {
+        id: pianoId,
+      }, accessToken, 'piano');
+      const savedDate = String(verifiedPiano && verifiedPiano.manualLastService || '');
       if (!savedDate || savedDate.slice(0, 10) !== serviceDate) {
         throw new Error(
-          'Gazelle accepted the update request but did not return the requested last-tuned date. ' +
+          'Gazelle did not persist the requested last-tuned date. ' +
           'Requested ' + serviceDate + '; Gazelle returned ' + (savedDate || 'no date') + '.'
         );
       }
