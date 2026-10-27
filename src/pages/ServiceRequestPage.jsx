@@ -11,14 +11,13 @@ import {
   clearTicket,
   createTickets,
   deleteTicket,
-  getTickets,
   subscribeTickets,
   logTicketTime,
   reopenTicket,
   updateTicket,
 } from '../services/tickets';
 import { getServiceRequestSettings, getServiceTypes } from '../services/settings';
-import { isTuningService } from '../constants/serviceTypes';
+import { defaultServiceTypeSettings, isTuningService } from '../constants/serviceTypes';
 
 function displayServiceType(ticket) {
   return ticket.serviceType === 'Other' && ticket.otherServiceType
@@ -88,7 +87,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               triggerMultiple: item.triggerMultiple === true || (item.triggerMultiple === undefined && Array.isArray(item.triggers) && item.triggers.length > 0),
               triggers: Array.isArray(item.triggers) ? item.triggers.filter((name) => typeof name === 'string') : [],
             })).filter((item) => item.name)
-          : [];
+          : defaultServiceTypeSettings.map((item) => ({ ...item, triggers: [...item.triggers] }));
         setServiceTypeSettings(configuredTypes);
         if (Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
           setDefaultDueDays(Number(settings.defaultDueDays));
