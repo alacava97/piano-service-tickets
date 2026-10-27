@@ -394,7 +394,7 @@ export default function ActiveRequestsPage() {
       <header className="page-header">
         <h1>Service Requests</h1>
         <p>
-          {activeTickets.length} active request{activeTickets.length === 1 ? '' : 's'}
+          {activeTickets.length} active request{activeTickets.length === 1 ? '' : 's'} loaded
           {' · '}
           {clearedTickets.length} completed loaded
         </p>
@@ -407,7 +407,7 @@ export default function ActiveRequestsPage() {
       {error && <p className="error">{error}</p>}
 
       {!loading && !error && !activeTickets.length && !clearedTickets.length && (
-        <p>No active requests match the selected filters. Use the button below to load completed requests.</p>
+        <p>No loaded requests match the selected filters. Use the buttons below to load more active or completed requests.</p>
       )}
 
       {!loading && !error && viewMode === 'dueDate' && activeTickets.length > 0 && (
@@ -560,7 +560,7 @@ export default function ActiveRequestsPage() {
 
       {openLoadError && <p className="error">{openLoadError}</p>}
       {!loading && !error && hasMoreOpen && (
-        <div className="active-requests-load-more">
+        <div className="completed-requests-load-more active-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreOpen} disabled={loadingOpen}>
             {loadingOpen ? 'Loading active requests…' : 'Load more active requests'}
           </button>
