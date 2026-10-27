@@ -12,6 +12,7 @@ import {
   where,
   serverTimestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { isTuningService } from '../constants/serviceTypes';
@@ -459,22 +460,31 @@ export async function updateTicket(ticket, updates, serviceTypeSettings = []) {
 }
 
 export async function deleteTicket(ticket, serviceTypeSettings = []) {
-  const timeSnapshot = await getDocs(
-    collection(db, 'serviceRequests', ticket.id, 'timeEntries')
-  );
+  const requestRef = doc(db, 'serviceRequests', ticket.id);
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
+    getDocs(collection(db, 'serviceRequests', ticket.id, 'updates')),
+  ]);
+  const childRefs = [...timeSnapshot.docs, ...updateSnapshot.docs].map((item) => item.ref);
 
-  await Promise.all(timeSnapshot.docs.map((item) => deleteDoc(item.ref)));
-  await deleteDoc(doc(db, 'serviceRequests', ticket.id));
-
-  if (ticket.status === 'open' && isTuningService(ticket, serviceTypeSettings)) {
-    await deleteDoc(
-      doc(
-        db,
-        'activeServiceRequests',
-        `${ticket.pianoId}__${ticket.serviceType}`
-      )
-    );
+  // Delete child history in bounded batches to reduce network round trips.
+  // Firestore batches support at most 500 writes; leave room for safety.
+  for (let offset = 0; offset < childRefs.length; offset += 450) {
+    const batch = writeBatch(db);
+    childRefs.slice(offset, offset + 450).forEach((ref) => batch.delete(ref));
+    await batch.commit();
   }
+
+  const finalBatch = writeBatch(db);
+  finalBatch.delete(requestRef);
+  if (ticket.status === 'open' && isTuningService(ticket, serviceTypeSettings)) {
+    finalBatch.delete(doc(
+      db,
+      'activeServiceRequests',
+      `${ticket.pianoId}__${ticket.serviceType}`
+    ));
+  }
+  await finalBatch.commit();
 }
 
 
