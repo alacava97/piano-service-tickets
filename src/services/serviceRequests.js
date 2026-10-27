@@ -24,20 +24,40 @@ export async function getServiceRequestsWithDetails() {
   ]);
 
   const pianos = mapSnapshot(pianoSnapshot);
-  const [timeSnapshot, updateSnapshot] = await Promise.all([
-    getDocs(collectionGroup(db, 'timeEntries')),
-    getDocs(collectionGroup(db, 'updates')),
-  ]);
+  let timeDocs = [];
+  let updateDocs = [];
+  try {
+    const [timeSnapshot, updateSnapshot] = await Promise.all([
+      getDocs(collectionGroup(db, 'timeEntries')),
+      getDocs(collectionGroup(db, 'updates')),
+    ]);
+    timeDocs = timeSnapshot.docs;
+    updateDocs = updateSnapshot.docs;
+  } catch {
+    // Preserve compatibility with deployments whose rules allow direct child
+    // reads but don't permit collection-group queries.
+    const histories = await Promise.all(mapSnapshot(requestSnapshot).map(async (request) => {
+      const [timeSnapshot, updateSnapshot] = await Promise.all([
+        getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
+        getDocs(collection(db, 'serviceRequests', request.id, 'updates')),
+      ]);
+      return { timeDocs: timeSnapshot.docs, updateDocs: updateSnapshot.docs };
+    }));
+    histories.forEach((history) => {
+      timeDocs.push(...history.timeDocs);
+      updateDocs.push(...history.updateDocs);
+    });
+  }
   const timeEntriesByRequest = new Map();
   const updatesByRequest = new Map();
 
-  timeSnapshot.docs.forEach((item) => {
+  timeDocs.forEach((item) => {
     const requestId = item.ref.parent.parent?.id;
     if (!requestId) return;
     if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
     timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
   });
-  updateSnapshot.docs.forEach((item) => {
+  updateDocs.forEach((item) => {
     const requestId = item.ref.parent.parent?.id;
     if (!requestId) return;
     if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
