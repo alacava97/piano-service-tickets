@@ -7,7 +7,6 @@ import {
   documentId,
   getDocs,
   getDoc,
-  onSnapshot,
   query,
   runTransaction,
   where,
@@ -66,88 +65,35 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
   };
 }
 
+// Deliberately one-shot: the app does not need real-time Firestore listeners.
 export function subscribeTickets(onChange, onError = () => {}, selectedPianoId = '', pianos = []) {
-  let ticketData = new Map();
-  const pianoData = new Map(pianos.map((piano) => [piano.id, piano]));
-  const childUnsubscribes = new Map();
-  const childData = new Map();
-  let stopped = false;
-
-  const emit = () => {
-    if (stopped) return;
-    onChange([...ticketData.entries()].map(([id, ticket]) => ({
-      ...ticket,
-      piano: pianoData.get(ticket.pianoId) || null,
-      timeEntries: childData.get(id)?.timeEntries || [],
-      updates: childData.get(id)?.updates || [],
-    })));
-  };
-
-  const stopChildren = (id) => {
-    const unsubscribes = childUnsubscribes.get(id) || [];
-    unsubscribes.forEach((unsubscribe) => unsubscribe());
-    childUnsubscribes.delete(id);
-    childData.delete(id);
-  };
-
-  const selectedIds = new Set((Array.isArray(selectedPianoId) ? selectedPianoId : [selectedPianoId]).filter(Boolean));
-
-  const unsubRequests = onSnapshot(collection(db, 'serviceRequests'), (snapshot) => {
-    const ticketDocs = snapshot.docs;
-    const neededIds = new Set(ticketDocs
-      .filter((item) => selectedIds.has(item.data().pianoId))
-      .map((item) => item.id));
-
-    childUnsubscribes.forEach((_, id) => {
-      if (!neededIds.has(id)) stopChildren(id);
-    });
-
-    ticketData = new Map(ticketDocs.map((item) => [item.id, { id: item.id, ...item.data() }]));
-
-    // History subcollections are the expensive part of this listener. Only
-    // subscribe to them for the piano currently being viewed, not every request
-    // in the database.
-    ticketDocs.forEach((item) => {
-      const id = item.id;
-      if (!neededIds.has(id) || childUnsubscribes.has(id)) return;
-
-      childData.set(id, { timeEntries: [], updates: [] });
-      const unsubTime = onSnapshot(collection(db, 'serviceRequests', id, 'timeEntries'), (entries) => {
-        childData.set(id, {
-          ...(childData.get(id) || {}),
-          timeEntries: entries.docs.map((entry) => ({ id: entry.id, ...entry.data() })),
-        });
-        emit();
-      }, onError);
-      const unsubUpdates = onSnapshot(collection(db, 'serviceRequests', id, 'updates'), (updates) => {
-        childData.set(id, {
-          ...(childData.get(id) || {}),
-          updates: updates.docs.map((update) => ({ id: update.id, ...update.data() })),
-        });
-        emit();
-      }, onError);
-      childUnsubscribes.set(id, [unsubTime, unsubUpdates]);
-    });
-
-    emit();
-  }, onError);
-
-  return () => {
-    stopped = true;
-    unsubRequests();
-    childUnsubscribes.forEach((unsubscribes) => unsubscribes.forEach((unsubscribe) => unsubscribe()));
-    childUnsubscribes.clear();
-  };
+  getTickets()
+    .then((tickets) => {
+      const selectedIds = new Set((Array.isArray(selectedPianoId) ? selectedPianoId : [selectedPianoId]).filter(Boolean));
+      const pianoById = new Map(pianos.map((piano) => [piano.id, piano]));
+      onChange(tickets.map((ticket) => ({
+        ...ticket,
+        piano: ticket.piano || pianoById.get(ticket.pianoId) || null,
+      })).filter((ticket) => !selectedIds.size || selectedIds.has(ticket.pianoId)));
+    })
+    .catch(onError);
+  return () => {};
 }
 
 export async function getTickets() {
-  const [pianoSnapshot, ticketSnapshot] = await Promise.all([
-    getDocs(collection(db, 'pianos')),
-    getDocs(collection(db, 'serviceRequests')),
-  ]);
-
-  const pianos = new Map(mapSnapshot(pianoSnapshot).map((piano) => [piano.id, piano]));
+  const ticketSnapshot = await getDocs(collection(db, 'serviceRequests'));
   const ticketRecords = mapSnapshot(ticketSnapshot);
+
+  // Read only local piano records referenced by requests, not every piano in the
+  // database. Firestore "in" queries are capped, so keep each request bounded.
+  const localPianoIds = [...new Set(ticketRecords.map((ticket) => ticket.pianoId).filter(Boolean))]
+    .filter((id) => !String(id).startsWith('gazelle__'));
+  const pianos = new Map();
+  for (let offset = 0; offset < localPianoIds.length; offset += 30) {
+    const ids = localPianoIds.slice(offset, offset + 30);
+    const snapshot = await getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', ids)));
+    mapSnapshot(snapshot).forEach((piano) => pianos.set(piano.id, piano));
+  }
   const missingPianoTickets = ticketRecords.filter((ticket) => ticket.pianoId && !pianos.has(ticket.pianoId));
   const gazelleIds = [...new Set(missingPianoTickets.map((ticket) =>
     String(ticket.pianoId).startsWith('gazelle__')
@@ -191,31 +137,13 @@ export async function getTickets() {
   // Collection-group queries replace two subcollection requests per ticket
   // with two queries for the whole history. This reduces API request volume as
   // the request count grows, while preserving all history in the result.
-  let timeDocs = [];
-  let updateDocs = [];
-  try {
-    const [timeSnapshot, updateSnapshot] = await Promise.all([
-      getDocs(collectionGroup(db, 'timeEntries')),
-      getDocs(collectionGroup(db, 'updates')),
-    ]);
-    timeDocs = timeSnapshot.docs;
-    updateDocs = updateSnapshot.docs;
-  } catch (historyQueryError) {
-    // Only fall back for authorization rules that reject collection-group
-    // queries. Never turn quota/network failures into a much larger read burst.
-    if (historyQueryError?.code !== 'permission-denied') throw historyQueryError;
-    const histories = await Promise.all(ticketRecords.map(async (ticket) => {
-      const [timeSnapshot, updateSnapshot] = await Promise.all([
-        getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
-        getDocs(collection(db, 'serviceRequests', ticket.id, 'updates')),
-      ]);
-      return { ticketId: ticket.id, timeDocs: timeSnapshot.docs, updateDocs: updateSnapshot.docs };
-    }));
-    histories.forEach((history) => {
-      timeDocs.push(...history.timeDocs);
-      updateDocs.push(...history.updateDocs);
-    });
-  }
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collectionGroup(db, 'timeEntries')),
+    getDocs(collectionGroup(db, 'updates')),
+  ]);
+  const timeDocs = timeSnapshot.docs;
+  const updateDocs = updateSnapshot.docs;
+
   const timeEntriesByRequest = new Map();
   const updatesByRequest = new Map();
 
@@ -242,22 +170,12 @@ export async function getTickets() {
 
 export async function getOpenTicketsForPiano(pianoId) {
   if (!pianoId) return [];
-
-  const snapshot = await getDocs(
-    query(collection(db, 'activeServiceRequests'), where('pianoId', '==', pianoId))
-  );
-
-  const tickets = await Promise.all(
-    snapshot.docs.map(async (item) => {
-      const { requestId } = item.data();
-      const ticketSnapshot = await getDoc(doc(db, 'serviceRequests', requestId));
-      return ticketSnapshot.exists()
-        ? { id: ticketSnapshot.id, ...ticketSnapshot.data() }
-        : null;
-    })
-  );
-
-  return tickets.filter(Boolean);
+  const snapshot = await getDocs(query(
+    collection(db, 'serviceRequests'),
+    where('pianoId', '==', pianoId),
+    where('status', '==', 'open')
+  ));
+  return mapSnapshot(snapshot);
 }
 
 export async function addTicketUpdate(ticketId, { dueDate, note, submitterName }) {
