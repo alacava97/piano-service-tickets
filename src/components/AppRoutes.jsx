@@ -4,6 +4,7 @@ import ActiveRequestsPage from '../pages/ActiveRequestsPage';
 import TechniciansPage from '../pages/TechniciansPage';
 import SettingsPage from '../pages/SettingsPage';
 import HelpPage from '../pages/HelpPage';
+import SecretGazelleRefreshPage from '../pages/SecretGazelleRefreshPage';
 
 export default function AppRoutes({ path, locations, setLocations, locationsLoading, onNavigate }) {
   const gazelleMatch = path.match(/^\/gazelle-pianos\/([^/?]+)/);
@@ -37,6 +38,8 @@ export default function AppRoutes({ path, locations, setLocations, locationsLoad
       return <TechniciansPage />;
     case '/help':
       return <HelpPage />;
+    case '/secret-gazelle-refresh':
+      return <SecretGazelleRefreshPage />;
     case '/settings':
       return (
         <SettingsPage
