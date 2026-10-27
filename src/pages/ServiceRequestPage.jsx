@@ -495,7 +495,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       <header className="page-header">
         {(pianoId || externalPiano) && <a href={externalPiano ? '/gazelle-pianos' : '/pianos'} className="back-to-pianos-link" onClick={(event) => { event.preventDefault(); onNavigate?.(externalPiano ? '/gazelle-pianos' : '/pianos'); }}>← Back to {externalPiano ? 'Gazelle Pianos' : 'Pianos'}</a>}
         <h1>{(pianoId || externalPiano) && selectedPiano
-          ? [selectedPiano.make, selectedPiano.model, selectedPiano.serialNumber ? `S/N ${selectedPiano.serialNumber}` : ''].filter(Boolean).join(' ') || 'Selected piano'
+          ? [selectedPiano.make, selectedPiano.model, selectedPiano.serialNumber ? `— ${selectedPiano.serialNumber}` : ''].filter(Boolean).join(' ') || 'Selected piano'
           : 'Service Requests'}</h1>
         {!pianoId && !externalPiano && <p>Select a piano to view its complete service-request history or submit a new request.</p>}
       </header>
@@ -520,7 +520,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               .sort((a, b) => [a.make, a.model, a.serialNumber].filter(Boolean).join(' ').localeCompare([b.make, b.model, b.serialNumber].filter(Boolean).join(' ')))
               .map((piano) => (
                 <option key={piano.id} value={piano.id}>
-                  {[[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `S/N ${piano.serialNumber}` : '', piano.location]
+                  {[[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `— ${piano.serialNumber}` : '', piano.location]
                     .filter(Boolean).join(' · ') || 'Piano record'}
                 </option>
               ))}
