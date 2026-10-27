@@ -2670,7 +2670,7 @@ textarea:focus-visible {
   min-width: 0;
   flex-direction: column;
   gap: 9px;
-  padding: 48px 14px 12px;
+  padding: 12px 56px 12px 14px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-small);
   background: var(--surface);
@@ -2713,6 +2713,9 @@ textarea:focus-visible {
 }
 
 .copy-timesheet-button {
+  position: absolute;
+  top: 9px;
+  right: 10px;
   display: inline-flex;
   width: 34px;
   height: 34px;
@@ -2784,9 +2787,6 @@ textarea:focus-visible {
   }
 
   .copy-timesheet-button {
-    position: absolute;
-    top: 9px;
-    right: 10px;
     margin: 0;
   }
 }
