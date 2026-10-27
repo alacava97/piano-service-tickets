@@ -1970,6 +1970,10 @@ textarea:focus-visible {
   box-shadow: 0 10px 28px rgb(0 0 0 / 15%);
 }
 
+.gazelle-client-options .settings-help {
+  padding: 10px 12px;
+}
+
 .gazelle-client-option {
   display: flex;
   width: 100%;
