@@ -1,7 +1,6 @@
 import {
   addDoc,
   collection,
-  collectionGroup,
   deleteDoc,
   doc,
   documentId,
@@ -125,31 +124,10 @@ export async function getTickets() {
     }
   });
 
-  // Collection-group queries replace two subcollection requests per ticket
-  // with two queries for the whole history. This reduces API request volume as
-  // the request count grows, while preserving all history in the result.
-  const [timeSnapshot, updateSnapshot] = await Promise.all([
-    getDocs(collectionGroup(db, 'timeEntries')),
-    getDocs(collectionGroup(db, 'updates')),
-  ]);
-  const timeDocs = timeSnapshot.docs;
-  const updateDocs = updateSnapshot.docs;
-
+  // History is loaded only when a request is expanded. The list view needs
+  // request summaries, not every time entry and update in the database.
   const timeEntriesByRequest = new Map();
   const updatesByRequest = new Map();
-
-  timeDocs.forEach((item) => {
-    const requestId = item.ref.parent.parent?.id;
-    if (!requestId) return;
-    if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
-    timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
-  });
-  updateDocs.forEach((item) => {
-    const requestId = item.ref.parent.parent?.id;
-    if (!requestId) return;
-    if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
-    updatesByRequest.get(requestId).push({ id: item.id, ...item.data() });
-  });
 
   return ticketRecords.map((ticket) => ({
     ...ticket,
@@ -157,6 +135,18 @@ export async function getTickets() {
     timeEntries: timeEntriesByRequest.get(ticket.id) || [],
     updates: updatesByRequest.get(ticket.id) || [],
   }));
+}
+
+export async function getTicketHistory(ticketId) {
+  if (!ticketId) return { timeEntries: [], updates: [] };
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collection(db, 'serviceRequests', ticketId, 'timeEntries')),
+    getDocs(collection(db, 'serviceRequests', ticketId, 'updates')),
+  ]);
+  return {
+    timeEntries: mapSnapshot(timeSnapshot),
+    updates: mapSnapshot(updateSnapshot),
+  };
 }
 
 export async function getOpenTicketsForPiano(pianoId) {
@@ -344,10 +334,16 @@ export async function clearTicket(ticket, entry, serviceTypeSettings = []) {
 
 export async function markTicketTimeEntriesGazelleSynced(ticketId, entries) {
   const pending = (entries || []).filter((entry) => entry?.id && !entry.gazelleHistorySyncedAt);
-  await Promise.all(pending.map((entry) => updateDoc(
-    doc(db, 'serviceRequests', ticketId, 'timeEntries', entry.id),
-    { gazelleHistorySyncedAt: serverTimestamp() }
-  )));
+  // Firestore batches are capped at 500 writes; chunk below that limit.
+  for (let offset = 0; offset < pending.length; offset += 450) {
+    const batch = writeBatch(db);
+    pending.slice(offset, offset + 450).forEach((entry) => {
+      batch.update(doc(db, 'serviceRequests', ticketId, 'timeEntries', entry.id), {
+        gazelleHistorySyncedAt: serverTimestamp(),
+      });
+    });
+    await batch.commit();
+  }
 }
 
 export async function logTicketTime(ticketId, entry) {
