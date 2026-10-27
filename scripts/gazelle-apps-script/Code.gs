@@ -383,12 +383,16 @@ function beginAuthorization(firebaseIdToken) {
  */
 function getPianos(firebaseIdToken) {
   requireAllowedUser_(firebaseIdToken);
-  const cached = readGazellePianoCache_();
+  const linkedClientIds = getLinkedGazelleClientIds_();
+  if (!linkedClientIds.length) {
+    return { allPianos: { totalCount: 0, sourceTotalCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } };
+  }
+  const cached = readGazellePianoCache_(linkedClientIds);
   if (cached && cached.allPianos && cached.allPianos.nodes.length) return cached;
 
-  // Bootstrap the cache only once, when no successful snapshot exists yet.
-  const snapshot = fetchPianosFromGazelle_();
-  writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount);
+  // Bootstrap only the linked-client cache; never list the full Firestore cache.
+  const snapshot = fetchPianosFromGazelle_(linkedClientIds);
+  writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount, linkedClientIds);
   return snapshot;
 }
 
@@ -771,25 +775,14 @@ function writeGazellePianoCache_(pianos, sourceTotalCount, linkedClientIds) {
   }]);
 }
 
-function readGazellePianoCache_() {
+function readGazellePianoCache_(linkedClientIds) {
   const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
   const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
     '/databases/(default)/documents';
-  const nodes = [];
-  let pageToken = '';
-  do {
-    const query = base + '/gazellePianosCache?pageSize=1000' +
-      (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
-    const response = firestoreFetch_(query, 'get');
-    const result = JSON.parse(response.getContentText());
-    (result.documents || []).forEach(function (document) {
-      const id = document.name.split('/').pop();
-      const data = firestoreDecodeFields_(document.fields || {});
-      nodes.push(Object.assign({}, data, { id: data.id || id }));
-    });
-    pageToken = result.nextPageToken || '';
-  } while (pageToken);
-
+  const documents = firestoreQueryDocumentsByClientIds_(base, 'gazellePianosCache', linkedClientIds || []);
+  const nodes = documents.map(function (document) {
+    return Object.assign({}, document.data, { id: document.data.id || document.id });
+  });
   if (!nodes.length) return null;
   return {
     allPianos: {
@@ -799,49 +792,6 @@ function readGazellePianoCache_() {
       nodes: nodes,
     },
   };
-}
-
-function getLinkedGazelleClientIds_() {
-  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
-  const resourceBase = 'projects/' + projectId + '/databases/(default)/documents';
-  const base = 'https://firestore.googleapis.com/v1/' + resourceBase;
-  const locations = firestoreListDocuments_(base, 'locations');
-  return Array.from(new Set(locations.filter(function (item) {
-    return item.data && item.data.gazelleClientId && item.data.active !== false;
-  }).map(function (item) {
-    return String(item.data.gazelleClientId).trim();
-  }).filter(Boolean)));
-}
-
-/** Query only cached piano documents for clients linked to active app locations. */
-function firestoreQueryDocumentsByClientIds_(base, collectionName, clientIds) {
-  const documents = [];
-  const ids = Array.from(new Set((clientIds || []).map(String).filter(Boolean)));
-  for (let offset = 0; offset < ids.length; offset += 30) {
-    const values = ids.slice(offset, offset + 30).map(function (id) { return { stringValue: id }; });
-    const response = firestoreFetch_(base + ':runQuery', 'post', {
-      structuredQuery: {
-        from: [{ collectionId: collectionName }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: 'client.id' },
-            op: 'IN',
-            value: { arrayValue: { values: values } },
-          },
-        },
-      },
-    });
-    const result = JSON.parse(response.getContentText());
-    result.forEach(function (item) {
-      const document = item && item.document;
-      if (!document) return;
-      documents.push({
-        id: document.name.split('/').pop(),
-        data: firestoreDecodeFields_(document.fields || {}),
-      });
-    });
-  }
-  return documents;
 }
 
 function firestoreListDocuments_(base, collectionName) {
