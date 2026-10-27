@@ -6,7 +6,7 @@ let pianoListCache = null;
 let pianoListLoadedAt = 0;
 let pianoListPromise = null;
 
-function invalidatePianoListCache() {
+export function invalidatePianoListCache() {
   pianoListCache = null;
   pianoListLoadedAt = 0;
   pianoListPromise = null;
