@@ -90,6 +90,8 @@ export function subscribeTickets(onChange, onError = () => {}, selectedPianoId =
     childData.delete(id);
   };
 
+  const selectedIds = new Set((Array.isArray(selectedPianoId) ? selectedPianoId : [selectedPianoId]).filter(Boolean));
+
   const unsubPianos = onSnapshot(collection(db, 'pianos'), (snapshot) => {
     pianoData = new Map(snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }]));
     emit();
@@ -98,7 +100,7 @@ export function subscribeTickets(onChange, onError = () => {}, selectedPianoId =
   const unsubRequests = onSnapshot(collection(db, 'serviceRequests'), (snapshot) => {
     const ticketDocs = snapshot.docs;
     const neededIds = new Set(ticketDocs
-      .filter((item) => selectedPianoId && item.data().pianoId === selectedPianoId)
+      .filter((item) => selectedIds.has(item.data().pianoId))
       .map((item) => item.id));
 
     childUnsubscribes.forEach((_, id) => {
