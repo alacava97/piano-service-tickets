@@ -281,7 +281,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
       if (notificationResult?.sent) {
         confirmations.push(`Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
-      } else {
+      } else if (!notificationResult?.skipped) {
         issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
       }
 
