@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
@@ -38,27 +38,26 @@ export async function saveDefaultDueDays(days) {
 }
 
 export async function renamePianoLocation(oldName, newName) {
-  const snapshot = await getDocs(collection(db, 'pianos'));
-  const batch = writeBatch(db);
+  const snapshot = await getDocs(query(collection(db, 'pianos'), where('location', '==', oldName)));
+  if (snapshot.empty) return;
 
-  snapshot.docs
-    .filter((item) => item.data().location === oldName)
-    .forEach((item) => batch.update(item.ref, { location: newName }));
-
-  await batch.commit();
+  // Firestore batches are limited to 500 writes. Chunk larger location changes
+  // so the operation stays reliable without scanning unrelated piano records.
+  for (let offset = 0; offset < snapshot.docs.length; offset += 450) {
+    const batch = writeBatch(db);
+    snapshot.docs.slice(offset, offset + 450)
+      .forEach((item) => batch.update(item.ref, { location: newName }));
+    await batch.commit();
+  }
 }
 
 export async function locationHasServiceRequests(locationName) {
   const [pianoSnapshot, requestSnapshot] = await Promise.all([
-    getDocs(collection(db, 'pianos')),
+    getDocs(query(collection(db, 'pianos'), where('location', '==', locationName))),
     getDocs(collection(db, 'serviceRequests')),
   ]);
 
-  const pianoIds = new Set(
-    pianoSnapshot.docs
-      .filter((item) => item.data().location === locationName)
-      .map((item) => item.id)
-  );
+  const pianoIds = new Set(pianoSnapshot.docs.map((item) => item.id));
 
   return requestSnapshot.docs.some((item) => pianoIds.has(item.data().pianoId));
 }
