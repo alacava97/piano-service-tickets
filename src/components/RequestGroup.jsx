@@ -136,7 +136,7 @@ function RequestCard({
               type="button"
               className="clear-request-button"
               disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => setClearingRequestId(request.id)}
+              onClick={() => { onExpandRequest?.(request.id); setClearingRequestId(request.id); }}
             >
               Clear Request
             </button>
@@ -317,7 +317,11 @@ export default function RequestGroup({
               <button
                 type="button"
                 className="active-request-piano-header"
-                onClick={() => setExpandedPianoId(expanded ? '' : pianoId)}
+                onClick={() => {
+                  const nextExpanded = !expanded;
+                  setExpandedPianoId(nextExpanded ? pianoId : '');
+                  if (nextExpanded) pianoRequests.forEach((request) => onExpandRequest?.(request.id));
+                }}
               >
                 <span className="active-request-piano-info">
                   <strong>
