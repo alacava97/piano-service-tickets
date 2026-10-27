@@ -16,7 +16,7 @@ import {
   reopenTicket,
   updateTicket,
 } from '../services/tickets';
-import { getServiceRequestSettings, getServiceTypes } from '../services/settings';
+import { getServiceRequestSettings } from '../services/settings';
 import { defaultServiceTypeSettings, isTuningService } from '../constants/serviceTypes';
 
 function displayServiceType(ticket) {
