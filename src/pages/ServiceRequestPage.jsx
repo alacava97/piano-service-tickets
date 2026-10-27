@@ -11,7 +11,7 @@ import {
   clearTicket,
   createTickets,
   deleteTicket,
-  getOpenTickets,
+  getOpenTicketsPage,
   getCompletedTicketsPage,
   logTicketTime,
   reopenTicket,
@@ -31,6 +31,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [ticketsLoading, setTicketsLoading] = useState(true);
+  const [activeCursor, setActiveCursor] = useState(null);
+  const [hasMoreActive, setHasMoreActive] = useState(false);
+  const [loadingMoreActive, setLoadingMoreActive] = useState(false);
+  const [activeLoadError, setActiveLoadError] = useState('');
   const [completedCursor, setCompletedCursor] = useState(null);
   const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
   const [loadingCompleted, setLoadingCompleted] = useState(false);
@@ -123,11 +127,18 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     const pianoIds = [...new Set([requestPianoId, externalPiano?.gazelleId].filter(Boolean))];
     setTicketsLoading(true);
     setTickets([]);
+    setActiveCursor(null);
+    setHasMoreActive(false);
+    setActiveLoadError('');
     setCompletedCursor(null);
     setHasMoreCompleted(true);
-    getOpenTickets(pianoIds)
-      .then((loadedTickets) => {
-        if (!cancelled) setTickets(loadedTickets);
+    getOpenTicketsPage({ pageSize: 100, pianoIds })
+      .then((page) => {
+        if (!cancelled) {
+          setTickets(page.tickets);
+          setActiveCursor(page.cursor);
+          setHasMoreActive(page.hasMore);
+        }
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message || 'Unable to load active service requests.');
@@ -138,6 +149,27 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
     return () => { cancelled = true; };
   }, [loading, requestPianoId, externalPiano?.gazelleId]);
+
+  async function loadMoreActive() {
+    if (loadingMoreActive || !hasMoreActive || !requestPianoId) return;
+    const pianoIds = [...new Set([requestPianoId, externalPiano?.gazelleId].filter(Boolean))];
+    setLoadingMoreActive(true);
+    setActiveLoadError('');
+    try {
+      const page = await getOpenTicketsPage({ cursor: activeCursor, pageSize: 100, pianoIds });
+      setTickets((current) => {
+        const byId = new Map(current.map((ticket) => [ticket.id, ticket]));
+        page.tickets.forEach((ticket) => byId.set(ticket.id, { ...byId.get(ticket.id), ...ticket }));
+        return [...byId.values()];
+      });
+      setActiveCursor(page.cursor);
+      setHasMoreActive(page.hasMore);
+    } catch (loadError) {
+      setActiveLoadError(loadError.message || 'Unable to load more active requests.');
+    } finally {
+      setLoadingMoreActive(false);
+    }
+  }
 
   async function loadMoreCompleted() {
     if (loadingCompleted || !hasMoreCompleted || !requestPianoId) return;
@@ -418,8 +450,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
       await updateTicket(ticket, updates, serviceTypeSettings);
-      // The live request subscription will also reconcile server state. Update
-      // this row immediately without rereading every request and history entry.
+      // Update this row immediately without rereading every request and history entry.
       setTickets((current) => current.map((item) => item.id === ticketId
         ? { ...item, ...updates }
         : item));
@@ -524,8 +555,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
           : 'Service request submitted successfully.');
 
-      // The live subscription updates the list; use the newly created request
-      // objects for notifications instead of rereading every request and history.
+      // Use the newly created request objects for notifications instead of rereading the request list.
       Promise.all(createdTicketsForNotification.map((createdTicket) =>
         notifyServiceRequestActivity('created', {
           ...createdTicket,
@@ -723,7 +753,15 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         </section>
       )}
 
-      {completedLoadError && <p className="error">{completedLoadError}</p>}
+      {activeLoadError && <p className="error" role="alert">{activeLoadError}</p>}
+      {!ticketsLoading && requestPianoId && hasMoreActive && (
+        <div className="active-requests-load-more">
+          <button type="button" className="clear-request-button" onClick={loadMoreActive} disabled={loadingMoreActive}>
+            {loadingMoreActive ? 'Loading active requests…' : 'Load more active requests'}
+          </button>
+        </div>
+      )}
+      {completedLoadError && <p className="error" role="alert">{completedLoadError}</p>
       {!ticketsLoading && requestPianoId && hasMoreCompleted && (
         <div className="completed-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
