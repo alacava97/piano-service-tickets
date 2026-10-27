@@ -101,6 +101,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   }, [externalPiano]);
 
   useEffect(() => {
+    if (loading) return undefined;
     let cancelled = false;
     const unsubscribeTickets = subscribeTickets(
       (loadedTickets) => {
@@ -115,11 +116,12 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           setTicketsLoading(false);
         }
       },
-      [selectedPianoId, externalPiano?.gazelleId]
+      [selectedPianoId, externalPiano?.gazelleId],
+      pianos
     );
 
     return () => { cancelled = true; unsubscribeTickets(); };
-  }, [selectedPianoId, externalPiano?.gazelleId]);
+  }, [loading, pianos, selectedPianoId, externalPiano?.gazelleId]);
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
