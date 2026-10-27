@@ -1,5 +1,6 @@
 import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, limit } from 'firebase/firestore';
 import { db } from '../firebase';
+import { invalidatePianoListCache } from './pianos';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
 const SERVICE_REQUEST_SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -85,6 +86,7 @@ export async function renamePianoLocation(oldName, newName) {
       .forEach((item) => batch.update(item.ref, { location: newName }));
     await batch.commit();
   }
+  invalidatePianoListCache();
 }
 
 export async function locationHasServiceRequests(locationName) {
