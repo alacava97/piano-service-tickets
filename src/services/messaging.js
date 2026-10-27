@@ -86,7 +86,7 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
     const submitterEmail = String(ticket.submitterEmail || '').trim();
     const submitterEligible = eventType === 'cleared' &&
       ticket.requestConfirmationEmail === true &&
-      /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(submitterEmail);
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submitterEmail);
     if (recipients.length === 0 && !submitterEligible) {
       const reason = 'No eligible email recipients; notification skipped.';
       console.info('Service request email notification skipped:', {
