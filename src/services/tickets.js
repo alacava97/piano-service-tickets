@@ -197,20 +197,40 @@ export async function getTickets() {
   // Collection-group queries replace two subcollection requests per ticket
   // with two queries for the whole history. This reduces API request volume as
   // the request count grows, while preserving all history in the result.
-  const [timeSnapshot, updateSnapshot] = await Promise.all([
-    getDocs(collectionGroup(db, 'timeEntries')),
-    getDocs(collectionGroup(db, 'updates')),
-  ]);
+  let timeDocs = [];
+  let updateDocs = [];
+  try {
+    const [timeSnapshot, updateSnapshot] = await Promise.all([
+      getDocs(collectionGroup(db, 'timeEntries')),
+      getDocs(collectionGroup(db, 'updates')),
+    ]);
+    timeDocs = timeSnapshot.docs;
+    updateDocs = updateSnapshot.docs;
+  } catch (historyQueryError) {
+    // Some deployed Firestore rulesets allow direct subcollection reads but not
+    // collection-group queries. Preserve compatibility with those rulesets.
+    const histories = await Promise.all(ticketRecords.map(async (ticket) => {
+      const [timeSnapshot, updateSnapshot] = await Promise.all([
+        getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
+        getDocs(collection(db, 'serviceRequests', ticket.id, 'updates')),
+      ]);
+      return { ticketId: ticket.id, timeDocs: timeSnapshot.docs, updateDocs: updateSnapshot.docs };
+    }));
+    histories.forEach((history) => {
+      timeDocs.push(...history.timeDocs);
+      updateDocs.push(...history.updateDocs);
+    });
+  }
   const timeEntriesByRequest = new Map();
   const updatesByRequest = new Map();
 
-  timeSnapshot.docs.forEach((item) => {
+  timeDocs.forEach((item) => {
     const requestId = item.ref.parent.parent?.id;
     if (!requestId) return;
     if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
     timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
   });
-  updateSnapshot.docs.forEach((item) => {
+  updateDocs.forEach((item) => {
     const requestId = item.ref.parent.parent?.id;
     if (!requestId) return;
     if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
