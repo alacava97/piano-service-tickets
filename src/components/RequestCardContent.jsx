@@ -48,6 +48,9 @@ function formatSubmittedDate(value) {
 
 export default function RequestCardContent({ request, active, showOverview = false, technicians = [], onUpdate, updating = false }) {
   const [copiedEntryId, setCopiedEntryId] = useState('');
+  const [editingNoteId, setEditingNoteId] = useState('');
+  const [noteDraft, setNoteDraft] = useState('');
+  const [removingNoteId, setRemovingNoteId] = useState('');
 
   async function copyTimesheetEntry(entry) {
     const date = toDate(entry.workedAt);
@@ -123,40 +126,72 @@ export default function RequestCardContent({ request, active, showOverview = fal
               <div><dt>Due date</dt><dd>{formatDate(entry.dueDate)}</dd></div>
               {entry.submitterName && <div><dt>Submitted by</dt><dd>{entry.submitterName}</dd></div>}
             </dl>
-            <p>{entry.note || 'No notes provided.'}</p>
-            {onUpdate && (
-              <div className="request-note-actions">
-                <button
-                  type="button"
-                  className="clear-request-button"
-                  disabled={updating}
-                  onClick={async () => {
-                    const nextNote = window.prompt('Edit this note:', entry.note || '');
-                    if (nextNote === null || nextNote.trim() === (entry.note || '').trim()) return;
-                    entry.id === 'original'
-                      ? await onUpdate(request.id, { notes: nextNote.trim() })
-                      : await onUpdate(request.id, {
-                          updates: (request.updates || []).map((item) =>
-                            item.id === entry.id ? { ...item, note: nextNote.trim() } : item
-                          ),
-                        });
-                  }}
-                >Edit note</button>
-                <button
-                  type="button"
-                  className="clear-request-button"
-                  disabled={updating}
-                  onClick={async () => {
-                    if (!window.confirm('Remove this note? This cannot be undone.')) return;
+            {editingNoteId === entry.id ? (
+              <form
+                className="request-note-edit-form"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const nextNote = noteDraft.trim();
+                  if (nextNote !== (entry.note || '').trim()) {
                     if (entry.id === 'original') {
-                      await onUpdate(request.id, { notes: '' });
+                      await onUpdate(request.id, { notes: nextNote });
                     } else {
                       await onUpdate(request.id, {
-                        updates: (request.updates || []).filter((item) => item.id !== entry.id),
+                        updates: (request.updates || []).map((item) =>
+                          item.id === entry.id ? { ...item, note: nextNote } : item
+                        ),
                       });
                     }
-                  }}
-                >Remove note</button>
+                  }
+                  setEditingNoteId('');
+                  setNoteDraft('');
+                }}
+              >
+                <label htmlFor={'request-note-' + request.id + '-' + entry.id}>Note</label>
+                <textarea
+                  id={'request-note-' + request.id + '-' + entry.id}
+                  value={noteDraft}
+                  onChange={(event) => setNoteDraft(event.target.value)}
+                  rows={3}
+                  autoFocus
+                  disabled={updating}
+                />
+                <div className="request-note-actions">
+                  <button type="submit" className="submit-button" disabled={updating}>
+                    {updating ? 'Saving…' : 'Save note'}
+                  </button>
+                  <button type="button" className="clear-request-button" disabled={updating}
+                    onClick={() => { setEditingNoteId(''); setNoteDraft(''); }}>Cancel</button>
+                </div>
+              </form>
+            ) : <p>{entry.note || 'No notes provided.'}</p>}
+            {onUpdate && (
+              <div className="request-note-actions">
+                {removingNoteId === entry.id ? (
+                  <>
+                    <span className="request-note-remove-confirm">Remove this note?</span>
+                    <button type="button" className="clear-request-button" disabled={updating}
+                      onClick={async () => {
+                        if (entry.id === 'original') {
+                          await onUpdate(request.id, { notes: '' });
+                        } else {
+                          await onUpdate(request.id, {
+                            updates: (request.updates || []).filter((item) => item.id !== entry.id),
+                          });
+                        }
+                        setRemovingNoteId('');
+                      }}>Yes, remove</button>
+                    <button type="button" className="clear-request-button" disabled={updating}
+                      onClick={() => setRemovingNoteId('')}>Cancel</button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
+                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setRemovingNoteId(''); }}>Edit note</button>
+                    <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
+                      onClick={() => setRemovingNoteId(entry.id)}>Remove note</button>
+                  </>
+                )}
               </div>
             )}
           </div>
