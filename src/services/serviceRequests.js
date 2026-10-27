@@ -1,6 +1,7 @@
 import {
   addDoc,
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
   getDocs,
@@ -23,20 +24,31 @@ export async function getServiceRequestsWithDetails() {
   ]);
 
   const pianos = mapSnapshot(pianoSnapshot);
-  const requests = await Promise.all(
-    mapSnapshot(requestSnapshot).map(async (request) => {
-      const [timeSnapshot, updateSnapshot] = await Promise.all([
-        getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
-        getDocs(collection(db, 'serviceRequests', request.id, 'updates')),
-      ]);
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collectionGroup(db, 'timeEntries')),
+    getDocs(collectionGroup(db, 'updates')),
+  ]);
+  const timeEntriesByRequest = new Map();
+  const updatesByRequest = new Map();
 
-      return {
-        ...request,
-        timeEntries: mapSnapshot(timeSnapshot),
-        updates: mapSnapshot(updateSnapshot),
-      };
-    })
-  );
+  timeSnapshot.docs.forEach((item) => {
+    const requestId = item.ref.parent.parent?.id;
+    if (!requestId) return;
+    if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
+    timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
+  });
+  updateSnapshot.docs.forEach((item) => {
+    const requestId = item.ref.parent.parent?.id;
+    if (!requestId) return;
+    if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
+    updatesByRequest.get(requestId).push({ id: item.id, ...item.data() });
+  });
+
+  const requests = mapSnapshot(requestSnapshot).map((request) => ({
+    ...request,
+    timeEntries: timeEntriesByRequest.get(request.id) || [],
+    updates: updatesByRequest.get(request.id) || [],
+  }));
 
   const technicians = mapSnapshot(technicianSnapshot)
     .filter((technician) => technician.active !== false)
