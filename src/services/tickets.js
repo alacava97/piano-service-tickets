@@ -183,21 +183,15 @@ export async function getTicketHistory(ticketId) {
 
 export async function getOpenTicketsForPiano(pianoId) {
   if (!pianoId) return [];
-  const lockSnapshot = await getDocs(query(
-    collection(db, 'activeServiceRequests'),
-    where('pianoId', '==', pianoId)
+  // Query the source-of-truth request collection directly. Reading lock docs
+  // and then dereferencing each request adds reads and can omit legacy requests
+  // that predate activeServiceRequests locks.
+  const snapshot = await getDocs(query(
+    collection(db, 'serviceRequests'),
+    where('pianoId', '==', pianoId),
+    where('status', '==', 'open')
   ));
-  const requestIds = [...new Set(lockSnapshot.docs.map((item) => item.data().requestId).filter(Boolean))];
-  const tickets = [];
-  for (let offset = 0; offset < requestIds.length; offset += 30) {
-    const ids = requestIds.slice(offset, offset + 30);
-    const snapshot = await getDocs(query(
-      collection(db, 'serviceRequests'),
-      where(documentId(), 'in', ids)
-    ));
-    tickets.push(...mapSnapshot(snapshot));
-  }
-  return tickets;
+  return mapSnapshot(snapshot);
 }
 
 export async function addTicketUpdate(ticketId, { dueDate, note, submitterName }) {
