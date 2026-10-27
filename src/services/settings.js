@@ -1,10 +1,33 @@
-import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, documentId } from 'firebase/firestore';
 import { db } from '../firebase';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
-export async function getServiceRequestSettings() {
-  const snapshot = await getDoc(doc(db, 'settings', 'serviceRequests'));
-  return snapshot.exists() ? snapshot.data() : {};
+let serviceRequestSettingsCache = null;
+let serviceRequestSettingsPromise = null;
+
+export async function getServiceRequestSettings({ forceRefresh = false } = {}) {
+  if (forceRefresh) {
+    serviceRequestSettingsCache = null;
+    serviceRequestSettingsPromise = null;
+  }
+  if (serviceRequestSettingsCache) return { ...serviceRequestSettingsCache };
+  if (!serviceRequestSettingsPromise) {
+    serviceRequestSettingsPromise = getDoc(doc(db, 'settings', 'serviceRequests'))
+      .then((snapshot) => {
+        serviceRequestSettingsCache = snapshot.exists() ? snapshot.data() : {};
+        return serviceRequestSettingsCache;
+      })
+      .catch((error) => {
+        serviceRequestSettingsPromise = null;
+        throw error;
+      });
+  }
+  return { ...(await serviceRequestSettingsPromise) };
+}
+
+function invalidateServiceRequestSettingsCache() {
+  serviceRequestSettingsCache = null;
+  serviceRequestSettingsPromise = null;
 }
 
 export async function getServiceTypes() {
@@ -27,6 +50,7 @@ export async function saveServiceTypes(serviceTypes) {
     { serviceTypes },
     { merge: true }
   );
+  invalidateServiceRequestSettingsCache();
 }
 
 export async function saveDefaultDueDays(days) {
@@ -35,6 +59,7 @@ export async function saveDefaultDueDays(days) {
     { defaultDueDays: days },
     { merge: true }
   );
+  invalidateServiceRequestSettingsCache();
 }
 
 export async function renamePianoLocation(oldName, newName) {
@@ -52,12 +77,21 @@ export async function renamePianoLocation(oldName, newName) {
 }
 
 export async function locationHasServiceRequests(locationName) {
-  const [pianoSnapshot, requestSnapshot] = await Promise.all([
-    getDocs(query(collection(db, 'pianos'), where('location', '==', locationName))),
-    getDocs(collection(db, 'serviceRequests')),
-  ]);
+  const pianoSnapshot = await getDocs(
+    query(collection(db, 'pianos'), where('location', '==', locationName))
+  );
+  const pianoIds = pianoSnapshot.docs.map((item) => item.id);
+  if (!pianoIds.length) return false;
 
-  const pianoIds = new Set(pianoSnapshot.docs.map((item) => item.id));
-
-  return requestSnapshot.docs.some((item) => pianoIds.has(item.data().pianoId));
+  // Query requests only for pianos at this location instead of scanning the
+  // entire request collection. Stop as soon as any matching request is found.
+  for (let offset = 0; offset < pianoIds.length; offset += 30) {
+    const ids = pianoIds.slice(offset, offset + 30);
+    const requests = await getDocs(query(
+      collection(db, 'serviceRequests'),
+      where('pianoId', 'in', ids)
+    ));
+    if (!requests.empty) return true;
+  }
+  return false;
 }
