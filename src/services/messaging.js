@@ -53,7 +53,7 @@ function postToAppsScript(fields, operationLabel = 'Apps Script request') {
       }
     };
     const timeout = setTimeout(() => {
-      finish(reject, new Error(`Apps Script did not respond to the ${operationLabel.toLowerCase()} within 25 seconds. Check the deployed web-app version and Apps Script execution log. If you are using Safari on iOS, go to Settings > Apps > Safari and make sure "Prevent Cross-Site Tracking" is turned off.`));
+      finish(reject, new Error(`The server did not respond to the ${operationLabel.toLowerCase()} within 25 seconds. If you are using Safari on iOS, go to Settings > Apps > Safari and make sure "Prevent Cross-Site Tracking" is turned off.`));
     }, 25000);
 
     window.addEventListener('message', handleMessage);
