@@ -104,11 +104,13 @@ function RequestCard({
   return (
     <>
       <div className="active-request-card-main">
-        <div className="active-request-card-heading">
-          <strong>{formatRequestType(request)}</strong>
-          <span className="priority-label">Priority {request.priority ?? '—'}</span>
-        </div>
-        <RequestCardContent request={request} active={active} technicians={technicians} />
+        <RequestCardContent
+          request={request}
+          active={active}
+          technicians={technicians}
+          onUpdate={onUpdate}
+          updating={updatingId === request.id}
+        />
       </div>
 
       <div className="request-card-actions">
