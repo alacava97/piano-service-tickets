@@ -511,8 +511,8 @@ export async function deleteTicket(ticket, serviceTypeSettings = []) {
 }
 
 
-export async function updateTicketUpdate(ticketId, updateId, note) {
-  await updateDoc(doc(db, 'serviceRequests', ticketId, 'updates', updateId), { note });
+export async function updateTicketUpdate(ticketId, updateId, updates) {
+  await updateDoc(doc(db, 'serviceRequests', ticketId, 'updates', updateId), updates);
 }
 
 export async function deleteTicketUpdate(ticketId, updateId) {
