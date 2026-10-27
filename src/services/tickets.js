@@ -64,7 +64,7 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
   };
 }
 
-export function subscribeTickets(onChange, onError = () => {}) {
+export function subscribeTickets(onChange, onError = () => {}, selectedPianoId = '') {
   let ticketData = new Map();
   let pianoData = new Map();
   const childUnsubscribes = new Map();
@@ -94,16 +94,23 @@ export function subscribeTickets(onChange, onError = () => {}) {
   }, onError);
 
   const unsubRequests = onSnapshot(collection(db, 'serviceRequests'), (snapshot) => {
-    const nextIds = new Set(snapshot.docs.map((item) => item.id));
+    const ticketDocs = snapshot.docs;
+    const neededIds = new Set(ticketDocs
+      .filter((item) => selectedPianoId && item.data().pianoId === selectedPianoId)
+      .map((item) => item.id));
+
     childUnsubscribes.forEach((_, id) => {
-      if (!nextIds.has(id)) stopChildren(id);
+      if (!neededIds.has(id)) stopChildren(id);
     });
 
-    ticketData = new Map(snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }]));
+    ticketData = new Map(ticketDocs.map((item) => [item.id, { id: item.id, ...item.data() }]));
 
-    snapshot.docs.forEach((item) => {
+    // History subcollections are the expensive part of this listener. Only
+    // subscribe to them for the piano currently being viewed, not every request
+    // in the database.
+    ticketDocs.forEach((item) => {
       const id = item.id;
-      if (childUnsubscribes.has(id)) return;
+      if (!neededIds.has(id) || childUnsubscribes.has(id)) return;
 
       childData.set(id, { timeEntries: [], updates: [] });
       const unsubTime = onSnapshot(collection(db, 'serviceRequests', id, 'timeEntries'), (entries) => {
@@ -149,14 +156,23 @@ export async function getTickets() {
       ? String(ticket.pianoId).slice('gazelle__'.length)
       : String(ticket.pianoId)
   ).filter(Boolean))];
-  const gazelleSnapshots = await Promise.all(gazelleIds.map(async (id) => {
+  // Firestore document lookups inside a loop create one network request per
+  // piano ID. Fetch cache documents in bounded document-ID queries instead.
+  const gazelleSnapshots = [];
+  for (let offset = 0; offset < gazelleIds.length; offset += 30) {
+    const ids = gazelleIds.slice(offset, offset + 30);
     try {
-      const snapshot = await getDoc(doc(db, 'gazellePianosCache', id));
-      return snapshot.exists() ? [id, snapshot.data()] : [id, null];
+      const snapshot = await getDocs(query(
+        collection(db, 'gazellePianosCache'),
+        where('__name__', 'in', ids.map((id) => doc(db, 'gazellePianosCache', id).id))
+      ));
+      const found = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
+      ids.forEach((id) => gazelleSnapshots.push([id, found.get(id) || null]));
     } catch {
-      return [id, null];
+      // A cache lookup must not prevent the rest of the request list from loading.
+      ids.forEach((id) => gazelleSnapshots.push([id, null]));
     }
-  }));
+  }
   const gazelleCache = new Map(gazelleSnapshots);
   const hasCachedGazellePianos = gazelleSnapshots.some(([, data]) => Boolean(data));
   const locations = hasCachedGazellePianos
