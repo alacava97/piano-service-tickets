@@ -247,17 +247,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                 const technician = technicians.find((item) => item.id === entry.technicianId);
                 return (
                   <div className="request-history-time-entry" key={entry.id}>
-                    <div className="request-history-time-details-row">
-                      <div className="request-history-time-details">
-                        {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
-                        <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
-                        <div className="request-history-time-hours">
-                          <span>Hours</span>
-                          <strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
-                        </div>
-
-                      </div>
-                      <button
+                    <button
                         type="button"
                         className="copy-timesheet-button"
                         title={copiedEntryId === entry.id ? 'Copied' : 'Copy timesheet entry'}
@@ -275,6 +265,17 @@ export default function RequestCardContent({ request, active, showOverview = fal
                           </svg>
                         )}
                       </button>
+                    <div className="request-history-time-details-row">
+                      <div className="request-history-time-details">
+                        {technician?.name && <div><span>Technician</span><strong>{technician.name}</strong></div>}
+                        <div><span>Worked</span><strong>{formatDateTime(entry.workedAt)}</strong></div>
+                        <div className="request-history-time-hours">
+                          <span>Hours</span>
+                          <strong>{Number(entry.hours || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
+                        </div>
+
+                      </div>
+
                     </div>
                     {entry.serviceNotes && (
                       <div className="request-history-time-notes">
