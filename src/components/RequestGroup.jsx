@@ -187,6 +187,7 @@ export default function RequestGroup({
   mixedStatus = false,
   collapseRequests = false,
   serviceTypeSettings = [],
+  onExpandRequest,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
   const [editingRequestId, setEditingRequestId] = useState('');
@@ -243,12 +244,16 @@ export default function RequestGroup({
                   type="button"
                   className="request-collapsible-header"
                   aria-expanded={expanded}
-                  onClick={() => setExpandedRequestIds((current) => {
-                    const next = new Set(current);
-                    if (next.has(request.id)) next.delete(request.id);
-                    else next.add(request.id);
-                    return next;
-                  })}
+                  onClick={() => {
+                    const wasExpanded = expandedRequestIds.has(request.id);
+                    setExpandedRequestIds((current) => {
+                      const next = new Set(current);
+                      if (next.has(request.id)) next.delete(request.id);
+                      else next.add(request.id);
+                      return next;
+                    });
+                    if (!wasExpanded) onExpandRequest?.(request.id);
+                  }}
                 >
                   <span className="request-collapsible-summary">
                     <span className="request-collapsible-piano">
