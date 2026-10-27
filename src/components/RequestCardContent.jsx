@@ -133,7 +133,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                   onClick={async () => {
                     const nextNote = window.prompt('Edit this note:', entry.note || '');
                     if (nextNote === null || nextNote.trim() === (entry.note || '').trim()) return;
-                    const saved = entry.id === 'original'
+                    entry.id === 'original'
                       ? await onUpdate(request.id, { notes: nextNote.trim() })
                       : await onUpdate(request.id, {
                           updates: (request.updates || []).map((item) =>
