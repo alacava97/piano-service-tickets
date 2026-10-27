@@ -69,17 +69,6 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
   };
 }
 
-// One-shot reads only; the app does not need real-time Firestore listeners.
-export async function subscribeTickets(onChange, onError = () => {}, filters = [], pianos = []) {
-  try {
-    const loadedTickets = await getOpenTickets();
-    onChange(loadedTickets);
-  } catch (error) {
-    onError(error);
-  }
-  return () => {};
-}
-
 async function hydrateTicketRecords(ticketRecords) {
   // Read only local piano records referenced by these requests.
   const localPianoIds = [...new Set(ticketRecords.map((ticket) => ticket.pianoId).filter(Boolean))]
@@ -156,13 +145,6 @@ export async function getCompletedTicketsPage({ cursor = null, pageSize = 25, pi
     cursor: pageDocs.length ? pageDocs[pageDocs.length - 1] : cursor,
     hasMore,
   };
-}
-
-// Retain a one-shot full-list helper for workflows that explicitly need all
-// requests; normal list pages should use getOpenTickets/getCompletedTicketsPage.
-export async function getTickets() {
-  const ticketSnapshot = await getDocs(collection(db, 'serviceRequests'));
-  return hydrateTicketRecords(mapSnapshot(ticketSnapshot));
 }
 
 export async function getTicketHistory(ticketId) {
