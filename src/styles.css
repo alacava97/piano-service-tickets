@@ -1448,6 +1448,9 @@ textarea:focus-visible {
 .request-history-time-logs {
   margin-top: 16px;
   padding-top: 14px;
+}
+
+.request-history-time-logs {
   border-top: 1px solid var(--border-light);
 }
 .request-history-entries h4,
@@ -2898,4 +2901,37 @@ textarea:focus-visible {
   min-height: 34px;
   padding: 6px 10px;
   font-size: 13px;
+}
+
+
+.request-note-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.request-note-edit-form label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.request-note-edit-form textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  resize: vertical;
+}
+
+.request-note-edit-form .request-note-actions {
+  margin-top: 2px;
+}
+
+.request-note-remove-confirm {
+  align-self: center;
+  color: var(--text-soft);
+  font-size: 14px;
 }
