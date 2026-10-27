@@ -784,7 +784,15 @@ textarea:focus-visible {
   background: var(--surface);
 }
 
-.technician-card > div {
+.technician-card-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+}
+
+.technician-identity {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -799,6 +807,44 @@ textarea:focus-visible {
 
 .technician-card a:hover {
   text-decoration: underline;
+}
+
+.technician-email-opt-in {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  border: 1px solid var(--border-light);
+  border-radius: 50%;
+  color: var(--text-soft);
+}
+
+.technician-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.technician-edit-form {
+  width: 100%;
+  min-width: 0;
+}
+
+.technician-edit-form .checkbox-field {
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.technician-edit-form .technician-actions {
+  justify-content: flex-end;
+}
+
+.technician-edit-form .technician-actions button {
+  min-width: 100px;
 }
 
 /* Settings */
@@ -996,13 +1042,62 @@ textarea:focus-visible {
   }
 
   .technician-card {
-    align-items: flex-start;
+    align-items: stretch;
     flex-direction: column;
+    gap: 14px;
     padding: 16px;
   }
 
-  .technician-card .clear-request-button {
+  .technician-card-main {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .technician-identity {
+    flex: 1;
+  }
+
+  .technician-email-opt-in {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+  }
+
+  .technician-card > .technician-actions {
+    display: grid;
     width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .technician-card .technician-actions .clear-request-button {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 8px;
+  }
+
+  .technician-edit-form {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  .technician-edit-form .technician-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 10px;
+  }
+
+  .technician-edit-form .technician-actions button {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 8px;
+  }
+
+  .technician-edit-form .checkbox-field {
+    margin-bottom: 20px;
   }
 
   .request-card-actions {
