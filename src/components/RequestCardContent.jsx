@@ -50,6 +50,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
   const [copiedEntryId, setCopiedEntryId] = useState('');
   const [editingNoteId, setEditingNoteId] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
+  const [dueDateDraft, setDueDateDraft] = useState('');
   const [removingNoteId, setRemovingNoteId] = useState('');
 
   async function copyTimesheetEntry(entry) {
@@ -132,22 +133,43 @@ export default function RequestCardContent({ request, active, showOverview = fal
                 onSubmit={async (event) => {
                   event.preventDefault();
                   const nextNote = noteDraft.trim();
-                  if (nextNote !== (entry.note || '').trim()) {
+                  const nextDueDate = dueDateDraft;
+                  const noteChanged = nextNote !== (entry.note || '').trim();
+                  const dueDateChanged = nextDueDate !== (entry.dueDate || '');
+                  if (noteChanged || dueDateChanged) {
+                    let saved;
                     if (entry.id === 'original') {
-                      await onUpdate(request.id, { notes: nextNote });
+                      saved = await onUpdate(request.id, {
+                        ...(noteChanged ? { notes: nextNote } : {}),
+                        ...(dueDateChanged ? { dueDate: nextDueDate } : {}),
+                      });
                     } else {
-                      await onUpdate(request.id, {
+                      saved = await onUpdate(request.id, {
                         updates: (request.updates || []).map((item) =>
-                          item.id === entry.id ? { ...item, note: nextNote } : item
+                          item.id === entry.id ? {
+                            ...item,
+                            ...(noteChanged ? { note: nextNote } : {}),
+                            ...(dueDateChanged ? { dueDate: nextDueDate } : {}),
+                          } : item
                         ),
                       });
                     }
+                    if (saved === false) return;
                   }
                   setEditingNoteId('');
                   setNoteDraft('');
+                  setDueDateDraft('');
                 }}
               >
-                <label htmlFor={'request-note-' + request.id + '-' + entry.id}>Note</label>
+                <label htmlFor={'request-due-date-' + request.id + '-' + entry.id}>Due date</label>
+                <input
+                  id={'request-due-date-' + request.id + '-' + entry.id}
+                  type="date"
+                  value={dueDateDraft}
+                  onChange={(event) => setDueDateDraft(event.target.value)}
+                  disabled={updating}
+                />
+                <label htmlFor={'request-note-' + request.id + '-' + entry.id}>Notes</label>
                 <textarea
                   id={'request-note-' + request.id + '-' + entry.id}
                   value={noteDraft}
@@ -161,7 +183,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                     {updating ? 'Saving…' : 'Save note'}
                   </button>
                   <button type="button" className="clear-request-button" disabled={updating}
-                    onClick={() => { setEditingNoteId(''); setNoteDraft(''); }}>Cancel</button>
+                    onClick={() => { setEditingNoteId(''); setNoteDraft(''); setDueDateDraft(''); }}>Cancel</button>
                 </div>
               </form>
             ) : <p>{entry.note || 'No notes provided.'}</p>}
@@ -187,9 +209,9 @@ export default function RequestCardContent({ request, active, showOverview = fal
                 ) : (
                   <>
                     <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
-                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setRemovingNoteId(''); }}>Edit note</button>
+                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setDueDateDraft(entry.dueDate || ''); setRemovingNoteId(''); }}>Edit entry</button>
                     <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
-                      onClick={() => setRemovingNoteId(entry.id)}>Remove note</button>
+                      onClick={() => setRemovingNoteId(entry.id)}>Remove entry</button>
                   </>
                 )}
               </div>
