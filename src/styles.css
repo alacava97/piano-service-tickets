@@ -2885,3 +2885,17 @@ textarea:focus-visible {
     margin-left: auto;
   }
 }
+
+
+.request-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.request-note-actions .clear-request-button {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
