@@ -125,9 +125,11 @@ async function hydrateTicketRecords(ticketRecords) {
 
 // Active work is fetched separately from completed history and paginated so
 // the initial list load stays bounded even if active work grows substantially.
-export async function getOpenTicketsPage({ cursor = null, pageSize = 100, pianoId = null } = {}) {
+export async function getOpenTicketsPage({ cursor = null, pageSize = 100, pianoId = null, pianoIds = [] } = {}) {
   const constraints = [where('status', '==', 'open')];
-  if (pianoId) constraints.push(where('pianoId', '==', pianoId));
+  const ids = [...new Set((pianoIds.length ? pianoIds : pianoId ? [pianoId] : []).filter(Boolean))];
+  if (ids.length === 1) constraints.push(where('pianoId', '==', ids[0]));
+  else if (ids.length > 1) constraints.push(where('pianoId', 'in', ids.slice(0, 30)));
   constraints.push(orderBy(documentId()));
   if (cursor) constraints.push(startAfter(cursor));
   constraints.push(limit(pageSize + 1));
