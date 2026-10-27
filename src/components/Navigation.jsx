@@ -6,12 +6,17 @@ export default function Navigation({ path, onNavigate }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
+  const email = auth.currentUser?.email?.trim().toLowerCase() || '';
+  const canRefreshGazelle = auth.currentUser?.emailVerified &&
+    ['service@msteinert.com', 'alexl@msteinert.com'].includes(email);
+
   const links = [
     ['/active-requests', 'Service Requests'],
     ['/gazelle-pianos', 'Gazelle Pianos'],
     ['/technicians', 'Technicians'],
     ['/settings', 'Settings'],
     ['/help', 'Help'],
+    ...(canRefreshGazelle ? [['/secret-gazelle-refresh', 'Kayla’s super secret page']] : []),
   ];
 
   function handleNavigate(event, href) {
