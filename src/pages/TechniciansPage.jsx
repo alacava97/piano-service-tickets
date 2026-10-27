@@ -177,9 +177,11 @@ export default function TechniciansPage() {
                   </form>
                 ) : (
                   <>
-                    <div>
-                      <strong>{technician.name}</strong>
-                      <a href={`mailto:${technician.email}`}>{technician.email}</a>
+                    <div className="technician-card-main">
+                      <div className="technician-identity">
+                        <strong>{technician.name}</strong>
+                        <a href={`mailto:${technician.email}`}>{technician.email}</a>
+                      </div>
                       {technician.receiveRequestEmails === true && (
                         <span
                           className="technician-email-opt-in"
