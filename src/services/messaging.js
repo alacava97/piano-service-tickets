@@ -80,6 +80,24 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       .map((technician) => String(technician.email || '').trim())
       .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
 
+    // Avoid calling Apps Script at all when this event has no eligible recipients.
+    // Technician emails require an explicit opt-in; a submitter email is only
+    // eligible for a cleared request when they explicitly requested confirmation.
+    const submitterEmail = String(ticket.submitterEmail || '').trim();
+    const submitterEligible = eventType === 'cleared' &&
+      ticket.requestConfirmationEmail === true &&
+      /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(submitterEmail);
+    if (recipients.length === 0 && !submitterEligible) {
+      const reason = 'No eligible email recipients; notification skipped.';
+      console.info('Service request email notification skipped:', {
+        eventType,
+        ticketId: ticket.id,
+        technicianRecipientCount: 0,
+        submitterRequestedConfirmation: ticket.requestConfirmationEmail === true,
+      });
+      return { sent: false, skipped: true, recipientCount: 0, reason };
+    }
+
     const idToken = await user.getIdToken();
     const requestId = `${eventType}-${ticket.id}-${Date.now()}`;
     const notification = {
