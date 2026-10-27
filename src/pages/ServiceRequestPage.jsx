@@ -119,8 +119,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       setTicketsLoading(false);
       return () => { cancelled = true; };
     }
-    const selected = pianos.find((piano) => piano.id === selectedPianoId);
-    const pianoIds = [...new Set([selectedPianoId, selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId].filter(Boolean))];
+    const pianoIds = [...new Set([selectedPianoId, externalPiano?.gazelleId].filter(Boolean))];
     setTicketsLoading(true);
     setTickets([]);
     setCompletedCursor(null);
@@ -137,15 +136,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       });
 
     return () => { cancelled = true; };
-  }, [loading, pianos, selectedPianoId, externalPiano?.gazelleId]);
+  }, [loading, selectedPianoId, externalPiano?.gazelleId]);
 
   async function loadMoreCompleted() {
     if (loadingCompleted || !hasMoreCompleted || !selectedPianoId) return;
-    const selected = pianos.find((piano) => piano.id === selectedPianoId);
-    const pianoIds = [...new Set([
-      selectedPianoId,
-      selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId,
-    ].filter(Boolean))];
+    const pianoIds = [...new Set([selectedPianoId, externalPiano?.gazelleId].filter(Boolean))];
     setLoadingCompleted(true);
     setCompletedLoadError('');
     try {
