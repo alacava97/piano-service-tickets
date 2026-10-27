@@ -118,15 +118,25 @@ export default function TechniciansPage() {
                 <div>
                   <strong>{technician.name}</strong>
                   <a href={`mailto:${technician.email}`}>{technician.email}</a>
-                  <label className="checkbox-field">
-                    <input
-                      type="checkbox"
-                      checked={technician.receiveRequestEmails === true}
-                      disabled={savingPreferenceId === technician.id}
-                      onChange={(event) => updateEmailPreference(technician, event.target.checked)}
-                    />
-                    <span>Receive emails any time a request is created or cleared</span>
-                  </label>
+                  {technician.receiveRequestEmails === true && (
+                    <span
+                      className="technician-email-opt-in"
+                      title="Receives emails when requests are created or cleared"
+                      aria-label="Receives emails when requests are created or cleared"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 20 16"
+                        width="16"
+                        height="13"
+                        fill="none"
+                        xmlns="http://www.w3.org/2000/svg"
+                      >
+                        <rect x="1" y="1" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                        <path d="M2 3L10 9L18 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </span>
+                  )}
                 </div>
                 <button
                   type="button"
