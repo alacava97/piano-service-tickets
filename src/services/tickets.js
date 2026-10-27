@@ -74,11 +74,16 @@ async function hydrateTicketRecords(ticketRecords) {
   const localPianoIds = [...new Set(ticketRecords.map((ticket) => ticket.pianoId).filter(Boolean))]
     .filter((id) => !String(id).startsWith('gazelle__'));
   const pianos = new Map();
+  const localPianoBatches = [];
   for (let offset = 0; offset < localPianoIds.length; offset += 30) {
-    const ids = localPianoIds.slice(offset, offset + 30);
-    const snapshot = await getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', ids)));
-    mapSnapshot(snapshot).forEach((piano) => pianos.set(piano.id, piano));
+    localPianoBatches.push(localPianoIds.slice(offset, offset + 30));
   }
+  const localSnapshots = await Promise.all(localPianoBatches.map((ids) =>
+    getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', ids)))
+  ));
+  localSnapshots.forEach((snapshot) => {
+    mapSnapshot(snapshot).forEach((piano) => pianos.set(piano.id, piano));
+  });
 
   const missingPianoTickets = ticketRecords.filter((ticket) => ticket.pianoId && !pianos.has(ticket.pianoId));
   const gazelleIds = [...new Set(missingPianoTickets.map((ticket) =>
@@ -86,17 +91,19 @@ async function hydrateTicketRecords(ticketRecords) {
       ? String(ticket.pianoId).slice('gazelle__'.length)
       : String(ticket.pianoId)
   ).filter(Boolean))];
-  const gazelleSnapshots = [];
+  const gazelleBatches = [];
   for (let offset = 0; offset < gazelleIds.length; offset += 30) {
-    const ids = gazelleIds.slice(offset, offset + 30);
-    try {
-      const snapshot = await getDocs(query(collection(db, 'gazellePianosCache'), where(documentId(), 'in', ids)));
-      const found = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
-      ids.forEach((id) => gazelleSnapshots.push([id, found.get(id) || null]));
-    } catch {
-      ids.forEach((id) => gazelleSnapshots.push([id, null]));
-    }
+    gazelleBatches.push(gazelleIds.slice(offset, offset + 30));
   }
+  const gazelleBatchSnapshots = await Promise.all(gazelleBatches.map((ids) =>
+    getDocs(query(collection(db, 'gazellePianosCache'), where(documentId(), 'in', ids)))
+  ));
+  const gazelleSnapshots = [];
+  gazelleBatchSnapshots.forEach((snapshot, index) => {
+    const ids = gazelleBatches[index];
+    const found = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
+    ids.forEach((id) => gazelleSnapshots.push([id, found.get(id) || null]));
+  });
   const gazelleCache = new Map(gazelleSnapshots);
   const locations = gazelleSnapshots.some(([, data]) => Boolean(data)) ? await getLocations() : [];
   const gazellePianos = new Map();
