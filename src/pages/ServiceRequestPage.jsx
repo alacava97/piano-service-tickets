@@ -43,6 +43,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [serviceTypeSettings, setServiceTypeSettings] = useState([]);
   const [selectedPianoId, setSelectedPianoId] = useState(externalPiano?.id || pianoId);
+  const requestPianoId = pianoId || selectedPianoId;
   const [showForm, setShowForm] = useState(false);
   const [editingPiano, setEditingPiano] = useState(false);
   const [pianoSaving, setPianoSaving] = useState(false);
@@ -114,12 +115,12 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   useEffect(() => {
     if (loading) return undefined;
     let cancelled = false;
-    if (!selectedPianoId) {
+    if (!requestPianoId) {
       setTickets([]);
       setTicketsLoading(false);
       return () => { cancelled = true; };
     }
-    const pianoIds = [...new Set([selectedPianoId, externalPiano?.gazelleId].filter(Boolean))];
+    const pianoIds = [...new Set([requestPianoId, externalPiano?.gazelleId].filter(Boolean))];
     setTicketsLoading(true);
     setTickets([]);
     setCompletedCursor(null);
@@ -136,11 +137,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       });
 
     return () => { cancelled = true; };
-  }, [loading, selectedPianoId, externalPiano?.gazelleId]);
+  }, [loading, requestPianoId, externalPiano?.gazelleId]);
 
   async function loadMoreCompleted() {
-    if (loadingCompleted || !hasMoreCompleted || !selectedPianoId) return;
-    const pianoIds = [...new Set([selectedPianoId, externalPiano?.gazelleId].filter(Boolean))];
+    if (loadingCompleted || !hasMoreCompleted || !requestPianoId) return;
+    const pianoIds = [...new Set([requestPianoId, externalPiano?.gazelleId].filter(Boolean))];
     setLoadingCompleted(true);
     setCompletedLoadError('');
     try {
@@ -723,15 +724,15 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       )}
 
       {completedLoadError && <p className="error">{completedLoadError}</p>}
-      {!ticketsLoading && selectedPianoId && hasMoreCompleted && (
+      {!ticketsLoading && requestPianoId && hasMoreCompleted && (
         <div className="completed-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
             {loadingCompleted ? 'Loading completed requests…' : 'Load completed requests'}
           </button>
         </div>
       )}
-      {!ticketsLoading && selectedPianoId && !hasMoreCompleted && pianoTickets.some((ticket) => ticket.status !== 'open') && (
-        <p >All completed requests for this piano have been loaded.</p>
+      {!ticketsLoading && requestPianoId && !hasMoreCompleted && pianoTickets.some((ticket) => ticket.status !== 'open') && (
+        <p>All completed requests for this piano have been loaded.</p>
       )}
       {!pianoId && !selectedPianoId && !loading && !error && (
         <p>Select a piano above to see its active requests and complete history.</p>
