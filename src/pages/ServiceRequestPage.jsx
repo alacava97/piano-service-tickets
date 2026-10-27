@@ -107,10 +107,13 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   useEffect(() => {
     if (loading) return undefined;
     let cancelled = false;
+    if (!selectedPianoId) {
+      setTickets([]);
+      setTicketsLoading(false);
+      return () => { cancelled = true; };
+    }
     const selected = pianos.find((piano) => piano.id === selectedPianoId);
-    const pianoIds = selectedPianoId
-      ? [...new Set([selectedPianoId, selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId].filter(Boolean))]
-      : [];
+    const pianoIds = [...new Set([selectedPianoId, selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId].filter(Boolean))];
     setTicketsLoading(true);
     setTickets([]);
     setCompletedCursor(null);
@@ -673,7 +676,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           {ticketsLoading ? (
             <p>Loading service request history…</p>
           ) : !pianoTickets.length ? (
-            <p>No service requests have been recorded for this piano.</p>
+            <p>No active requests are loaded for this piano. Use the button below to load completed history.</p>
           ) : !filteredTickets.length ? (
             <p>No requests match the selected filters.</p>
           ) : (
