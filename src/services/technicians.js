@@ -21,8 +21,10 @@ export async function createTechnician(name, email, receiveRequestEmails = false
   return { id: document.id, name, email, receiveRequestEmails: Boolean(receiveRequestEmails), active: true, createdAt: null };
 }
 
-export async function setTechnicianRequestEmailPreference(technicianId, receiveRequestEmails) {
+export async function updateTechnician(technicianId, { name, email, receiveRequestEmails }) {
   await updateDoc(doc(db, 'technicians', technicianId), {
+    name: String(name).trim(),
+    email: String(email).trim(),
     receiveRequestEmails: Boolean(receiveRequestEmails),
   });
 }
