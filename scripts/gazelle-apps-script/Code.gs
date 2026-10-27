@@ -398,28 +398,29 @@ function getPianos(firebaseIdToken) {
 
 function fetchPianosFromGazelle_(linkedClientIds) {
   const accessToken = getGazelleAccessToken_();
+  const clientIds = [...new Set((linkedClientIds || []).map(function (id) {
+    return String(id || '').trim();
+  }).filter(Boolean))];
+  if (!clientIds.length) {
+    return { allPianos: { totalCount: 0, sourceTotalCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } };
+  }
 
-  // Retry a complete snapshot if the connection's totalCount and unique IDs
-  // disagree. A cursor run can become inconsistent if the underlying inventory
-  // changes while pages are being read.
-  const MAX_ATTEMPTS = 3;
-  const PAGE_SIZE = 50;
-  let lastDiagnostic = null;
+  // Query each linked client separately. Filtering in GraphQL means we never
+  // paginate through unrelated clients' piano records.
+  const pianosById = new Map();
+  let sourceTotalCount = 0;
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const allPianos = [];
+  clientIds.forEach(function (clientId) {
     let after = null;
-    let totalCount = null;
-    let pageCount = 0;
-    const seenCursors = {};
-    const rawIds = {};
-    const duplicateIds = {};
+    let clientTotalCount = null;
+    let rawCount = 0;
     let missingIdCount = 0;
+    const seenCursors = {};
 
     do {
       const query = `
-        query GetPianos($after: String) {
-          allPianos(first: ${PAGE_SIZE}, after: $after) {
+        query GetClientPianos($clientId: String!, $after: String) {
+          allPianos(first: 50, after: $after, filters: { clientId: $clientId }) {
             totalCount
             pageInfo { hasNextPage endCursor }
             nodes {
@@ -450,113 +451,82 @@ function fetchPianosFromGazelle_(linkedClientIds) {
         method: 'post',
         contentType: 'application/json',
         headers: { Authorization: 'Bearer ' + accessToken },
-        payload: JSON.stringify({ query: query, variables: { after: after } }),
+        payload: JSON.stringify({ query: query, variables: { clientId: clientId, after: after } }),
         muteHttpExceptions: true,
       });
 
       const status = response.getResponseCode();
-      const body = response.getContentText();
       let parsed;
       try {
-        parsed = JSON.parse(body);
+        parsed = JSON.parse(response.getContentText());
       } catch (error) {
-        throw new Error('Gazelle returned a non-JSON piano response (HTTP ' + status + ').');
+        throw new Error('Gazelle returned a non-JSON piano response for client ' + clientId + ' (HTTP ' + status + ').');
       }
       if (status < 200 || status >= 300) {
-        const detail = parsed && parsed.message ? parsed.message : 'HTTP ' + status;
-        throw new Error('Gazelle rejected the piano query: ' + detail);
+        throw new Error('Gazelle rejected the piano query for client ' + clientId + ' (HTTP ' + status + ').');
       }
       if (parsed.errors && parsed.errors.length) {
-        throw new Error('Gazelle GraphQL error: ' + parsed.errors.map((item) => item.message).join('; '));
+        throw new Error('Gazelle GraphQL error for client ' + clientId + ': ' +
+          parsed.errors.map(function (item) { return item.message; }).join('; '));
       }
 
-      const data = parsed.data || parsed;
-      const connection = data.allPianos;
+      const connection = (parsed.data || parsed).allPianos;
       if (!connection || !Array.isArray(connection.nodes)) {
-        throw new Error('Gazelle returned an unexpected piano-list response.');
+        throw new Error('Gazelle returned an unexpected piano-list response for client ' + clientId + '.');
       }
-      if (totalCount === null && Number.isFinite(Number(connection.totalCount))) {
-        totalCount = Number(connection.totalCount);
+      if (clientTotalCount === null && Number.isFinite(Number(connection.totalCount))) {
+        clientTotalCount = Number(connection.totalCount);
       }
 
-      pageCount++;
       connection.nodes.forEach(function (piano) {
-        allPianos.push(piano);
+        rawCount++;
         const id = piano && piano.id != null ? String(piano.id).trim() : '';
         if (!id) {
           missingIdCount++;
-        } else if (rawIds[id]) {
-          duplicateIds[id] = (duplicateIds[id] || 1) + 1;
-        } else {
-          rawIds[id] = true;
+          return;
         }
+        const returnedClientId = String(piano.client && piano.client.id || '');
+        if (returnedClientId && returnedClientId !== clientId) {
+          throw new Error('Gazelle returned a piano outside the requested client filter.');
+        }
+        pianosById.set(id, piano);
       });
 
       const pageInfo = connection.pageInfo || {};
       if (!pageInfo.hasNextPage) break;
       const nextCursor = pageInfo.endCursor;
       if (!nextCursor || seenCursors[nextCursor]) {
-        throw new Error('Gazelle piano pagination did not return a new cursor.');
+        throw new Error('Gazelle piano pagination did not return a new cursor for client ' + clientId + '.');
       }
       seenCursors[nextCursor] = true;
       after = nextCursor;
     } while (true);
 
-    const pianosById = new Map();
-    allPianos.forEach(function (piano) {
-      if (!piano || piano.id == null || String(piano.id).trim() === '') return;
-      pianosById.set(String(piano.id), piano);
-    });
-    const pianos = Array.from(pianosById.values());
-    lastDiagnostic = {
-      attempt: attempt,
-      expected: totalCount,
-      rawRecords: allPianos.length,
-      uniqueRecords: pianos.length,
-      pageCount: pageCount,
-      missingIdCount: missingIdCount,
-      duplicateIdCount: Object.keys(duplicateIds).length,
-      duplicateIdSamples: Object.keys(duplicateIds).slice(0, 10),
-    };
-
-    // totalCount counts raw records, while the connection may repeat IDs across
-    // cursors. Preserve the existing de-duplication behavior, but do not cache
-    // a truncated pagination run or records without stable IDs.
-    const completeSnapshot = missingIdCount === 0 && (totalCount === null
-      ? pianos.length === allPianos.length
-      : allPianos.length === totalCount);
-    if (completeSnapshot) {
-      const sourcePianos = pianos;
-      const linkedIds = Array.isArray(linkedClientIds) ? new Set(linkedClientIds.map(String)) : null;
-      const relevantPianos = linkedIds
-        ? sourcePianos.filter(function (piano) { return piano && piano.client && linkedIds.has(String(piano.client.id || '')); })
-        : sourcePianos;
-      // Service-history enrichment is expensive; only fetch it for pianos used
-      // by active app locations when this is a cache refresh.
-      attachLastTunedDates_(relevantPianos, accessToken);
-      return {
-        allPianos: {
-          totalCount: relevantPianos.length,
-          sourceTotalCount: totalCount,
-          pageInfo: { hasNextPage: false, endCursor: null },
-          nodes: relevantPianos,
-        },
-      };
+    if (missingIdCount) {
+      throw new Error('Gazelle returned ' + missingIdCount + ' piano records without IDs for client ' + clientId + '; cache was not updated.');
     }
+    if (clientTotalCount !== null && rawCount !== clientTotalCount) {
+      throw new Error('Gazelle piano list for client ' + clientId + ' is incomplete: expected ' +
+        clientTotalCount + ' records but received ' + rawCount + '. Cache was not updated.');
+    }
+    sourceTotalCount += clientTotalCount === null ? rawCount : clientTotalCount;
+    console.log('Fetched ' + rawCount + ' piano records for linked Gazelle client ' + clientId + '.');
+  });
 
-    console.warn('Gazelle piano pagination count mismatch: ' + JSON.stringify(lastDiagnostic));
-    if (attempt < MAX_ATTEMPTS) Utilities.sleep(400 * attempt);
-  }
-
-  throw new Error(
-    'Gazelle piano list is incomplete after ' + MAX_ATTEMPTS + ' attempts. ' +
-    'Expected ' + lastDiagnostic.expected + ' records; received ' + lastDiagnostic.uniqueRecords +
-    ' unique records from ' + lastDiagnostic.rawRecords + ' raw records across ' +
-    lastDiagnostic.pageCount + ' pages. Missing IDs: ' + lastDiagnostic.missingIdCount +
-    '; duplicate IDs: ' + lastDiagnostic.duplicateIdCount +
-    (lastDiagnostic.duplicateIdSamples.length ? ' (sample IDs: ' + lastDiagnostic.duplicateIdSamples.join(', ') + ')' : '') +
-    '. See Apps Script execution logs for per-attempt diagnostics.'
-  );
+  const relevantPianos = Array.from(pianosById.values()).filter(function (piano) {
+    return piano && piano.client && clientIds.indexOf(String(piano.client.id || '')) !== -1;
+  });
+  // Service-history enrichment is expensive; only fetch it for pianos used by
+  // active app locations.
+  attachLastTunedDates_(relevantPianos, accessToken);
+  return {
+    allPianos: {
+      totalCount: relevantPianos.length,
+      sourceTotalCount: sourceTotalCount,
+      pageInfo: { hasNextPage: false, endCursor: null },
+      nodes: relevantPianos,
+    },
+  };
 }
 
 /**
@@ -792,6 +762,64 @@ function readGazellePianoCache_(linkedClientIds) {
       nodes: nodes,
     },
   };
+}
+
+/**
+ * Read the distinct Gazelle client IDs linked to active app locations.
+ * Location records are a small app-owned collection; piano records are never
+ * scanned to determine which clients are in scope.
+ */
+function getLinkedGazelleClientIds_() {
+  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
+  const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
+    '/databases/(default)/documents';
+  const locations = firestoreListDocuments_(base, 'locations');
+  const ids = new Set();
+  locations.forEach(function (location) {
+    const data = location.data || {};
+    if (data.active === false) return;
+    const clientId = String(data.gazelleClientId || '').trim();
+    if (clientId) ids.add(clientId);
+  });
+  return Array.from(ids);
+}
+
+/**
+ * Query only cached piano documents whose nested client.id is in the supplied
+ * list. Firestore's IN operator supports up to 30 values per query.
+ */
+function firestoreQueryDocumentsByClientIds_(base, collectionName, clientIds) {
+  const ids = [...new Set((clientIds || []).map(function (id) {
+    return String(id || '').trim();
+  }).filter(Boolean))];
+  const documentsByName = new Map();
+
+  for (let offset = 0; offset < ids.length; offset += 30) {
+    const batch = ids.slice(offset, offset + 30);
+    const query = {
+      structuredQuery: {
+        from: [{ collectionId: collectionName }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'client.id' },
+            op: 'IN',
+            value: { arrayValue: { values: batch.map(function (id) { return { stringValue: id }; }) } },
+          },
+        },
+      },
+    };
+    const response = firestoreFetch_(base + ':runQuery', 'post', query);
+    const results = JSON.parse(response.getContentText()) || [];
+    results.forEach(function (result) {
+      const document = result.document;
+      if (!document || !document.name) return;
+      documentsByName.set(document.name, {
+        id: document.name.split('/').pop(),
+        data: firestoreDecodeFields_(document.fields || {}),
+      });
+    });
+  }
+  return Array.from(documentsByName.values());
 }
 
 function firestoreListDocuments_(base, collectionName) {
