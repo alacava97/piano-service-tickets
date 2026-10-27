@@ -286,7 +286,7 @@ export async function syncGazelleServiceHistory(ticket, piano, workLog = [], isT
       isTuning: isTuning === true,
       serviceDate,
     }),
-  });
+  }, 'Gazelle service-history update');
 
   if (!result?.success || !result?.historyLogged) {
     throw new Error('Gazelle did not confirm that the service-history entry was saved.');
