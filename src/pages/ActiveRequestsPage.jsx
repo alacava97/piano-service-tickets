@@ -8,6 +8,8 @@ import {
   logTicketTime,
   reopenTicket,
   updateTicket,
+  updateTicketUpdate,
+  deleteTicketUpdate,
 } from '../services/tickets';
 import { getActiveTechnicians } from '../services/technicians';
 import { notifyServiceRequestActivity } from '../services/messaging';
@@ -198,14 +200,32 @@ export default function ActiveRequestsPage() {
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
 
-      await updateTicket(ticket, updates, serviceTypeSettings);
+      const { updates: nextNotes, ...ticketUpdates } = updates;
+      if (Object.keys(ticketUpdates).length) {
+        await updateTicket(ticket, ticketUpdates, serviceTypeSettings);
+      }
+
+      if (Array.isArray(nextNotes)) {
+        const currentNotes = ticket.updates || [];
+        const nextIds = new Set(nextNotes.map((item) => item.id));
+        await Promise.all(currentNotes
+          .filter((item) => !nextIds.has(item.id))
+          .map((item) => deleteTicketUpdate(ticketId, item.id)));
+        await Promise.all(nextNotes
+          .filter((item) => {
+            const previous = currentNotes.find((current) => current.id === item.id);
+            return previous && previous.note !== item.note;
+          })
+          .map((item) => updateTicketUpdate(ticketId, item.id, item.note || '')));
+      }
 
       setTickets((current) => current.map((item) =>
         item.id === ticketId
           ? {
               ...item,
-              ...updates,
-              piano: updates.pianoId && updates.pianoId !== item.pianoId
+              ...ticketUpdates,
+              updates: Array.isArray(nextNotes) ? nextNotes : item.updates,
+              piano: ticketUpdates.pianoId && ticketUpdates.pianoId !== item.pianoId
                 ? null
                 : item.piano,
             }
