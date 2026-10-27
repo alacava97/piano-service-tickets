@@ -2773,6 +2773,7 @@ textarea:focus-visible {
 }
 
 .request-history-time-entry {
+  position: relative;
   display: flex;
   align-items: flex-start;
   min-width: 0;
@@ -2879,7 +2880,7 @@ textarea:focus-visible {
 
 @media (max-width: 640px) {
   .request-history-time-entry {
-    padding: 11px 12px;
+    padding: 48px 12px 12px;
   }
 
   .request-history-time-details-row {
@@ -2892,7 +2893,10 @@ textarea:focus-visible {
   }
 
   .copy-timesheet-button {
-    margin-left: auto;
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    margin: 0;
   }
 }
 
@@ -2930,11 +2934,18 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
+.request-note-edit-form input[type="date"] {
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .request-note-edit-form input[type="date"],
 .request-note-edit-form textarea {
   display: block;
   width: 100%;
   min-width: 0;
+  max-width: 100%;
   min-height: 42px;
   padding: 10px 11px;
   border: 1px solid var(--input-border);
