@@ -116,12 +116,34 @@ async function hydrateTicketRecords(ticketRecords) {
   }));
 }
 
-// Active work is fetched separately from completed history so the initial
-// request-list load never reads every old/closed request.
+// Active work is fetched separately from completed history and paginated so
+// the initial list load stays bounded even if active work grows substantially.
+export async function getOpenTicketsPage({ cursor = null, pageSize = 100, pianoId = null } = {}) {
+  const constraints = [where('status', '==', 'open')];
+  if (pianoId) constraints.push(where('pianoId', '==', pianoId));
+  constraints.push(orderBy(documentId()));
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(pageSize + 1));
+
+  const snapshot = await getDocs(query(collection(db, 'serviceRequests'), ...constraints));
+  const hasMore = snapshot.docs.length > pageSize;
+  const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
+  const tickets = await hydrateTicketRecords(mapSnapshot({ docs: pageDocs }));
+  return {
+    tickets,
+    cursor: pageDocs.length ? pageDocs[pageDocs.length - 1] : cursor,
+    hasMore,
+  };
+}
+
+// Retain the unpaged helper for small, explicitly scoped callers only.
 export async function getOpenTickets(pianoIds = []) {
+  if (pianoIds.length > 30) {
+    throw new Error('Open-ticket lookups must be scoped to one piano or paginated.');
+  }
   const constraints = [where('status', '==', 'open')];
   if (pianoIds.length === 1) constraints.push(where('pianoId', '==', pianoIds[0]));
-  else if (pianoIds.length > 1) constraints.push(where('pianoId', 'in', pianoIds.slice(0, 30)));
+  else if (pianoIds.length > 1) constraints.push(where('pianoId', 'in', pianoIds));
   const snapshot = await getDocs(query(collection(db, 'serviceRequests'), ...constraints));
   return hydrateTicketRecords(mapSnapshot(snapshot));
 }
