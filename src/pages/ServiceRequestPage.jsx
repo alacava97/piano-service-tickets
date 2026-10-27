@@ -3,7 +3,7 @@ import { auth } from '../firebase';
 import TicketForm from '../components/TicketForm';
 import RequestGroup from '../components/RequestGroup';
 import { getActiveTechnicians } from '../services/technicians';
-import { notifyServiceRequestActivity } from '../services/messaging';
+import { getServiceRequestEmailRecipients, notifyServiceRequestActivity } from '../services/messaging';
 import { syncTicketWorkLogs } from '../services/requestActions';
 import { deletePiano, getPianos, updatePiano } from '../services/pianos';
 import {
@@ -275,14 +275,19 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         issues.push('Request was cleared, but Gazelle service history could not be updated: ' + syncResult.reason);
       }
 
-      setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
-      // Email delivery is separate from the database write. Neither external
-      // integration failure should undo a successfully cleared ticket.
-      const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
-      if (notificationResult?.sent) {
-        confirmations.push(`Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
-      } else if (!notificationResult?.skipped) {
-        issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
+      // Skip the notification service entirely unless at least one recipient
+      // is eligible. This uses the same eligibility resolver as the service.
+      const emailEligibility = getServiceRequestEmailRecipients('cleared', clearedTicket, technicians);
+      if (emailEligibility.hasRecipients) {
+        setRequestActionStage({ ticketId, message: 'Sending email notifications…' });
+        // Email delivery is separate from the database write. Neither external
+        // integration failure should undo a successfully cleared ticket.
+        const notificationResult = await notifyServiceRequestActivity('cleared', clearedTicket, technicians);
+        if (notificationResult?.sent) {
+          confirmations.push(`Email notification sent to ${notificationResult.recipientCount} recipient${notificationResult.recipientCount === 1 ? '' : 's'}.`);
+        } else if (!notificationResult?.skipped) {
+          issues.push('Email notification was not sent: ' + (notificationResult?.reason || 'The email service did not confirm delivery.'));
+        }
       }
 
       if (issues.length) {
