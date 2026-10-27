@@ -1,8 +1,10 @@
 import {
   addDoc,
   collection,
+  collectionGroup,
   deleteDoc,
   doc,
+  documentId,
   getDocs,
   getDoc,
   onSnapshot,
@@ -164,7 +166,7 @@ export async function getTickets() {
     try {
       const snapshot = await getDocs(query(
         collection(db, 'gazellePianosCache'),
-        where('__name__', 'in', ids.map((id) => doc(db, 'gazellePianosCache', id).id))
+        where(documentId(), 'in', ids)
       ));
       const found = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
       ids.forEach((id) => gazelleSnapshots.push([id, found.get(id) || null]));
@@ -190,21 +192,35 @@ export async function getTickets() {
     }
   });
 
-  return Promise.all(
-    ticketRecords.map(async (ticket) => {
-      const [timeSnapshot, updateSnapshot] = await Promise.all([
-        getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
-        getDocs(collection(db, 'serviceRequests', ticket.id, 'updates')),
-      ]);
+  // Collection-group queries replace two subcollection requests per ticket
+  // with two queries for the whole history. This reduces API request volume as
+  // the request count grows, while preserving all history in the result.
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collectionGroup(db, 'timeEntries')),
+    getDocs(collectionGroup(db, 'updates')),
+  ]);
+  const timeEntriesByRequest = new Map();
+  const updatesByRequest = new Map();
 
-      return {
-        ...ticket,
-        piano: pianos.get(ticket.pianoId) || gazellePianos.get(ticket.pianoId) || null,
-        timeEntries: mapSnapshot(timeSnapshot),
-        updates: mapSnapshot(updateSnapshot),
-      };
-    })
-  );
+  timeSnapshot.docs.forEach((item) => {
+    const requestId = item.ref.parent.parent?.id;
+    if (!requestId) return;
+    if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
+    timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
+  });
+  updateSnapshot.docs.forEach((item) => {
+    const requestId = item.ref.parent.parent?.id;
+    if (!requestId) return;
+    if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
+    updatesByRequest.get(requestId).push({ id: item.id, ...item.data() });
+  });
+
+  return ticketRecords.map((ticket) => ({
+    ...ticket,
+    piano: pianos.get(ticket.pianoId) || gazellePianos.get(ticket.pianoId) || null,
+    timeEntries: timeEntriesByRequest.get(ticket.id) || [],
+    updates: updatesByRequest.get(ticket.id) || [],
+  }));
 }
 
 export async function getOpenTicketsForPiano(pianoId) {
