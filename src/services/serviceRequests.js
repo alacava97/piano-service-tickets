@@ -24,7 +24,7 @@ export async function getServiceRequestsWithDetails() {
     getDocs(collection(db, 'technicians')),
   ]);
   const rawRequests = mapSnapshot(requestSnapshot);
-  const pianoIds = [...new Set(rawRequests.map((request) => request.pianoId).filter((id) => id && !String(id).startsWith('gazelle__'))];
+  const pianoIds = [...new Set(rawRequests.map((request) => request.pianoId).filter((id) => id && !String(id).startsWith('gazelle__')))];
   const pianos = [];
   for (let offset = 0; offset < pianoIds.length; offset += 30) {
     const snapshot = await getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', pianoIds.slice(offset, offset + 30))));
