@@ -143,17 +143,6 @@ export async function getOpenTicketsPage({ cursor = null, pageSize = 100, pianoI
   };
 }
 
-// Retain the unpaged helper for small, explicitly scoped callers only.
-export async function getOpenTickets(pianoIds = []) {
-  if (pianoIds.length > 30) {
-    throw new Error('Open-ticket lookups must be scoped to one piano or paginated.');
-  }
-  const constraints = [where('status', '==', 'open')];
-  if (pianoIds.length === 1) constraints.push(where('pianoId', '==', pianoIds[0]));
-  else if (pianoIds.length > 1) constraints.push(where('pianoId', 'in', pianoIds));
-  const snapshot = await getDocs(query(collection(db, 'serviceRequests'), ...constraints));
-  return hydrateTicketRecords(mapSnapshot(snapshot));
-}
 
 // Load completed requests in small pages. Return the document snapshot as the
 // cursor so the next button press starts after the last document already read.
