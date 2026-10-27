@@ -1,17 +1,21 @@
 import { addDoc, collection, getDocs, serverTimestamp, updateDoc, doc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
+const REFERENCE_CACHE_TTL_MS = 5 * 60 * 1000;
 let locationsCache = null;
+let locationsLoadedAt = 0;
 let locationsPromise = null;
 
 function invalidateLocationsCache() {
   locationsCache = null;
+  locationsLoadedAt = 0;
   locationsPromise = null;
 }
 
 export async function getLocations({ forceRefresh = false } = {}) {
   if (forceRefresh) invalidateLocationsCache();
-  if (locationsCache) return locationsCache.map((item) => ({ ...item }));
+  if (locationsCache && Date.now() - locationsLoadedAt < REFERENCE_CACHE_TTL_MS) return locationsCache.map((item) => ({ ...item }));
+  if (locationsCache) invalidateLocationsCache();
   if (!locationsPromise) {
     locationsPromise = getDocs(collection(db, 'locations'))
       .then((snapshot) => snapshot.docs
@@ -20,6 +24,7 @@ export async function getLocations({ forceRefresh = false } = {}) {
         .sort((a, b) => a.name.localeCompare(b.name)))
       .then((items) => {
         locationsCache = items;
+        locationsLoadedAt = Date.now();
         return items;
       })
       .catch((error) => {
