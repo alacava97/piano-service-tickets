@@ -16,6 +16,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { isTuningService } from '../constants/serviceTypes';
+import { getLocations } from './locations';
 
 function mapSnapshot(snapshot) {
   return snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
@@ -111,9 +112,7 @@ export async function getTickets() {
   }
   const gazelleCache = new Map(gazelleSnapshots);
   const hasCachedGazellePianos = gazelleSnapshots.some(([, data]) => Boolean(data));
-  const locations = hasCachedGazellePianos
-    ? mapSnapshot(await getDocs(collection(db, 'locations')))
-    : [];
+  const locations = hasCachedGazellePianos ? await getLocations() : [];
   const gazellePianos = new Map();
 
   missingPianoTickets.forEach((ticket) => {
