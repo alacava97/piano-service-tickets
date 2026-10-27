@@ -201,8 +201,9 @@ export async function getTickets() {
     timeDocs = timeSnapshot.docs;
     updateDocs = updateSnapshot.docs;
   } catch (historyQueryError) {
-    // Some deployed Firestore rulesets allow direct subcollection reads but not
-    // collection-group queries. Preserve compatibility with those rulesets.
+    // Only fall back for authorization rules that reject collection-group
+    // queries. Never turn quota/network failures into a much larger read burst.
+    if (historyQueryError?.code !== 'permission-denied') throw historyQueryError;
     const histories = await Promise.all(ticketRecords.map(async (ticket) => {
       const [timeSnapshot, updateSnapshot] = await Promise.all([
         getDocs(collection(db, 'serviceRequests', ticket.id, 'timeEntries')),
