@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { createTechnician, deactivateTechnician, getActiveTechnicians, setTechnicianRequestEmailPreference } from '../services/technicians';
+import { createTechnician, deactivateTechnician, getActiveTechnicians, updateTechnician } from '../services/technicians';
 
 export default function TechniciansPage() {
   const [technicians, setTechnicians] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', receiveRequestEmails: false });
+  const [editingId, setEditingId] = useState('');
+  const [editForm, setEditForm] = useState({ name: '', email: '', receiveRequestEmails: false });
   const [submitting, setSubmitting] = useState(false);
-  const [savingPreferenceId, setSavingPreferenceId] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
 
   useEffect(() => {
     getActiveTechnicians()
@@ -19,6 +21,12 @@ export default function TechniciansPage() {
   function updateTechnicianField(event) {
     const { name, value, type, checked } = event.target;
     setForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+    setError('');
+  }
+
+  function updateEditField(event) {
+    const { name, value, type, checked } = event.target;
+    setEditForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
     setError('');
   }
 
@@ -46,18 +54,39 @@ export default function TechniciansPage() {
     }
   }
 
-  async function updateEmailPreference(technician, checked) {
+  function startEditing(technician) {
     setError('');
-    setSavingPreferenceId(technician.id);
+    setEditingId(technician.id);
+    setEditForm({
+      name: technician.name || '',
+      email: technician.email || '',
+      receiveRequestEmails: technician.receiveRequestEmails === true,
+    });
+  }
+
+  async function saveTechnician(event, technician) {
+    event.preventDefault();
+    setError('');
+    const name = editForm.name.trim();
+    const email = editForm.email.trim();
+    if (!name || !email) {
+      setError('Please enter the technician name and email.');
+      return;
+    }
+
+    setSavingEdit(true);
     try {
-      await setTechnicianRequestEmailPreference(technician.id, checked);
-      setTechnicians((current) => current.map((item) => item.id === technician.id
-        ? { ...item, receiveRequestEmails: checked }
-        : item));
+      await updateTechnician(technician.id, { ...editForm, name, email });
+      setTechnicians((current) => current
+        .map((item) => item.id === technician.id
+          ? { ...item, name, email, receiveRequestEmails: Boolean(editForm.receiveRequestEmails) }
+          : item)
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
+      setEditingId('');
     } catch (requestError) {
-      setError(requestError.message || 'Unable to update email preference.');
+      setError(requestError.message || 'Unable to update the technician.');
     } finally {
-      setSavingPreferenceId('');
+      setSavingEdit(false);
     }
   }
 
@@ -66,6 +95,7 @@ export default function TechniciansPage() {
     try {
       await deactivateTechnician(technicianId);
       setTechnicians((current) => current.filter((technician) => technician.id !== technicianId));
+      if (editingId === technicianId) setEditingId('');
     } catch (requestError) {
       setError(requestError.message || 'Unable to deactivate the technician.');
     }
@@ -115,36 +145,75 @@ export default function TechniciansPage() {
           <div className="technician-list">
             {technicians.map((technician) => (
               <article className="technician-card" key={technician.id}>
-                <div>
-                  <strong>{technician.name}</strong>
-                  <a href={`mailto:${technician.email}`}>{technician.email}</a>
-                  {technician.receiveRequestEmails === true && (
-                    <span
-                      className="technician-email-opt-in"
-                      title="Receives emails when requests are created or cleared"
-                      aria-label="Receives emails when requests are created or cleared"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 20 16"
-                        width="16"
-                        height="13"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
+                {editingId === technician.id ? (
+                  <form className="technician-form technician-edit-form" onSubmit={(event) => saveTechnician(event, technician)}>
+                    <div className="form-row">
+                      <div className="form-field">
+                        <label htmlFor={`technician-edit-name-${technician.id}`}>Name</label>
+                        <input id={`technician-edit-name-${technician.id}`} name="name" value={editForm.name} onChange={updateEditField} />
+                      </div>
+                      <div className="form-field">
+                        <label htmlFor={`technician-edit-email-${technician.id}`}>Email</label>
+                        <input id={`technician-edit-email-${technician.id}`} name="email" type="email" value={editForm.email} onChange={updateEditField} />
+                      </div>
+                    </div>
+                    <label className="checkbox-field">
+                      <input
+                        name="receiveRequestEmails"
+                        type="checkbox"
+                        checked={editForm.receiveRequestEmails}
+                        onChange={updateEditField}
+                      />
+                      <span>Receive emails any time a request is created or cleared</span>
+                    </label>
+                    <div className="technician-actions">
+                      <button className="submit-button" type="submit" disabled={savingEdit}>
+                        {savingEdit ? 'Saving...' : 'Save'}
+                      </button>
+                      <button className="clear-request-button" type="button" onClick={() => setEditingId('')} disabled={savingEdit}>
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div>
+                      <strong>{technician.name}</strong>
+                      <a href={`mailto:${technician.email}`}>{technician.email}</a>
+                      {technician.receiveRequestEmails === true && (
+                        <span
+                          className="technician-email-opt-in"
+                          title="Receives emails when requests are created or cleared"
+                          aria-label="Receives emails when requests are created or cleared"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 20 16"
+                            width="16"
+                            height="13"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <rect x="1" y="1" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
+                            <path d="M2 3L10 9L18 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
+                      )}
+                    </div>
+                    <div className="technician-actions">
+                      <button type="button" className="clear-request-button" onClick={() => startEditing(technician)}>
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="clear-request-button"
+                        onClick={() => handleDeactivateTechnician(technician.id)}
                       >
-                        <rect x="1" y="1" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                        <path d="M2 3L10 9L18 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </span>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className="clear-request-button"
-                  onClick={() => handleDeactivateTechnician(technician.id)}
-                >
-                  Deactivate
-                </button>
+                        Deactivate
+                      </button>
+                    </div>
+                  </>
+                )}
               </article>
             ))}
           </div>
