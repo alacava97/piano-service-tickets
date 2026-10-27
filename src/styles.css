@@ -1450,6 +1450,12 @@ textarea:focus-visible {
   padding-top: 14px;
 }
 
+/* Request notes sit directly in the expanded panel; only time logs use a divider. */
+.request-history-entries {
+  border-top: 0 !important;
+  padding-top: 0;
+}
+
 .request-history-time-logs {
   border-top: 1px solid var(--border-light);
 }
@@ -2892,42 +2898,80 @@ textarea:focus-visible {
 
 .request-note-actions {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 10px;
 }
 
-.request-note-actions .clear-request-button {
-  min-height: 34px;
-  padding: 6px 10px;
+.request-note-actions .clear-request-button,
+.request-note-actions .submit-button {
+  min-height: 36px;
+  padding: 7px 12px;
   font-size: 13px;
 }
 
-
 .request-note-edit-form {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0 0 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: 12px 0 10px;
+  padding: 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-small);
+  background: var(--surface);
 }
 
 .request-note-edit-form label {
-  font-size: 13px;
-  font-weight: 600;
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 700;
 }
 
+.request-note-edit-form input[type="date"],
 .request-note-edit-form textarea {
+  display: block;
   width: 100%;
-  min-height: 88px;
-  padding: 10px 12px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 10px 11px;
   border: 1px solid var(--input-border);
   border-radius: var(--radius-small);
   background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.request-note-edit-form textarea {
+  min-height: 104px;
+  line-height: 1.5;
   resize: vertical;
 }
 
+.request-note-edit-form input:focus-visible,
+.request-note-edit-form textarea:focus-visible {
+  outline: 2px solid var(--primary, #245fc7);
+  outline-offset: 1px;
+}
+
 .request-note-edit-form .request-note-actions {
-  margin-top: 2px;
+  margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+  .request-note-edit-form {
+    padding: 11px;
+  }
+
+  .request-note-actions {
+    gap: 7px;
+  }
+
+  .request-note-actions button {
+    flex: 1 1 auto;
+  }
 }
 
 .request-note-remove-confirm {
