@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, documentId, limit } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
