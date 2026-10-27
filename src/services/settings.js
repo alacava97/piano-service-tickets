@@ -2,19 +2,29 @@ import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, doc
 import { db } from '../firebase';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
+const SERVICE_REQUEST_SETTINGS_CACHE_TTL_MS = 5 * 60 * 1000;
 let serviceRequestSettingsCache = null;
+let serviceRequestSettingsLoadedAt = 0;
 let serviceRequestSettingsPromise = null;
 
 export async function getServiceRequestSettings({ forceRefresh = false } = {}) {
   if (forceRefresh) {
     serviceRequestSettingsCache = null;
+    serviceRequestSettingsLoadedAt = 0;
     serviceRequestSettingsPromise = null;
   }
-  if (serviceRequestSettingsCache) return { ...serviceRequestSettingsCache };
+  if (serviceRequestSettingsCache && Date.now() - serviceRequestSettingsLoadedAt < SERVICE_REQUEST_SETTINGS_CACHE_TTL_MS) {
+    return { ...serviceRequestSettingsCache };
+  }
+  if (serviceRequestSettingsCache) {
+    serviceRequestSettingsCache = null;
+    serviceRequestSettingsLoadedAt = 0;
+  }
   if (!serviceRequestSettingsPromise) {
     serviceRequestSettingsPromise = getDoc(doc(db, 'settings', 'serviceRequests'))
       .then((snapshot) => {
         serviceRequestSettingsCache = snapshot.exists() ? snapshot.data() : {};
+        serviceRequestSettingsLoadedAt = Date.now();
         return serviceRequestSettingsCache;
       })
       .catch((error) => {
@@ -27,6 +37,7 @@ export async function getServiceRequestSettings({ forceRefresh = false } = {}) {
 
 function invalidateServiceRequestSettingsCache() {
   serviceRequestSettingsCache = null;
+  serviceRequestSettingsLoadedAt = 0;
   serviceRequestSettingsPromise = null;
 }
 
