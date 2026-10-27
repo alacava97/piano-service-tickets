@@ -722,13 +722,13 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
       {!ticketsLoading && selectedPianoId && hasMoreCompleted && (
         <div className="completed-requests-load-more">
-          <button type="button" className="secondary-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
+          <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
             {loadingCompleted ? 'Loading completed requests…' : 'Load completed requests'}
           </button>
         </div>
       )}
       {!ticketsLoading && selectedPianoId && !hasMoreCompleted && pianoTickets.some((ticket) => ticket.status !== 'open') && (
-        <p className="muted-text">All completed requests for this piano have been loaded.</p>
+        <p >All completed requests for this piano have been loaded.</p>
       )}
       {!pianoId && !selectedPianoId && !loading && !error && (
         <p>Select a piano above to see its active requests and complete history.</p>
