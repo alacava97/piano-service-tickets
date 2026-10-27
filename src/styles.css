@@ -2828,3 +2828,34 @@ textarea:focus-visible {
     transition: none;
   }
 }
+
+.technician-card .technician-edit-form {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.technician-card .technician-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.technician-edit-form .technician-actions {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .technician-card:has(.technician-edit-form) {
+    align-items: stretch;
+  }
+
+  .technician-card .technician-actions {
+    flex-wrap: wrap;
+  }
+}
+
