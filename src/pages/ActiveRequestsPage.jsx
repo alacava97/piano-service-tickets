@@ -4,7 +4,8 @@ import RequestGroup from '../components/RequestGroup';
 import {
   clearTicket,
   deleteTicket,
-  getTickets,
+  getOpenTickets,
+  getCompletedTicketsPage,
   getTicketHistory,
   logTicketTime,
   reopenTicket,
@@ -31,6 +32,9 @@ export default function ActiveRequestsPage() {
   const [viewMode, setViewMode] = useState('dueDate');
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [serviceTypeSettings, setServiceTypeSettings] = useState(defaultServiceTypeSettings);
+  const [completedCursor, setCompletedCursor] = useState(null);
+  const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
+  const [loadingCompleted, setLoadingCompleted] = useState(false);
 
   useEffect(() => {
     getServiceRequestSettings()
@@ -52,7 +56,7 @@ export default function ActiveRequestsPage() {
   }, []);
 
   useEffect(() => {
-    Promise.all([getTickets(), getActiveTechnicians()])
+    Promise.all([getOpenTickets(), getActiveTechnicians()])
       .then(([loadedTickets, loadedTechnicians]) => {
         setTickets(loadedTickets);
         setTechnicians(loadedTechnicians);
@@ -62,6 +66,26 @@ export default function ActiveRequestsPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  async function loadMoreCompleted() {
+    if (loadingCompleted || !hasMoreCompleted) return;
+    setLoadingCompleted(true);
+    setError('');
+    try {
+      const page = await getCompletedTicketsPage({ cursor: completedCursor, pageSize: 25 });
+      setTickets((current) => {
+        const byId = new Map(current.map((ticket) => [ticket.id, ticket]));
+        page.tickets.forEach((ticket) => byId.set(ticket.id, { ...byId.get(ticket.id), ...ticket }));
+        return [...byId.values()];
+      });
+      setCompletedCursor(page.cursor);
+      setHasMoreCompleted(page.hasMore);
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load completed requests.');
+    } finally {
+      setLoadingCompleted(false);
+    }
+  }
 
   async function loadRequestHistory(ticketId) {
     const current = tickets.find((item) => item.id === ticketId);
@@ -345,7 +369,7 @@ export default function ActiveRequestsPage() {
         <p>
           {activeTickets.length} active request{activeTickets.length === 1 ? '' : 's'}
           {' · '}
-          {clearedTickets.length} cleared
+          {clearedTickets.length} completed loaded
         </p>
       </header>
 
@@ -356,7 +380,7 @@ export default function ActiveRequestsPage() {
       {error && <p className="error">{error}</p>}
 
       {!loading && !error && !activeTickets.length && !clearedTickets.length && (
-        <p>No service requests match the selected filters.</p>
+        <p>No active requests match the selected filters. Use the button below to load completed requests.</p>
       )}
 
       {!loading && !error && viewMode === 'dueDate' && activeTickets.length > 0 && (
@@ -505,6 +529,17 @@ export default function ActiveRequestsPage() {
             />
           </div>
         </section>
+      )}
+
+      {!loading && !error && hasMoreCompleted && (
+        <div className="completed-requests-load-more">
+          <button type="button" className="secondary-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
+            {loadingCompleted ? 'Loading completed requests…' : 'Load completed requests'}
+          </button>
+        </div>
+      )}
+      {!loading && !error && !hasMoreCompleted && clearedTickets.length > 0 && (
+        <p className="muted-text">All completed requests have been loaded.</p>
       )}
     </main>
   );
