@@ -11,7 +11,8 @@ import {
   clearTicket,
   createTickets,
   deleteTicket,
-  subscribeTickets,
+  getOpenTickets,
+  getCompletedTicketsPage,
   logTicketTime,
   reopenTicket,
   updateTicket,
@@ -30,6 +31,9 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [ticketsLoading, setTicketsLoading] = useState(true);
+  const [completedCursor, setCompletedCursor] = useState(null);
+  const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
+  const [loadingCompleted, setLoadingCompleted] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -103,25 +107,52 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   useEffect(() => {
     if (loading) return undefined;
     let cancelled = false;
-    const unsubscribeTickets = subscribeTickets(
-      (loadedTickets) => {
-        if (!cancelled) {
-          setTickets(loadedTickets);
-          setTicketsLoading(false);
-        }
-      },
-      (loadError) => {
-        if (!cancelled) {
-          setError(loadError.message || 'Unable to receive live service request updates.');
-          setTicketsLoading(false);
-        }
-      },
-      [selectedPianoId, externalPiano?.gazelleId],
-      pianos
-    );
+    const selected = pianos.find((piano) => piano.id === selectedPianoId);
+    const pianoIds = selectedPianoId
+      ? [...new Set([selectedPianoId, selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId].filter(Boolean))]
+      : [];
+    setTicketsLoading(true);
+    setTickets([]);
+    setCompletedCursor(null);
+    setHasMoreCompleted(true);
+    getOpenTickets(pianoIds)
+      .then((loadedTickets) => {
+        if (!cancelled) setTickets(loadedTickets);
+      })
+      .catch((loadError) => {
+        if (!cancelled) setError(loadError.message || 'Unable to load active service requests.');
+      })
+      .finally(() => {
+        if (!cancelled) setTicketsLoading(false);
+      });
 
-    return () => { cancelled = true; unsubscribeTickets(); };
+    return () => { cancelled = true; };
   }, [loading, pianos, selectedPianoId, externalPiano?.gazelleId]);
+
+  async function loadMoreCompleted() {
+    if (loadingCompleted || !hasMoreCompleted || !selectedPianoId) return;
+    const selected = pianos.find((piano) => piano.id === selectedPianoId);
+    const pianoIds = [...new Set([
+      selectedPianoId,
+      selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId,
+    ].filter(Boolean))];
+    setLoadingCompleted(true);
+    setError('');
+    try {
+      const page = await getCompletedTicketsPage({ cursor: completedCursor, pageSize: 25, pianoIds });
+      setTickets((current) => {
+        const byId = new Map(current.map((ticket) => [ticket.id, ticket]));
+        page.tickets.forEach((ticket) => byId.set(ticket.id, { ...byId.get(ticket.id), ...ticket }));
+        return [...byId.values()];
+      });
+      setCompletedCursor(page.cursor);
+      setHasMoreCompleted(page.hasMore);
+    } catch (loadError) {
+      setError(loadError.message || 'Unable to load completed requests.');
+    } finally {
+      setLoadingCompleted(false);
+    }
+  }
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
@@ -628,8 +659,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
               </div>
             </div>
             <div className="history-filter-summary">
-              <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} requests</p>
-              <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed or closed</p>
+              <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} loaded requests</p>
+              <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed loaded</p>
             </div>
             {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
               <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
@@ -686,6 +717,16 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         </section>
       )}
 
+      {!ticketsLoading && selectedPianoId && hasMoreCompleted && (
+        <div className="completed-requests-load-more">
+          <button type="button" className="secondary-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
+            {loadingCompleted ? 'Loading completed requests…' : 'Load completed requests'}
+          </button>
+        </div>
+      )}
+      {!ticketsLoading && selectedPianoId && !hasMoreCompleted && pianoTickets.some((ticket) => ticket.status !== 'open') && (
+        <p className="muted-text">All completed requests for this piano have been loaded.</p>
+      )}
       {!pianoId && !selectedPianoId && !loading && !error && (
         <p>Select a piano above to see its active requests and complete history.</p>
       )}
