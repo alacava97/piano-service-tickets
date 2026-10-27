@@ -115,11 +115,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           setTicketsLoading(false);
         }
       },
-      selectedPianoId
+      [selectedPianoId, externalPiano?.gazelleId]
     );
 
     return () => { cancelled = true; unsubscribeTickets(); };
-  }, [selectedPianoId]);
+  }, [selectedPianoId, externalPiano?.gazelleId]);
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
