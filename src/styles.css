@@ -1495,13 +1495,6 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.request-history-time-entry {
-  display: grid;
-  grid-template-columns: minmax(140px, auto) minmax(190px, auto) minmax(80px, auto) minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 20px;
-}
-
 /* Collapsible request rows in due-date view */
 .request-collapsible-card {
   overflow: hidden;
@@ -1649,9 +1642,6 @@ textarea:focus-visible {
 
 /* Responsive rules for request-history components declared later in this file. */
 @media (max-width: 640px) {
-  .request-history-time-entry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .request-history-time-entry > p {
     grid-column: 1 / -1;
@@ -1709,11 +1699,6 @@ textarea:focus-visible {
 
   .request-time-log-notes {
     grid-column: 1 / -1;
-  }
-
-  .request-history-time-entry {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 12px;
   }
 
   .piano-card-details {
@@ -2826,7 +2811,6 @@ textarea:focus-visible {
   color: var(--text-soft);
   font-size: 14px;
 }
-
 
 /* Respect reduced-motion preferences after all Gazelle card styles. */
 @media (prefers-reduced-motion: reduce) {
