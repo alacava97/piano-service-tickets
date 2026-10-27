@@ -33,9 +33,10 @@ export async function getServiceRequestsWithDetails() {
     ]);
     timeDocs = timeSnapshot.docs;
     updateDocs = updateSnapshot.docs;
-  } catch {
-    // Preserve compatibility with deployments whose rules allow direct child
-    // reads but don't permit collection-group queries.
+  } catch (historyQueryError) {
+    // Only fall back for authorization rules that reject collection-group
+    // queries. Avoid multiplying a quota/network failure into many reads.
+    if (historyQueryError?.code !== 'permission-denied') throw historyQueryError;
     const histories = await Promise.all(mapSnapshot(requestSnapshot).map(async (request) => {
       const [timeSnapshot, updateSnapshot] = await Promise.all([
         getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
