@@ -546,6 +546,15 @@ textarea:focus-visible {
 .request-edit-form,
 .clear-request-form {
   width: 100%;
+  min-width: 0;
+}
+
+.clear-request-form input[type="datetime-local"] {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .request-edit-form .form-field,
