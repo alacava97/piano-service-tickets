@@ -46,6 +46,24 @@ function formatSubmittedDate(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
 }
 
+function formatDateInput(value) {
+  if (!value) return '';
+  // Date inputs require YYYY-MM-DD; Firestore timestamps and ISO strings
+  // need to be normalized before being assigned to the input value.
+  if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return value;
+  const date = typeof value?.toDate === 'function'
+    ? value.toDate()
+    : value instanceof Date
+      ? value
+      : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export default function RequestCardContent({ request, active, showOverview = false, technicians = [], onUpdate, updating = false }) {
   const [copiedEntryId, setCopiedEntryId] = useState('');
   const [editingNoteId, setEditingNoteId] = useState('');
@@ -135,7 +153,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                   const nextNote = noteDraft.trim();
                   const nextDueDate = dueDateDraft;
                   const noteChanged = nextNote !== (entry.note || '').trim();
-                  const dueDateChanged = nextDueDate !== (entry.dueDate || '');
+                  const dueDateChanged = nextDueDate !== formatDateInput(entry.dueDate);
                   if (noteChanged || dueDateChanged) {
                     let saved;
                     if (entry.id === 'original') {
@@ -209,7 +227,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
                 ) : (
                   <>
                     <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
-                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setDueDateDraft(entry.dueDate || ''); setRemovingNoteId(''); }}>Edit entry</button>
+                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setDueDateDraft(formatDateInput(entry.dueDate)); setRemovingNoteId(''); }}>Edit entry</button>
                     <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
                       onClick={() => setRemovingNoteId(entry.id)}>Remove entry</button>
                   </>
