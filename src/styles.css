@@ -547,6 +547,15 @@ textarea:focus-visible {
 .clear-request-form {
   width: 100%;
   min-width: 0;
+  max-width: 100%;
+}
+
+.request-edit-form .form-field,
+.clear-request-form .form-field {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 16px;
 }
 
 .clear-request-form input[type="datetime-local"] {
@@ -554,12 +563,13 @@ textarea:focus-visible {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   box-sizing: border-box;
-}
-
-.request-edit-form .form-field,
-.clear-request-form .form-field {
-  margin-bottom: 16px;
+  font-size: 16px;
+  padding-inline: 8px;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .request-edit-form .form-row,
@@ -2600,7 +2610,7 @@ textarea:focus-visible {
   min-width: 0;
   flex-direction: column;
   gap: 9px;
-  padding: 12px 14px;
+  padding: 48px 14px 12px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-small);
   background: var(--surface);
