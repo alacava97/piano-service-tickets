@@ -35,6 +35,7 @@ export default function ActiveRequestsPage() {
   const [completedCursor, setCompletedCursor] = useState(null);
   const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
   const [loadingCompleted, setLoadingCompleted] = useState(false);
+  const [completedLoadError, setCompletedLoadError] = useState('');
 
   useEffect(() => {
     getServiceRequestSettings()
@@ -70,7 +71,7 @@ export default function ActiveRequestsPage() {
   async function loadMoreCompleted() {
     if (loadingCompleted || !hasMoreCompleted) return;
     setLoadingCompleted(true);
-    setError('');
+    setCompletedLoadError('');
     try {
       const page = await getCompletedTicketsPage({ cursor: completedCursor, pageSize: 25 });
       setTickets((current) => {
@@ -81,7 +82,7 @@ export default function ActiveRequestsPage() {
       setCompletedCursor(page.cursor);
       setHasMoreCompleted(page.hasMore);
     } catch (loadError) {
-      setError(loadError.message || 'Unable to load completed requests.');
+      setCompletedLoadError(loadError.message || 'Unable to load completed requests.');
     } finally {
       setLoadingCompleted(false);
     }
@@ -530,6 +531,8 @@ export default function ActiveRequestsPage() {
           </div>
         </section>
       )}
+
+      {completedLoadError && <p className="error">{completedLoadError}</p>}
 
       {!loading && !error && hasMoreCompleted && (
         <div className="completed-requests-load-more">
