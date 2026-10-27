@@ -1,31 +1,51 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
 // Reuse the large cache snapshot across page visits within the same app session.
 // The scheduled Apps Script refresh is reflected on the next cache expiry.
 const GAZELLE_CACHE_TTL_MS = 10 * 60 * 1000;
-let gazelleCacheMemory = { loadedAt: 0, rows: null, metadata: null, promise: null };
+let gazelleCacheMemory = { loadedAt: 0, clientKey: '', rows: null, metadata: null, promise: null };
 
-async function readGazelleCacheOnce() {
-  if (gazelleCacheMemory.rows && Date.now() - gazelleCacheMemory.loadedAt < GAZELLE_CACHE_TTL_MS) {
+async function readGazelleCacheForClients(clientIds) {
+  const uniqueIds = [...new Set(clientIds.map((id) => String(id).trim()).filter(Boolean))].sort();
+  const clientKey = uniqueIds.join('|');
+  if (gazelleCacheMemory.rows && gazelleCacheMemory.clientKey === clientKey &&
+      Date.now() - gazelleCacheMemory.loadedAt < GAZELLE_CACHE_TTL_MS) {
     return { rows: gazelleCacheMemory.rows, metadata: gazelleCacheMemory.metadata };
   }
-  if (!gazelleCacheMemory.promise) {
-    gazelleCacheMemory.promise = Promise.all([
-      getDocs(collection(db, 'gazellePianosCache')),
-      getDoc(doc(db, 'gazellePianoCacheMetadata', 'current')),
-    ]).then(([pianoSnapshot, metadataSnapshot]) => {
-      const rows = pianoSnapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
-      const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
-      gazelleCacheMemory = { loadedAt: Date.now(), rows, metadata, promise: null };
-      return { rows, metadata };
-    }).catch((error) => {
-      gazelleCacheMemory.promise = null;
-      throw error;
-    });
+  if (gazelleCacheMemory.promise && gazelleCacheMemory.clientKey === clientKey) {
+    return gazelleCacheMemory.promise;
   }
-  return gazelleCacheMemory.promise;
+
+  // Cache documents preserve Gazelle's nested `client.id` field. Query only
+  // clients linked to active app locations instead of reading every piano.
+  const pianoQueries = [];
+  for (let offset = 0; offset < uniqueIds.length; offset += 30) {
+    const ids = uniqueIds.slice(offset, offset + 30);
+    pianoQueries.push(getDocs(query(
+      collection(db, 'gazellePianosCache'),
+      where('client.id', 'in', ids),
+    )));
+  }
+  const promise = Promise.all([
+    Promise.all(pianoQueries),
+    getDoc(doc(db, 'gazellePianoCacheMetadata', 'current')),
+  ]).then(([snapshots, metadataSnapshot]) => {
+    const rowsById = new Map();
+    snapshots.flat().forEach((snapshot) => snapshot.docs.forEach((item) => {
+      rowsById.set(item.id, { ...item.data(), id: item.id });
+    }));
+    const rows = [...rowsById.values()];
+    const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
+    gazelleCacheMemory = { loadedAt: Date.now(), clientKey, rows, metadata, promise: null };
+    return { rows, metadata };
+  }).catch((error) => {
+    if (gazelleCacheMemory.clientKey === clientKey) gazelleCacheMemory.promise = null;
+    throw error;
+  });
+  gazelleCacheMemory = { ...gazelleCacheMemory, clientKey, promise };
+  return promise;
 }
 
 
@@ -130,7 +150,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     let disposed = false;
     const loadCache = async () => {
       try {
-        const { rows, metadata } = await readGazelleCacheOnce();
+        const { rows, metadata } = await readGazelleCacheForClients([...activeClientNames.keys()]);
         if (disposed) return;
 
         setLastRefreshed(metadata?.lastSuccessfulRefresh || '');
