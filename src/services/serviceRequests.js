@@ -5,6 +5,9 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  documentId,
+  query,
+  where,
   runTransaction,
   serverTimestamp,
   updateDoc,
@@ -21,7 +24,14 @@ export async function getServiceRequestsWithDetails() {
     getDocs(collection(db, 'serviceRequests')),
     getDocs(collection(db, 'technicians')),
   ]);
-  const requests = mapSnapshot(requestSnapshot).map((request) => ({
+  const rawRequests = mapSnapshot(requestSnapshot);
+  const pianoIds = [...new Set(rawRequests.map((request) => request.pianoId).filter((id) => id && !String(id).startsWith('gazelle__'))];
+  const pianos = [];
+  for (let offset = 0; offset < pianoIds.length; offset += 30) {
+    const snapshot = await getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', pianoIds.slice(offset, offset + 30))));
+    pianos.push(...mapSnapshot(snapshot));
+  }
+  const requests = rawRequests.map((request) => ({
     ...request,
     timeEntries: [],
     updates: [],
@@ -30,7 +40,7 @@ export async function getServiceRequestsWithDetails() {
   const technicians = mapSnapshot(technicianSnapshot)
     .filter((technician) => technician.active !== false)
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-  return { pianos: [], requests, technicians };
+  return { pianos, requests, technicians };
 }
 
 export async function getServiceRequestHistory(requestId) {
