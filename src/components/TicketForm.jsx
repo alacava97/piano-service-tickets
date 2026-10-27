@@ -8,7 +8,7 @@ const emptyForm = {
   dueDate: '',
   priority: '5',
   notes: '',
-  requestConfirmationEmail: true,
+  requestConfirmationEmail: false,
 };
 
 export default function TicketForm({
@@ -41,7 +41,7 @@ export default function TicketForm({
           dueDate: ticket.dueDate || '',
           priority: String(ticket.priority ?? 5),
           notes: ticket.notes || '',
-          requestConfirmationEmail: ticket.requestConfirmationEmail !== false,
+          requestConfirmationEmail: ticket.requestConfirmationEmail === true,
         }
       : {}),
   }));
