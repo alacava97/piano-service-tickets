@@ -693,6 +693,11 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
   const now = new Date().toISOString();
   const desiredIds = {};
   const writes = [];
+  // Listing documents already returns their fields. Reuse that response to
+  // avoid rewriting thousands of unchanged piano records on every refresh.
+  const existingDocuments = firestoreListDocuments_(base, collectionName);
+  const existingById = {};
+  existingDocuments.forEach(function (document) { existingById[document.id] = document.data; });
 
   pianos.forEach(function (piano) {
     const id = String(piano && piano.id != null ? piano.id : '').trim();
@@ -703,12 +708,19 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
       cacheUpdatedAt: now,
       source: 'gazelle',
     });
-    writes.push({
-      update: {
-        name: resourceBase + '/' + collectionName + '/' + id,
-        fields: firestoreEncodeFields_(fields),
-      },
-    });
+    const comparable = Object.assign({}, fields);
+    delete comparable.cacheUpdatedAt;
+    const existingComparable = existingById[id] ? Object.assign({}, existingById[id]) : null;
+    if (existingComparable) delete existingComparable.cacheUpdatedAt;
+
+    if (!existingComparable || stableJson_(comparable) !== stableJson_(existingComparable)) {
+      writes.push({
+        update: {
+          name: resourceBase + '/' + collectionName + '/' + id,
+          fields: firestoreEncodeFields_(fields),
+        },
+      });
+    }
   });
 
   if (Object.keys(desiredIds).length !== pianos.length) {
@@ -719,11 +731,10 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
     firestoreCommitWrites_(base, writes.slice(i, i + 400));
   }
 
-  const existingIds = firestoreListDocumentIds_(base, collectionName);
-  const staleWrites = existingIds.filter(function (id) {
-    return !desiredIds[id];
-  }).map(function (id) {
-    return { delete: resourceBase + '/' + collectionName + '/' + id };
+  const staleWrites = existingDocuments.filter(function (document) {
+    return !desiredIds[document.id];
+  }).map(function (document) {
+    return { delete: resourceBase + '/' + collectionName + '/' + document.id };
   });
   for (let i = 0; i < staleWrites.length; i += 400) {
     firestoreCommitWrites_(base, staleWrites.slice(i, i + 400));
@@ -772,8 +783,8 @@ function readGazellePianoCache_() {
   };
 }
 
-function firestoreListDocumentIds_(base, collectionName) {
-  const ids = [];
+function firestoreListDocuments_(base, collectionName) {
+  const documents = [];
   let pageToken = '';
   do {
     const url = base + '/' + collectionName + '?pageSize=1000' +
@@ -781,11 +792,25 @@ function firestoreListDocumentIds_(base, collectionName) {
     const response = firestoreFetch_(url, 'get');
     const result = JSON.parse(response.getContentText());
     (result.documents || []).forEach(function (document) {
-      ids.push(document.name.split('/').pop());
+      documents.push({
+        id: document.name.split('/').pop(),
+        data: firestoreDecodeFields_(document.fields || {}),
+      });
     });
     pageToken = result.nextPageToken || '';
   } while (pageToken);
-  return ids;
+  return documents;
+}
+
+// Stable object-key ordering makes comparisons independent of JSON key order.
+function stableJson_(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableJson_).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map(function (key) {
+      return JSON.stringify(key) + ':' + stableJson_(value[key]);
+    }).join(',') + '}';
+  }
+  return JSON.stringify(value);
 }
 
 function firestoreCommitWrites_(base, writes) {
