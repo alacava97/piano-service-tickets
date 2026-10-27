@@ -286,9 +286,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
           <p>{filteredPianos.length} of {pianos.length} active pianos at active linked locations</p>
           {lastRefreshed && <p className="gazelle-cache-status">Last refreshed {new Date(lastRefreshed).toLocaleString()}</p>}
         </div>
-        <button type="button" className="gazelle-refresh-button" onClick={() => refreshRequestRef.current?.()} disabled={refreshing || loading || locationsLoading}>
-          {refreshing ? 'Refreshing Gazelle…' : '↻ Refresh Gazelle Data'}
-        </button>
       </header>
 
       <div className="piano-record-actions">
