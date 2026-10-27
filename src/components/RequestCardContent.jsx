@@ -46,7 +46,7 @@ function formatSubmittedDate(value) {
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString();
 }
 
-export default function RequestCardContent({ request, active, showOverview = false, technicians = [] }) {
+export default function RequestCardContent({ request, active, showOverview = false, technicians = [], onUpdate, updating = false }) {
   const [copiedEntryId, setCopiedEntryId] = useState('');
 
   async function copyTimesheetEntry(entry) {
@@ -124,6 +124,41 @@ export default function RequestCardContent({ request, active, showOverview = fal
               {entry.submitterName && <div><dt>Submitted by</dt><dd>{entry.submitterName}</dd></div>}
             </dl>
             <p>{entry.note || 'No notes provided.'}</p>
+            {onUpdate && (
+              <div className="request-note-actions">
+                <button
+                  type="button"
+                  className="clear-request-button"
+                  disabled={updating}
+                  onClick={async () => {
+                    const nextNote = window.prompt('Edit this note:', entry.note || '');
+                    if (nextNote === null || nextNote.trim() === (entry.note || '').trim()) return;
+                    const saved = entry.id === 'original'
+                      ? await onUpdate(request.id, { notes: nextNote.trim() })
+                      : await onUpdate(request.id, {
+                          updates: (request.updates || []).map((item) =>
+                            item.id === entry.id ? { ...item, note: nextNote.trim() } : item
+                          ),
+                        });
+                  }}
+                >Edit note</button>
+                <button
+                  type="button"
+                  className="clear-request-button"
+                  disabled={updating}
+                  onClick={async () => {
+                    if (!window.confirm('Remove this note? This cannot be undone.')) return;
+                    if (entry.id === 'original') {
+                      await onUpdate(request.id, { notes: '' });
+                    } else {
+                      await onUpdate(request.id, {
+                        updates: (request.updates || []).filter((item) => item.id !== entry.id),
+                      });
+                    }
+                  }}
+                >Remove note</button>
+              </div>
+            )}
           </div>
         ))}
       </div>
