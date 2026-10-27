@@ -806,7 +806,9 @@ function firestoreListDocuments_(base, collectionName) {
 function stableJson_(value) {
   if (Array.isArray(value)) return '[' + value.map(stableJson_).join(',') + ']';
   if (value && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map(function (key) {
+    return '{' + Object.keys(value).filter(function (key) {
+      return value[key] !== undefined;
+    }).sort().map(function (key) {
       return JSON.stringify(key) + ':' + stableJson_(value[key]);
     }).join(',') + '}';
   }
