@@ -67,17 +67,8 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
 }
 
 // Deliberately one-shot: the app does not need real-time Firestore listeners.
-export function subscribeTickets(onChange, onError = () => {}, selectedPianoId = '', pianos = []) {
-  getTickets()
-    .then((tickets) => {
-      const selectedIds = new Set((Array.isArray(selectedPianoId) ? selectedPianoId : [selectedPianoId]).filter(Boolean));
-      const pianoById = new Map(pianos.map((piano) => [piano.id, piano]));
-      onChange(tickets.map((ticket) => ({
-        ...ticket,
-        piano: ticket.piano || pianoById.get(ticket.pianoId) || null,
-      })).filter((ticket) => !selectedIds.size || selectedIds.has(ticket.pianoId)));
-    })
-    .catch(onError);
+export function subscribeTickets(onChange, onError = () => {}) {
+  getTickets().then(onChange).catch(onError);
   return () => {};
 }
 
@@ -171,12 +162,21 @@ export async function getTickets() {
 
 export async function getOpenTicketsForPiano(pianoId) {
   if (!pianoId) return [];
-  const snapshot = await getDocs(query(
-    collection(db, 'serviceRequests'),
-    where('pianoId', '==', pianoId),
-    where('status', '==', 'open')
+  const lockSnapshot = await getDocs(query(
+    collection(db, 'activeServiceRequests'),
+    where('pianoId', '==', pianoId)
   ));
-  return mapSnapshot(snapshot);
+  const requestIds = [...new Set(lockSnapshot.docs.map((item) => item.data().requestId).filter(Boolean))];
+  const tickets = [];
+  for (let offset = 0; offset < requestIds.length; offset += 30) {
+    const ids = requestIds.slice(offset, offset + 30);
+    const snapshot = await getDocs(query(
+      collection(db, 'serviceRequests'),
+      where(documentId(), 'in', ids)
+    ));
+    tickets.push(...mapSnapshot(snapshot));
+  }
+  return tickets;
 }
 
 export async function addTicketUpdate(ticketId, { dueDate, note, submitterName }) {
