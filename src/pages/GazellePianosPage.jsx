@@ -2,6 +2,32 @@ import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 
+// Reuse the large cache snapshot across page visits within the same app session.
+// The scheduled Apps Script refresh is reflected on the next cache expiry.
+const GAZELLE_CACHE_TTL_MS = 10 * 60 * 1000;
+let gazelleCacheMemory = { loadedAt: 0, rows: null, metadata: null, promise: null };
+
+async function readGazelleCacheOnce() {
+  if (gazelleCacheMemory.rows && Date.now() - gazelleCacheMemory.loadedAt < GAZELLE_CACHE_TTL_MS) {
+    return { rows: gazelleCacheMemory.rows, metadata: gazelleCacheMemory.metadata };
+  }
+  if (!gazelleCacheMemory.promise) {
+    gazelleCacheMemory.promise = Promise.all([
+      getDocs(collection(db, 'gazellePianosCache')),
+      getDoc(doc(db, 'gazellePianoCacheMetadata', 'current')),
+    ]).then(([pianoSnapshot, metadataSnapshot]) => {
+      const rows = pianoSnapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
+      const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
+      gazelleCacheMemory = { loadedAt: Date.now(), rows, metadata, promise: null };
+      return { rows, metadata };
+    }).catch((error) => {
+      gazelleCacheMemory.promise = null;
+      throw error;
+    });
+  }
+  return gazelleCacheMemory.promise;
+}
+
 
 function readClientId(piano) {
   const candidates = [
@@ -104,15 +130,10 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     let disposed = false;
     const loadCache = async () => {
       try {
-        const [pianoSnapshot, metadataSnapshot] = await Promise.all([
-          getDocs(collection(db, 'gazellePianosCache')),
-          getDoc(doc(db, 'gazellePianoCacheMetadata', 'current')),
-        ]);
+        const { rows, metadata } = await readGazelleCacheOnce();
         if (disposed) return;
 
-        const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
         setLastRefreshed(metadata?.lastSuccessfulRefresh || '');
-        const rows = pianoSnapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
         const activeRows = rows.filter(isActivePiano);
         const matching = activeRows.map((piano) => {
           const clientName = activeClientNames.get(readClientId(piano));
