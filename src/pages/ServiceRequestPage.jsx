@@ -34,6 +34,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [completedCursor, setCompletedCursor] = useState(null);
   const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
   const [loadingCompleted, setLoadingCompleted] = useState(false);
+  const [completedLoadError, setCompletedLoadError] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -140,7 +141,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       selected?.source === 'gazelle' ? selected.gazelleId : externalPiano?.gazelleId,
     ].filter(Boolean))];
     setLoadingCompleted(true);
-    setError('');
+    setCompletedLoadError('');
     try {
       const page = await getCompletedTicketsPage({ cursor: completedCursor, pageSize: 25, pianoIds });
       setTickets((current) => {
@@ -151,7 +152,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       setCompletedCursor(page.cursor);
       setHasMoreCompleted(page.hasMore);
     } catch (loadError) {
-      setError(loadError.message || 'Unable to load completed requests.');
+      setCompletedLoadError(loadError.message || 'Unable to load completed requests.');
     } finally {
       setLoadingCompleted(false);
     }
@@ -720,6 +721,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         </section>
       )}
 
+      {completedLoadError && <p className="error">{completedLoadError}</p>}
       {!ticketsLoading && selectedPianoId && hasMoreCompleted && (
         <div className="completed-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
