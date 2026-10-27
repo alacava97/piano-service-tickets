@@ -6,7 +6,10 @@ import {
   documentId,
   getDocs,
   getDoc,
+  limit,
+  orderBy,
   query,
+  startAfter,
   runTransaction,
   where,
   serverTimestamp,
@@ -66,18 +69,19 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
   };
 }
 
-// Deliberately one-shot: the app does not need real-time Firestore listeners.
-export function subscribeTickets(onChange, onError = () => {}) {
-  getTickets().then(onChange).catch(onError);
+// One-shot reads only; the app does not need real-time Firestore listeners.
+export async function subscribeTickets(onChange, onError = () => {}, filters = [], pianos = []) {
+  try {
+    const loadedTickets = await getOpenTickets();
+    onChange(loadedTickets);
+  } catch (error) {
+    onError(error);
+  }
   return () => {};
 }
 
-export async function getTickets() {
-  const ticketSnapshot = await getDocs(collection(db, 'serviceRequests'));
-  const ticketRecords = mapSnapshot(ticketSnapshot);
-
-  // Read only local piano records referenced by requests, not every piano in the
-  // database. Firestore "in" queries are capped, so keep each request bounded.
+async function hydrateTicketRecords(ticketRecords) {
+  // Read only local piano records referenced by these requests.
   const localPianoIds = [...new Set(ticketRecords.map((ticket) => ticket.pianoId).filter(Boolean))]
     .filter((id) => !String(id).startsWith('gazelle__'));
   const pianos = new Map();
@@ -86,55 +90,79 @@ export async function getTickets() {
     const snapshot = await getDocs(query(collection(db, 'pianos'), where(documentId(), 'in', ids)));
     mapSnapshot(snapshot).forEach((piano) => pianos.set(piano.id, piano));
   }
+
   const missingPianoTickets = ticketRecords.filter((ticket) => ticket.pianoId && !pianos.has(ticket.pianoId));
   const gazelleIds = [...new Set(missingPianoTickets.map((ticket) =>
     String(ticket.pianoId).startsWith('gazelle__')
       ? String(ticket.pianoId).slice('gazelle__'.length)
       : String(ticket.pianoId)
   ).filter(Boolean))];
-  // Firestore document lookups inside a loop create one network request per
-  // piano ID. Fetch cache documents in bounded document-ID queries instead.
   const gazelleSnapshots = [];
   for (let offset = 0; offset < gazelleIds.length; offset += 30) {
     const ids = gazelleIds.slice(offset, offset + 30);
     try {
-      const snapshot = await getDocs(query(
-        collection(db, 'gazellePianosCache'),
-        where(documentId(), 'in', ids)
-      ));
+      const snapshot = await getDocs(query(collection(db, 'gazellePianosCache'), where(documentId(), 'in', ids)));
       const found = new Map(snapshot.docs.map((item) => [item.id, item.data()]));
       ids.forEach((id) => gazelleSnapshots.push([id, found.get(id) || null]));
     } catch {
-      // A cache lookup must not prevent the rest of the request list from loading.
       ids.forEach((id) => gazelleSnapshots.push([id, null]));
     }
   }
   const gazelleCache = new Map(gazelleSnapshots);
-  const hasCachedGazellePianos = gazelleSnapshots.some(([, data]) => Boolean(data));
-  const locations = hasCachedGazellePianos ? await getLocations() : [];
+  const locations = gazelleSnapshots.some(([, data]) => Boolean(data)) ? await getLocations() : [];
   const gazellePianos = new Map();
-
   missingPianoTickets.forEach((ticket) => {
     const gazelleId = String(ticket.pianoId).startsWith('gazelle__')
       ? String(ticket.pianoId).slice('gazelle__'.length)
       : String(ticket.pianoId);
     const cached = gazelleCache.get(gazelleId);
-    if (cached) {
-      gazellePianos.set(ticket.pianoId, normalizeCachedGazellePiano(ticket.pianoId, gazelleId, cached, locations));
-    }
+    if (cached) gazellePianos.set(ticket.pianoId, normalizeCachedGazellePiano(ticket.pianoId, gazelleId, cached, locations));
   });
-
-  // History is loaded only when a request is expanded. The list view needs
-  // request summaries, not every time entry and update in the database.
-  const timeEntriesByRequest = new Map();
-  const updatesByRequest = new Map();
 
   return ticketRecords.map((ticket) => ({
     ...ticket,
     piano: pianos.get(ticket.pianoId) || gazellePianos.get(ticket.pianoId) || null,
-    timeEntries: timeEntriesByRequest.get(ticket.id) || [],
-    updates: updatesByRequest.get(ticket.id) || [],
+    timeEntries: [],
+    updates: [],
   }));
+}
+
+// Active work is fetched separately from completed history so the initial
+// request-list load never reads every old/closed request.
+export async function getOpenTickets(pianoIds = []) {
+  const constraints = [where('status', '==', 'open')];
+  if (pianoIds.length === 1) constraints.push(where('pianoId', '==', pianoIds[0]));
+  else if (pianoIds.length > 1) constraints.push(where('pianoId', 'in', pianoIds.slice(0, 30)));
+  const snapshot = await getDocs(query(collection(db, 'serviceRequests'), ...constraints));
+  return hydrateTicketRecords(mapSnapshot(snapshot));
+}
+
+// Load completed requests in small pages. Return the document snapshot as the
+// cursor so the next button press starts after the last document already read.
+export async function getCompletedTicketsPage({ cursor = null, pageSize = 25, pianoIds = [] } = {}) {
+  const constraints = [where('status', '==', 'cleared')];
+  if (pianoIds.length === 1) constraints.push(where('pianoId', '==', pianoIds[0]));
+  else if (pianoIds.length > 1) constraints.push(where('pianoId', 'in', pianoIds.slice(0, 30)));
+  constraints.push(orderBy(documentId()));
+  if (cursor) constraints.push(startAfter(cursor));
+  constraints.push(limit(pageSize + 1));
+
+  const snapshot = await getDocs(query(collection(db, 'serviceRequests'), ...constraints));
+  const hasMore = snapshot.docs.length > pageSize;
+  const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
+  const tickets = await hydrateTicketRecords(pageDocs.map((item) => ({ id: item.id, ...item.data() })));
+  return {
+    tickets,
+    cursor: pageDocs.length ? pageDocs[pageDocs.length - 1] : cursor,
+    hasMore,
+  };
+}
+
+// Retain a one-shot full-list helper for workflows that explicitly need all
+// requests; normal list pages should use getOpenTickets/getCompletedTicketsPage.
+export async function getTickets() {
+  const ticketSnapshot = await getDocs(collection(db, 'serviceRequests'));
+  return hydrateTicketRecords(mapSnapshot(ticketSnapshot));
 }
 
 export async function getTicketHistory(ticketId) {
