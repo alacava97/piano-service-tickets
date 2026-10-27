@@ -98,12 +98,6 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       getServiceRequestEmailRecipients(eventType, ticket, technicians);
     if (!hasRecipients) {
       const reason = 'No eligible email recipients; notification skipped.';
-      console.info('Service request email notification skipped:', {
-        eventType,
-        ticketId: ticket.id,
-        technicianRecipientCount: 0,
-        submitterRequestedConfirmation: ticket.requestConfirmationEmail === true,
-      });
       return { sent: false, skipped: true, recipientCount: 0, reason };
     }
 
@@ -137,22 +131,6 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       idToken,
       notification: JSON.stringify(notification),
     }, 'Email notification');
-
-    if (!result.sent) {
-      console.warn('Apps Script processed the service request notification but sent no email.', {
-        eventType,
-        ticketId: ticket.id,
-        reason: result.reason || 'No opted-in technician recipient or confirmation email recipient.',
-        technicianRecipientCount: recipients.length,
-        submitterRequestedConfirmation: ticket.requestConfirmationEmail === true,
-      });
-    } else {
-      console.info('Service request email notification sent.', {
-        eventType,
-        ticketId: ticket.id,
-        recipientCount: result.recipientCount,
-      });
-    }
     return result;
   } catch (error) {
     // Keep the saved request successful, but return the failure so the UI can report it.
