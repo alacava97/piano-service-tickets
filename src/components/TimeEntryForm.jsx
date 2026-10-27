@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Timestamp } from 'firebase/firestore';
 
 function getLocalDateTimeValue(date = new Date()) {
-  const offset = date.getTimezoneOffset();
-  return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+  // Build the value from local calendar fields rather than converting through UTC.
+  // This avoids date shifts and inconsistent default rendering in iOS Safari.
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 export default function TimeEntryForm({ onSubmit, onCancel, saving, technicians, submitLabel, submissionStage = '', allowClearWithoutEntry = false }) {
