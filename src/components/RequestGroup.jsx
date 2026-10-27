@@ -28,6 +28,7 @@ function formatDate(value) {
 function RequestCard({
   request,
   active,
+  onExpandRequest,
   technicians,
   onClear,
   clearingId,
@@ -275,6 +276,7 @@ export default function RequestGroup({
                 <div className={collapseRequests ? 'request-collapsible-content' : undefined}>
                   <RequestCard
                     request={request}
+                    onExpandRequest={onExpandRequest}
                     active={mixedStatus ? request.status === 'open' : active}
                     technicians={technicians}
                     onClear={onClear}
@@ -344,6 +346,7 @@ export default function RequestGroup({
                   <article className="active-request-card" key={request.id}>
                     <RequestCard
                       request={request}
+                      onExpandRequest={onExpandRequest}
                       active={active}
                       technicians={technicians}
                       onClear={onClear}
