@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { auth, db } from '../firebase';
-import { APPS_SCRIPT_URL } from '../constants/appsScript';
 
 
 function readClientId(piano) {
@@ -87,10 +86,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     activeLocations.map((location) => [String(location.gazelleClientId), location.gazelleClientName || location.name]),
   ), [activeLocations]);
 
-  const requestIdRef = useRef('');
-  const refreshRequestRef = useRef(null);
-  const autoRefreshStartedRef = useRef(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState('');
 
   useEffect(() => {
@@ -107,23 +102,20 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     }
 
     let disposed = false;
-
     const loadCache = async () => {
       try {
         const [pianoSnapshot, metadataSnapshot] = await Promise.all([
           getDocs(collection(db, 'gazellePianosCache')),
           getDoc(doc(db, 'gazellePianoCacheMetadata', 'current')),
         ]);
-        if (disposed) return null;
+        if (disposed) return;
 
         const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : null;
         setLastRefreshed(metadata?.lastSuccessfulRefresh || '');
         const rows = pianoSnapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
-
         const activeRows = rows.filter(isActivePiano);
         const matching = activeRows.map((piano) => {
-          const clientId = readClientId(piano);
-          const clientName = activeClientNames.get(clientId);
+          const clientName = activeClientNames.get(readClientId(piano));
           return clientName ? normalizePiano(piano, clientName) : null;
         }).filter((piano) => piano && piano.id);
 
@@ -133,96 +125,23 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
             a.serialNumber.localeCompare(b.serialNumber)));
 
         if (rows.length && !activeRows.length) {
-          setError('The cached Gazelle records do not include any pianos with an explicit Active status. Refresh the data or check the piano status field.');
+          setError('The cached Gazelle records do not include any pianos with an explicit Active status. Check the piano status field.');
         } else if (activeRows.length && !matching.length) {
           setError('Cached active pianos could not be matched to an active linked location. Check the client associations in Settings.');
         } else if (!rows.length && metadata) {
-          setError('The Gazelle cache is empty even though a previous refresh was recorded. Try refreshing Gazelle data.');
+          setError('The Gazelle cache is empty even though a previous refresh was recorded. Contact the Service Team to refresh the cache.');
         } else {
           setError('');
         }
-        setLoading(false);
-        return { count: rows.length, hasMetadata: Boolean(metadata) };
       } catch (loadError) {
-        if (!disposed) {
-          setError(loadError.message || 'Unable to load cached Gazelle pianos from Firestore.');
-          setLoading(false);
-        }
-        return null;
+        if (!disposed) setError(loadError.message || 'Unable to load cached Gazelle pianos from Firestore.');
+      } finally {
+        if (!disposed) setLoading(false);
       }
     };
 
-    const sendRefresh = async () => {
-      if (disposed || refreshing) return;
-      setRefreshing(true);
-      setError('');
-      try {
-        const idToken = await auth.currentUser.getIdToken();
-        if (disposed) return;
-        const requestId = window.crypto?.randomUUID?.() || String(Date.now());
-        requestIdRef.current = requestId;
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = APPS_SCRIPT_URL;
-        form.target = 'gazellePianosBridgeFrame';
-        form.hidden = true;
-        [['action', 'refreshPianos'], ['requestId', requestId], ['idToken', idToken]].forEach(([field, value]) => {
-          const input = document.createElement('input');
-          input.type = 'hidden';
-          input.name = field;
-          input.value = value;
-          form.appendChild(input);
-        });
-        document.body.appendChild(form);
-        form.submit();
-        form.remove();
-      } catch (requestError) {
-        if (!disposed) {
-          setError(requestError.message || 'Unable to start the Gazelle refresh.');
-          setRefreshing(false);
-        }
-      }
-    };
-
-    refreshRequestRef.current = sendRefresh;
-
-    const handleMessage = async (event) => {
-      const fromBridge = event.origin.endsWith('.googleusercontent.com') &&
-        typeof event.data?.type === 'string' &&
-        event.data.type.startsWith('gazelle-bridge-');
-      if (!fromBridge || event.data.requestId !== requestIdRef.current || event.data.action !== 'refreshPianos') return;
-
-      if (event.data.type === 'gazelle-bridge-error') {
-        if (!disposed) {
-          setError(event.data.error || 'Unable to refresh Gazelle data.');
-          setRefreshing(false);
-        }
-        return;
-      }
-      if (event.data.type !== 'gazelle-bridge-result') return;
-
-      if (!disposed) {
-        setRefreshing(false);
-        setError('');
-        await loadCache();
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-
-    (async () => {
-      const cache = await loadCache();
-      if (!disposed && cache && cache.count === 0 && !cache.hasMetadata && !autoRefreshStartedRef.current) {
-        autoRefreshStartedRef.current = true;
-        sendRefresh();
-      }
-    })();
-
-    return () => {
-      disposed = true;
-      window.removeEventListener('message', handleMessage);
-      if (refreshRequestRef.current === sendRefresh) refreshRequestRef.current = null;
-    };
+    loadCache();
+    return () => { disposed = true; };
   }, [activeClientNames, locationsLoading]);
 
   const [locationFilter, setLocationFilter] = useState('');
@@ -333,7 +252,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         <p>No active locations are linked to Gazelle clients yet. Link a client and ensure the location is active in Settings.</p>
       )}
       {loading && !locationsLoading && <p>Loading cached Gazelle pianos...</p>}
-      {refreshing && <p className="gazelle-cache-status" role="status">Refreshing piano records from Gazelle. The existing cache remains available until the refresh finishes.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {!loading && !error && activeClientNames.size > 0 && pianos.length === 0 && (
         <p>No Gazelle pianos were found for clients linked to active locations.</p>
@@ -376,7 +294,6 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
           Service Team member to confirm or update the list.
         </p>
       </aside>
-      <iframe title="Gazelle pianos data bridge" name="gazellePianosBridgeFrame" hidden />
     </main>
   );
 }
