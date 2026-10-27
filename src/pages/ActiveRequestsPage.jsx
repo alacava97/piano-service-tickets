@@ -5,6 +5,7 @@ import {
   clearTicket,
   deleteTicket,
   getTickets,
+  getTicketHistory,
   logTicketTime,
   reopenTicket,
   updateTicket,
@@ -61,6 +62,21 @@ export default function ActiveRequestsPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  async function loadRequestHistory(ticketId) {
+    const current = tickets.find((item) => item.id === ticketId);
+    if (!current || current.historyLoaded || current.historyLoading) return;
+    setTickets((items) => items.map((item) => item.id === ticketId ? { ...item, historyLoading: true } : item));
+    try {
+      const history = await getTicketHistory(ticketId);
+      setTickets((items) => items.map((item) => item.id === ticketId
+        ? { ...item, ...history, historyLoaded: true, historyLoading: false }
+        : item));
+    } catch (historyError) {
+      setTickets((items) => items.map((item) => item.id === ticketId ? { ...item, historyLoading: false } : item));
+      setError(historyError.message || 'Unable to load request history.');
+    }
+  }
 
   async function clearRequest(ticketId, entry) {
     setError('');
@@ -377,6 +393,7 @@ export default function ActiveRequestsPage() {
               deletingId={deletingId}
               technicians={technicians}
               serviceTypeSettings={serviceTypeSettings}
+              onExpandRequest={loadRequestHistory}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -419,6 +436,7 @@ export default function ActiveRequestsPage() {
               deletingId={deletingId}
               technicians={technicians}
               serviceTypeSettings={serviceTypeSettings}
+              onExpandRequest={loadRequestHistory}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -449,6 +467,7 @@ export default function ActiveRequestsPage() {
               deletingId={deletingId}
               technicians={technicians}
               serviceTypeSettings={serviceTypeSettings}
+              onExpandRequest={loadRequestHistory}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
@@ -479,6 +498,7 @@ export default function ActiveRequestsPage() {
               deletingId={deletingId}
               technicians={technicians}
               serviceTypeSettings={serviceTypeSettings}
+              onExpandRequest={loadRequestHistory}
               onLogTime={logTime}
               loggingId={loggingId}
               onReopen={reopenRequest}
