@@ -5,7 +5,7 @@ import RequestGroup from '../components/RequestGroup';
 import { getActiveTechnicians } from '../services/technicians';
 import { getServiceRequestEmailRecipients, notifyServiceRequestActivity } from '../services/messaging';
 import { syncTicketWorkLogs } from '../services/requestActions';
-import { deletePiano, getPianos, updatePiano } from '../services/pianos';
+import { deletePiano, getPianoById, getPianos, updatePiano } from '../services/pianos';
 import {
   addTicketUpdate,
   clearTicket,
@@ -64,9 +64,15 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   useEffect(() => {
     let cancelled = false;
 
-    getPianos()
+    const pianoLoad = externalPiano
+      ? Promise.resolve([externalPiano])
+      : pianoId
+        ? getPianoById(pianoId).then((piano) => piano ? [piano] : [])
+        : getPianos();
+
+    pianoLoad
       .then((loadedPianos) => {
-        if (!cancelled) setPianos(externalPiano ? [...loadedPianos.filter((p) => p.id !== externalPiano.id), externalPiano] : loadedPianos);
+        if (!cancelled) setPianos(loadedPianos);
       })
       .catch((loadError) => {
         if (!cancelled) setError(loadError.message || 'Unable to load piano records.');
@@ -103,7 +109,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       });
 
     return () => { cancelled = true; };
-  }, [externalPiano]);
+  }, [externalPiano, pianoId]);
 
   useEffect(() => {
     if (loading) return undefined;
