@@ -71,6 +71,38 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         if (!cancelled) setLoading(false);
       });
 
+    getActiveTechnicians()
+      .then((loadedTechnicians) => { if (!cancelled) setTechnicians(loadedTechnicians); })
+      .catch(() => { /* Request actions remain available if technician loading fails. */ });
+
+    // Fetch the shared settings document once rather than calling both
+    // getServiceTypes() and getServiceRequestSettings() separately.
+    getServiceRequestSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        const configuredTypes = Array.isArray(settings.serviceTypes) && settings.serviceTypes.length
+          ? settings.serviceTypes.map((item) => ({
+              name: String(item.name || ''),
+              category: ['Tech', 'Case', 'Other'].includes(item.category) ? item.category : 'Other',
+              isTuning: item.isTuning === true,
+              triggerMultiple: item.triggerMultiple === true || (item.triggerMultiple === undefined && Array.isArray(item.triggers) && item.triggers.length > 0),
+              triggers: Array.isArray(item.triggers) ? item.triggers.filter((name) => typeof name === 'string') : [],
+            })).filter((item) => item.name)
+          : [];
+        setServiceTypeSettings(configuredTypes);
+        if (Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
+          setDefaultDueDays(Number(settings.defaultDueDays));
+        }
+      })
+      .catch(() => {
+        // Keep the established defaults when settings are unavailable.
+      });
+
+    return () => { cancelled = true; };
+  }, [externalPiano]);
+
+  useEffect(() => {
+    let cancelled = false;
     const unsubscribeTickets = subscribeTickets(
       (loadedTickets) => {
         if (!cancelled) {
@@ -83,29 +115,12 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           setError(loadError.message || 'Unable to receive live service request updates.');
           setTicketsLoading(false);
         }
-      }
+      },
+      selectedPianoId
     );
 
-    getActiveTechnicians()
-      .then((loadedTechnicians) => { if (!cancelled) setTechnicians(loadedTechnicians); })
-      .catch(() => { /* Request actions remain available if technician loading fails. */ });
-
-    getServiceTypes()
-      .then((configuredTypes) => { if (!cancelled) setServiceTypeSettings(configuredTypes); })
-      .catch(() => { /* The form retains fallback types if settings are unavailable. */ });
-
-    getServiceRequestSettings()
-      .then((settings) => {
-        if (!cancelled && Number.isInteger(Number(settings.defaultDueDays)) && Number(settings.defaultDueDays) >= 0) {
-          setDefaultDueDays(Number(settings.defaultDueDays));
-        }
-      })
-      .catch(() => {
-        // Keep the established 14-day default when settings are unavailable.
-      });
-
     return () => { cancelled = true; unsubscribeTickets(); };
-  }, [externalPiano]);
+  }, [selectedPianoId]);
 
   const selectedPiano = pianos.find((piano) => piano.id === selectedPianoId);
   const pianoTickets = useMemo(
@@ -365,8 +380,11 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       const ticket = tickets.find((item) => item.id === ticketId);
       if (!ticket) throw new Error('Service request not found.');
       await updateTicket(ticket, updates, serviceTypeSettings);
-      const refreshed = await getTickets();
-      setTickets(refreshed);
+      // The live request subscription will also reconcile server state. Update
+      // this row immediately without rereading every request and history entry.
+      setTickets((current) => current.map((item) => item.id === ticketId
+        ? { ...item, ...updates }
+        : item));
       return true;
     } catch (actionError) {
       setError(actionError.message || 'Unable to update the service request.');
@@ -391,7 +409,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     const authenticatedUser = auth.currentUser;
     const submitterName = authenticatedUser?.displayName?.trim() || authenticatedUser?.email?.trim() || '';
     const submitterEmail = authenticatedUser?.email?.trim() || '';
-    const createdTicketIds = [];
+    const createdTicketsForNotification = [];
     setError('');
     setSuccess('');
     setSubmitting(true);
@@ -428,7 +446,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
             requestConfirmationEmail: form.requestConfirmationEmail,
             serviceTypeSettings,
           });
-          createdTicketIds.push(...createdTickets.map((item) => item.id));
+          createdTicketsForNotification.push(...createdTickets.filter((item) => !item.mergedIntoExisting));
         }
       } else if (context.existingTicket) {
         await addTicketUpdate(context.existingTicket.id, {
@@ -456,7 +474,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           requestConfirmationEmail: form.requestConfirmationEmail,
           serviceTypeSettings,
         });
-        createdTicketIds.push(...createdTickets.map((item) => item.id));
+        createdTicketsForNotification.push(...createdTickets.filter((item) => !item.mergedIntoExisting));
       }
 
       // The database write above is the success point. Do not keep the form
@@ -468,23 +486,16 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
           : 'Service request submitted successfully.');
 
-      // Live Firestore subscriptions normally update the list. Refresh in the
-      // background as a fallback, and never let a slow read hide a successful save.
-      getTickets()
-        .then((refreshedTickets) => {
-          setTickets(refreshedTickets);
-          return Promise.all(createdTicketIds.map((createdId) => {
-            const createdTicket = refreshedTickets.find((item) => item.id === createdId);
-            if (!createdTicket) return Promise.resolve();
-            return notifyServiceRequestActivity('created', {
-              ...createdTicket,
-              piano: createdTicket.piano || pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
-            }, technicians);
-          }));
-        })
-        .catch((refreshError) => {
-          console.warn('Service request saved, but the background list refresh failed.', refreshError);
-        });
+      // The live subscription updates the list; use the newly created request
+      // objects for notifications instead of rereading every request and history.
+      Promise.all(createdTicketsForNotification.map((createdTicket) =>
+        notifyServiceRequestActivity('created', {
+          ...createdTicket,
+          piano: pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
+        }, technicians)
+      )).catch((notificationError) => {
+        console.warn('Service request saved, but a notification failed.', notificationError);
+      });
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
