@@ -17,65 +17,29 @@ function mapSnapshot(snapshot) {
 }
 
 export async function getServiceRequestsWithDetails() {
-  const [pianoSnapshot, requestSnapshot, technicianSnapshot] = await Promise.all([
-    getDocs(collection(db, 'pianos')),
+  const [requestSnapshot, technicianSnapshot] = await Promise.all([
     getDocs(collection(db, 'serviceRequests')),
     getDocs(collection(db, 'technicians')),
   ]);
-
-  const pianos = mapSnapshot(pianoSnapshot);
-  let timeDocs = [];
-  let updateDocs = [];
-  try {
-    const [timeSnapshot, updateSnapshot] = await Promise.all([
-      getDocs(collectionGroup(db, 'timeEntries')),
-      getDocs(collectionGroup(db, 'updates')),
-    ]);
-    timeDocs = timeSnapshot.docs;
-    updateDocs = updateSnapshot.docs;
-  } catch (historyQueryError) {
-    // Only fall back for authorization rules that reject collection-group
-    // queries. Avoid multiplying a quota/network failure into many reads.
-    if (historyQueryError?.code !== 'permission-denied') throw historyQueryError;
-    const histories = await Promise.all(mapSnapshot(requestSnapshot).map(async (request) => {
-      const [timeSnapshot, updateSnapshot] = await Promise.all([
-        getDocs(collection(db, 'serviceRequests', request.id, 'timeEntries')),
-        getDocs(collection(db, 'serviceRequests', request.id, 'updates')),
-      ]);
-      return { timeDocs: timeSnapshot.docs, updateDocs: updateSnapshot.docs };
-    }));
-    histories.forEach((history) => {
-      timeDocs.push(...history.timeDocs);
-      updateDocs.push(...history.updateDocs);
-    });
-  }
-  const timeEntriesByRequest = new Map();
-  const updatesByRequest = new Map();
-
-  timeDocs.forEach((item) => {
-    const requestId = item.ref.parent.parent?.id;
-    if (!requestId) return;
-    if (!timeEntriesByRequest.has(requestId)) timeEntriesByRequest.set(requestId, []);
-    timeEntriesByRequest.get(requestId).push({ id: item.id, ...item.data() });
-  });
-  updateDocs.forEach((item) => {
-    const requestId = item.ref.parent.parent?.id;
-    if (!requestId) return;
-    if (!updatesByRequest.has(requestId)) updatesByRequest.set(requestId, []);
-    updatesByRequest.get(requestId).push({ id: item.id, ...item.data() });
-  });
-
   const requests = mapSnapshot(requestSnapshot).map((request) => ({
     ...request,
-    timeEntries: timeEntriesByRequest.get(request.id) || [],
-    updates: updatesByRequest.get(request.id) || [],
+    timeEntries: [],
+    updates: [],
+    historyLoaded: false,
   }));
-
   const technicians = mapSnapshot(technicianSnapshot)
     .filter((technician) => technician.active !== false)
     .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+  return { pianos: [], requests, technicians };
+}
 
-  return { pianos, requests, technicians };
+export async function getServiceRequestHistory(requestId) {
+  if (!requestId) return { timeEntries: [], updates: [] };
+  const [timeSnapshot, updateSnapshot] = await Promise.all([
+    getDocs(collection(db, 'serviceRequests', requestId, 'timeEntries')),
+    getDocs(collection(db, 'serviceRequests', requestId, 'updates')),
+  ]);
+  return { timeEntries: mapSnapshot(timeSnapshot), updates: mapSnapshot(updateSnapshot) };
 }
 
 export async function getServiceRequests() {
