@@ -392,7 +392,7 @@ function getPianos(firebaseIdToken) {
   return snapshot;
 }
 
-function fetchPianosFromGazelle_() {
+function fetchPianosFromGazelle_(linkedClientIds) {
   const accessToken = getGazelleAccessToken_();
 
   // Retry a complete snapshot if the connection's totalCount and unique IDs
@@ -522,13 +522,20 @@ function fetchPianosFromGazelle_() {
       ? pianos.length === allPianos.length
       : allPianos.length === totalCount);
     if (completeSnapshot) {
-      attachLastTunedDates_(pianos, accessToken);
+      const sourcePianos = pianos;
+      const linkedIds = Array.isArray(linkedClientIds) ? new Set(linkedClientIds.map(String)) : null;
+      const relevantPianos = linkedIds
+        ? sourcePianos.filter(function (piano) { return piano && piano.client && linkedIds.has(String(piano.client.id || '')); })
+        : sourcePianos;
+      // Service-history enrichment is expensive; only fetch it for pianos used
+      // by active app locations when this is a cache refresh.
+      attachLastTunedDates_(relevantPianos, accessToken);
       return {
         allPianos: {
-          totalCount: pianos.length,
+          totalCount: relevantPianos.length,
           sourceTotalCount: totalCount,
           pageInfo: { hasNextPage: false, endCursor: null },
-          nodes: pianos,
+          nodes: relevantPianos,
         },
       };
     }
@@ -634,9 +641,13 @@ function refreshGazellePianos(firebaseIdToken) {
     throw new Error('A Gazelle piano refresh is already running. Please wait and try again.');
   }
   try {
-    const snapshot = fetchPianosFromGazelle_();
+    const linkedClientIds = getLinkedGazelleClientIds_();
+    if (!linkedClientIds.length) {
+      return { success: true, count: 0, refreshedAt: new Date().toISOString(), message: 'No active app locations are linked to Gazelle clients.' };
+    }
+    const snapshot = fetchPianosFromGazelle_(linkedClientIds);
     const nodes = snapshot.allPianos.nodes;
-    writeGazellePianoCache_(nodes, snapshot.allPianos.sourceTotalCount);
+    writeGazellePianoCache_(nodes, snapshot.allPianos.sourceTotalCount, linkedClientIds);
     return {
       success: true,
       count: nodes.length,
@@ -655,9 +666,14 @@ function refreshGazellePianosScheduled() {
     return;
   }
   try {
-    const snapshot = fetchPianosFromGazelle_();
-    writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount);
-    console.log('Gazelle piano cache refreshed: ' + snapshot.allPianos.nodes.length + ' records.');
+    const linkedClientIds = getLinkedGazelleClientIds_();
+    if (!linkedClientIds.length) {
+      console.log('Skipping Gazelle cache refresh: no active app locations are linked to Gazelle clients.');
+      return;
+    }
+    const snapshot = fetchPianosFromGazelle_(linkedClientIds);
+    writeGazellePianoCache_(snapshot.allPianos.nodes, snapshot.allPianos.sourceTotalCount, linkedClientIds);
+    console.log('Gazelle piano cache refreshed: ' + snapshot.allPianos.nodes.length + ' linked-client records.');
   } finally {
     lock.releaseLock();
   }
@@ -678,7 +694,7 @@ function installDailyGazelleRefresh() {
 }
 
 /** Store each piano under its stable Gazelle ID using Firestore REST batch commits. */
-function writeGazellePianoCache_(pianos, sourceTotalCount) {
+function writeGazellePianoCache_(pianos, sourceTotalCount, linkedClientIds) {
   if (!Array.isArray(pianos) || !pianos.length) {
     throw new Error('Gazelle returned no piano records; the existing cache was left unchanged.');
   }
@@ -695,7 +711,9 @@ function writeGazellePianoCache_(pianos, sourceTotalCount) {
   const writes = [];
   // Listing documents already returns their fields. Reuse that response to
   // avoid rewriting thousands of unchanged piano records on every refresh.
-  const existingDocuments = firestoreListDocuments_(base, collectionName);
+  const existingDocuments = Array.isArray(linkedClientIds)
+    ? firestoreQueryDocumentsByClientIds_(base, collectionName, linkedClientIds)
+    : firestoreListDocuments_(base, collectionName);
   const existingById = {};
   existingDocuments.forEach(function (document) { existingById[document.id] = document.data; });
 
@@ -781,6 +799,49 @@ function readGazellePianoCache_() {
       nodes: nodes,
     },
   };
+}
+
+function getLinkedGazelleClientIds_() {
+  const projectId = requiredProperty_(PropertiesService.getScriptProperties(), 'FIRESTORE_PROJECT_ID');
+  const resourceBase = 'projects/' + projectId + '/databases/(default)/documents';
+  const base = 'https://firestore.googleapis.com/v1/' + resourceBase;
+  const locations = firestoreListDocuments_(base, 'locations');
+  return Array.from(new Set(locations.filter(function (item) {
+    return item.data && item.data.gazelleClientId && item.data.active !== false;
+  }).map(function (item) {
+    return String(item.data.gazelleClientId).trim();
+  }).filter(Boolean)));
+}
+
+/** Query only cached piano documents for clients linked to active app locations. */
+function firestoreQueryDocumentsByClientIds_(base, collectionName, clientIds) {
+  const documents = [];
+  const ids = Array.from(new Set((clientIds || []).map(String).filter(Boolean)));
+  for (let offset = 0; offset < ids.length; offset += 30) {
+    const values = ids.slice(offset, offset + 30).map(function (id) { return { stringValue: id }; });
+    const response = firestoreFetch_(base + ':runQuery', 'post', {
+      structuredQuery: {
+        from: [{ collectionId: collectionName }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'client.id' },
+            op: 'IN',
+            value: { arrayValue: { values: values } },
+          },
+        },
+      },
+    });
+    const result = JSON.parse(response.getContentText());
+    result.forEach(function (item) {
+      const document = item && item.document;
+      if (!document) return;
+      documents.push({
+        id: document.name.split('/').pop(),
+        data: firestoreDecodeFields_(document.fields || {}),
+      });
+    });
+  }
+  return documents;
 }
 
 function firestoreListDocuments_(base, collectionName) {
