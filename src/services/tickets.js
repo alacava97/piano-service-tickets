@@ -66,9 +66,9 @@ function normalizeCachedGazellePiano(ticketPianoId, gazelleId, data, locations) 
   };
 }
 
-export function subscribeTickets(onChange, onError = () => {}, selectedPianoId = '') {
+export function subscribeTickets(onChange, onError = () => {}, selectedPianoId = '', pianos = []) {
   let ticketData = new Map();
-  let pianoData = new Map();
+  const pianoData = new Map(pianos.map((piano) => [piano.id, piano]));
   const childUnsubscribes = new Map();
   const childData = new Map();
   let stopped = false;
@@ -91,11 +91,6 @@ export function subscribeTickets(onChange, onError = () => {}, selectedPianoId =
   };
 
   const selectedIds = new Set((Array.isArray(selectedPianoId) ? selectedPianoId : [selectedPianoId]).filter(Boolean));
-
-  const unsubPianos = onSnapshot(collection(db, 'pianos'), (snapshot) => {
-    pianoData = new Map(snapshot.docs.map((item) => [item.id, { id: item.id, ...item.data() }]));
-    emit();
-  }, onError);
 
   const unsubRequests = onSnapshot(collection(db, 'serviceRequests'), (snapshot) => {
     const ticketDocs = snapshot.docs;
@@ -139,7 +134,6 @@ export function subscribeTickets(onChange, onError = () => {}, selectedPianoId =
 
   return () => {
     stopped = true;
-    unsubPianos();
     unsubRequests();
     childUnsubscribes.forEach((unsubscribes) => unsubscribes.forEach((unsubscribe) => unsubscribe()));
     childUnsubscribes.clear();
