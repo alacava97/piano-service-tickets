@@ -214,9 +214,15 @@ export default function ActiveRequestsPage() {
         await Promise.all(nextNotes
           .filter((item) => {
             const previous = currentNotes.find((current) => current.id === item.id);
-            return previous && previous.note !== item.note;
+            return previous && (previous.note !== item.note || previous.dueDate !== item.dueDate);
           })
-          .map((item) => updateTicketUpdate(ticketId, item.id, item.note || '')));
+          .map((item) => {
+            const previous = currentNotes.find((current) => current.id === item.id);
+            return updateTicketUpdate(ticketId, item.id, {
+              ...(previous.note !== item.note ? { note: item.note || '' } : {}),
+              ...(previous.dueDate !== item.dueDate ? { dueDate: item.dueDate || '' } : {}),
+            });
+          }));
       }
 
       setTickets((current) => current.map((item) =>
