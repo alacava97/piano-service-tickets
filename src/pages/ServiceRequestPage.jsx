@@ -761,7 +761,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           </button>
         </div>
       )}
-      {completedLoadError && <p className="error" role="alert">{completedLoadError}</p>
+      {completedLoadError && <p className="error" role="alert">{completedLoadError}</p>}
       {!ticketsLoading && requestPianoId && hasMoreCompleted && (
         <div className="completed-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
