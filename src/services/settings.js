@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, documentId } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, setDoc, where, writeBatch, documentId, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { defaultServiceTypeSettings } from '../constants/serviceTypes';
 
@@ -100,7 +100,8 @@ export async function locationHasServiceRequests(locationName) {
     const ids = pianoIds.slice(offset, offset + 30);
     const requests = await getDocs(query(
       collection(db, 'serviceRequests'),
-      where('pianoId', 'in', ids)
+      where('pianoId', 'in', ids),
+      limit(1)
     ));
     if (!requests.empty) return true;
   }
