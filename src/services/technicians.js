@@ -1,17 +1,21 @@
 import { addDoc, collection, doc, getDocs, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 
+const REFERENCE_CACHE_TTL_MS = 5 * 60 * 1000;
 let activeTechniciansCache = null;
+let activeTechniciansLoadedAt = 0;
 let activeTechniciansPromise = null;
 
 function invalidateTechniciansCache() {
   activeTechniciansCache = null;
+  activeTechniciansLoadedAt = 0;
   activeTechniciansPromise = null;
 }
 
 export async function getActiveTechnicians({ forceRefresh = false } = {}) {
   if (forceRefresh) invalidateTechniciansCache();
-  if (activeTechniciansCache) return activeTechniciansCache.map((item) => ({ ...item }));
+  if (activeTechniciansCache && Date.now() - activeTechniciansLoadedAt < REFERENCE_CACHE_TTL_MS) return activeTechniciansCache.map((item) => ({ ...item }));
+  if (activeTechniciansCache) invalidateTechniciansCache();
   if (!activeTechniciansPromise) {
     activeTechniciansPromise = getDocs(collection(db, 'technicians'))
       .then((snapshot) => snapshot.docs
@@ -20,6 +24,7 @@ export async function getActiveTechnicians({ forceRefresh = false } = {}) {
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))))
       .then((items) => {
         activeTechniciansCache = items;
+        activeTechniciansLoadedAt = Date.now();
         return items;
       })
       .catch((error) => {
