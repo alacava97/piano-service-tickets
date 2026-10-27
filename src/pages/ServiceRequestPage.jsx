@@ -494,8 +494,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     <main className="app">
       <header className="page-header">
         {(pianoId || externalPiano) && <a href={externalPiano ? '/gazelle-pianos' : '/pianos'} className="back-to-pianos-link" onClick={(event) => { event.preventDefault(); onNavigate?.(externalPiano ? '/gazelle-pianos' : '/pianos'); }}>← Back to {externalPiano ? 'Gazelle Pianos' : 'Pianos'}</a>}
-        <h1>{pianoId ? 'Piano Service History' : 'Service Requests'}</h1>
-        <p>{pianoId ? 'Piano record and complete service-request history.' : 'Select a piano to view its complete service-request history or submit a new request.'}</p>
+        <h1>{(pianoId || externalPiano) && selectedPiano
+          ? [selectedPiano.make, selectedPiano.model, selectedPiano.serialNumber ? `S/N ${selectedPiano.serialNumber}` : ''].filter(Boolean).join(' ') || 'Selected piano'
+          : 'Service Requests'}</h1>
+        {!pianoId && !externalPiano && <p>Select a piano to view its complete service-request history or submit a new request.</p>}
       </header>
 
       {!pianoId && <section className="service-request-form" aria-labelledby="piano-select-heading">
@@ -533,8 +535,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         <section className="request-history-section">
           <div className="request-section-header piano-detail-header">
             <div>
-              <h2>{[selectedPiano.make, selectedPiano.model].filter(Boolean).join(' ') || 'Selected piano'}</h2>
-              <p>Serial number: {selectedPiano.serialNumber || '—'} · Location: {selectedPiano.location || '—'}</p>
+              <p>Location: {selectedPiano.location || '—'}</p>
             </div>
             <div className="piano-detail-actions">
               <button type="button" className="submit-button" onClick={() => { setShowForm((visible) => !visible); setError(''); setSuccess(''); }} disabled={loading}>{showForm ? 'Cancel request' : 'New request'}</button>
