@@ -1502,7 +1502,6 @@ textarea:focus-visible {
   gap: 8px 20px;
 }
 
-
 /* Collapsible request rows in due-date view */
 .request-collapsible-card {
   overflow: hidden;
@@ -1695,7 +1694,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Mobile layout safeguards: keep dense desktop grids usable on narrow screens. */
 @media (max-width: 760px) {
   .request-filters {
@@ -1824,7 +1822,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Simple text navigation link on the piano detail page. */
 .back-to-pianos-link {
   display: inline-flex;
@@ -1840,7 +1837,6 @@ textarea:focus-visible {
 .back-to-pianos-link:hover {
   text-decoration: underline;
 }
-
 
 /* Searchable Gazelle client picker in Settings → Locations */
 .gazelle-client-field {
@@ -1884,7 +1880,6 @@ textarea:focus-visible {
 .settings-client-selection {
   margin-top: 6px;
 }
-
 
 /* Gazelle client autocomplete */
 .gazelle-client-field {
@@ -1999,7 +1994,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Gazelle Pianos page */
 .piano-record-actions {
   display: flex;
@@ -2049,7 +2043,6 @@ textarea:focus-visible {
   outline: 2px solid var(--text-soft);
   outline-offset: 2px;
 }
-
 
 .piano-record-actions .piano-search {
   width: 100%;
@@ -2106,47 +2099,9 @@ textarea:focus-visible {
 
 .gazelle-piano-filters select:hover {
   border-color: #888;
-}
-
-.gazelle-piano-list {
-  gap: 10px;
-}
-
-.gazelle-piano-list .piano-card {
+}.gazelle-piano-list .piano-card {
   min-width: 0;
-  padding: 20px;
-  border-color: #e0e4e8;
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 3%);
   transition: border-color .15s ease, box-shadow .15s ease;
-}
-
-.gazelle-piano-list .piano-card:hover {
-  border-color: #c8ced5;
-  box-shadow: 0 3px 10px rgb(16 24 40 / 5%);
-}
-
-.gazelle-piano-list .piano-card-details {
-  grid-template-columns: minmax(100px, .8fr) minmax(100px, .9fr) minmax(120px, 1fr) minmax(150px, 1.3fr);
-  gap: 20px;
-}
-
-.gazelle-piano-list .piano-card-details span {
-  margin-bottom: 6px;
-  color: #737b86;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .025em;
-  text-transform: uppercase;
-}
-
-.gazelle-piano-list .piano-card-details strong {
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.gazelle-piano-list .piano-card-details div:last-child strong {
-  font-weight: 500;
 }
 
 @media (max-width: 760px) {
@@ -2154,11 +2109,6 @@ textarea:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
     padding: 14px;
-  }
-
-  .gazelle-piano-list .piano-card-details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
   }
 }
 
@@ -2189,26 +2139,7 @@ textarea:focus-visible {
   .gazelle-piano-filters select {
     min-height: 44px;
   }
-
-  .gazelle-piano-list {
-    gap: 10px;
-  }
-
-  .gazelle-piano-list .piano-card {
-    padding: 16px;
-  }
-
-  .gazelle-piano-list .piano-card-details {
-    gap: 14px 12px;
-  }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .gazelle-piano-list .piano-card {
-    transition: none;
-  }
-}
-
 
 /* Compact Gazelle piano panels: keep all six fields on one desktop row. */
 .gazelle-piano-list {
@@ -2367,7 +2298,6 @@ textarea:focus-visible {
     gap: 12px 8px;
   }
 }
-
 
 /* Service type settings */
 .settings-section--due-date,
@@ -2614,7 +2544,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Gazelle piano list help */
 .gazelle-piano-list-help {
   margin-top: 24px;
@@ -2640,7 +2569,6 @@ textarea:focus-visible {
   text-underline-offset: 2px;
   overflow-wrap: anywhere;
 }
-
 
 /* Service request submission progress */
 .submission-progress {
@@ -2672,7 +2600,6 @@ textarea:focus-visible {
     animation-duration: 2s;
   }
 }
-
 
 /* Logged-hours history */
 .request-history-time-list {
@@ -2809,7 +2736,6 @@ textarea:focus-visible {
   }
 }
 
-
 .request-note-actions {
   display: flex;
   align-items: center;
@@ -2899,4 +2825,12 @@ textarea:focus-visible {
   align-self: center;
   color: var(--text-soft);
   font-size: 14px;
+}
+
+
+/* Respect reduced-motion preferences after all Gazelle card styles. */
+@media (prefers-reduced-motion: reduce) {
+  .gazelle-piano-list .piano-card {
+    transition: none;
+  }
 }
