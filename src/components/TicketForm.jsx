@@ -187,7 +187,7 @@ export default function TicketForm({
           <p>{(() => {
             const piano = pianos.find((item) => item.id === form.pianoId);
             return piano
-              ? [[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `S/N ${piano.serialNumber}` : '', piano.location].filter(Boolean).join(' · ')
+              ? [[piano.make, piano.model].filter(Boolean).join(' '), piano.serialNumber ? `— ${piano.serialNumber}` : '', piano.location].filter(Boolean).join(' · ')
               : 'Selected piano';
           })()}</p>
         ) : (
