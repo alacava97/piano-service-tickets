@@ -8,7 +8,7 @@ import { APPS_SCRIPT_URL } from '../constants/appsScript';
  * readable. A no-cors fetch silently hides server-side errors and made this
  * integration impossible to diagnose from the app.
  */
-function postToAppsScript(fields) {
+function postToAppsScript(fields, operationLabel = 'Apps Script request') {
   return new Promise((resolve, reject) => {
     const requestId = fields.requestId;
     const iframe = document.createElement('iframe');
@@ -53,13 +53,31 @@ function postToAppsScript(fields) {
       }
     };
     const timeout = setTimeout(() => {
-      finish(reject, new Error('Apps Script did not respond to the email notification within 25 seconds. Check the deployed web-app version and Apps Script execution log.'));
+      finish(reject, new Error(`Apps Script did not respond to the ${operationLabel.toLowerCase()} within 25 seconds. Check the deployed web-app version and Apps Script execution log.`));
     }, 25000);
 
     window.addEventListener('message', handleMessage);
     document.body.append(iframe, form);
     form.submit();
   });
+}
+
+/**
+ * Resolve notification eligibility in one place so callers can avoid invoking
+ * Apps Script when no email is actually requested.
+ */
+export function getServiceRequestEmailRecipients(eventType, ticket, technicians = []) {
+  const recipients = technicians
+    .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
+    .map((technician) => String(technician.email || '').trim())
+    .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
+
+  const submitterEmail = String(ticket?.submitterEmail || '').trim();
+  const submitterEligible = eventType === 'cleared' &&
+    ticket?.requestConfirmationEmail === true &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submitterEmail);
+
+  return { recipients, submitterEligible, hasRecipients: recipients.length > 0 || submitterEligible };
 }
 
 /**
@@ -75,19 +93,10 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       return { sent: false, recipientCount: 0, reason };
     }
 
-    const recipients = technicians
-      .filter((technician) => technician.active !== false && technician.receiveRequestEmails === true)
-      .map((technician) => String(technician.email || '').trim())
-      .filter((email) => /^[^\s@]+@msteinert\.com$/i.test(email));
-
     // Avoid calling Apps Script at all when this event has no eligible recipients.
-    // Technician emails require an explicit opt-in; a submitter email is only
-    // eligible for a cleared request when they explicitly requested confirmation.
-    const submitterEmail = String(ticket.submitterEmail || '').trim();
-    const submitterEligible = eventType === 'cleared' &&
-      ticket.requestConfirmationEmail === true &&
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(submitterEmail);
-    if (recipients.length === 0 && !submitterEligible) {
+    const { recipients, submitterEligible, hasRecipients } =
+      getServiceRequestEmailRecipients(eventType, ticket, technicians);
+    if (!hasRecipients) {
       const reason = 'No eligible email recipients; notification skipped.';
       console.info('Service request email notification skipped:', {
         eventType,
@@ -127,7 +136,7 @@ export async function notifyServiceRequestActivity(eventType, ticket, technician
       requestId,
       idToken,
       notification: JSON.stringify(notification),
-    });
+    }, 'Email notification');
 
     if (!result.sent) {
       console.warn('Apps Script processed the service request notification but sent no email.', {
