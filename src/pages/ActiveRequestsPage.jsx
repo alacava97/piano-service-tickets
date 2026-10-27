@@ -4,7 +4,7 @@ import RequestGroup from '../components/RequestGroup';
 import {
   clearTicket,
   deleteTicket,
-  getOpenTickets,
+  getOpenTicketsPage,
   getCompletedTicketsPage,
   getTicketHistory,
   logTicketTime,
@@ -32,6 +32,10 @@ export default function ActiveRequestsPage() {
   const [viewMode, setViewMode] = useState('dueDate');
   const [defaultDueDays, setDefaultDueDays] = useState(14);
   const [serviceTypeSettings, setServiceTypeSettings] = useState(defaultServiceTypeSettings);
+  const [openCursor, setOpenCursor] = useState(null);
+  const [hasMoreOpen, setHasMoreOpen] = useState(true);
+  const [loadingOpen, setLoadingOpen] = useState(false);
+  const [openLoadError, setOpenLoadError] = useState('');
   const [completedCursor, setCompletedCursor] = useState(null);
   const [hasMoreCompleted, setHasMoreCompleted] = useState(true);
   const [loadingCompleted, setLoadingCompleted] = useState(false);
@@ -57,9 +61,11 @@ export default function ActiveRequestsPage() {
   }, []);
 
   useEffect(() => {
-    Promise.all([getOpenTickets(), getActiveTechnicians()])
-      .then(([loadedTickets, loadedTechnicians]) => {
-        setTickets(loadedTickets);
+    Promise.all([getOpenTicketsPage({ pageSize: 100 }), getActiveTechnicians()])
+      .then(([page, loadedTechnicians]) => {
+        setTickets(page.tickets);
+        setOpenCursor(page.cursor);
+        setHasMoreOpen(page.hasMore);
         setTechnicians(loadedTechnicians);
       })
       .catch((requestError) => {
@@ -67,6 +73,26 @@ export default function ActiveRequestsPage() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  async function loadMoreOpen() {
+    if (loadingOpen || !hasMoreOpen) return;
+    setLoadingOpen(true);
+    setOpenLoadError('');
+    try {
+      const page = await getOpenTicketsPage({ cursor: openCursor, pageSize: 100 });
+      setTickets((current) => {
+        const byId = new Map(current.map((ticket) => [ticket.id, ticket]));
+        page.tickets.forEach((ticket) => byId.set(ticket.id, { ...byId.get(ticket.id), ...ticket }));
+        return [...byId.values()];
+      });
+      setOpenCursor(page.cursor);
+      setHasMoreOpen(page.hasMore);
+    } catch (loadError) {
+      setOpenLoadError(loadError.message || 'Unable to load more active requests.');
+    } finally {
+      setLoadingOpen(false);
+    }
+  }
 
   async function loadMoreCompleted() {
     if (loadingCompleted || !hasMoreCompleted) return;
@@ -530,6 +556,18 @@ export default function ActiveRequestsPage() {
             />
           </div>
         </section>
+      )}
+
+      {openLoadError && <p className="error">{openLoadError}</p>}
+      {!loading && !error && hasMoreOpen && (
+        <div className="active-requests-load-more">
+          <button type="button" className="clear-request-button" onClick={loadMoreOpen} disabled={loadingOpen}>
+            {loadingOpen ? 'Loading active requests…' : 'Load more active requests'}
+          </button>
+        </div>
+      )}
+      {!loading && !error && !hasMoreOpen && activeTickets.length > 0 && (
+        <p>All active requests have been loaded.</p>
       )}
 
       {completedLoadError && <p className="error">{completedLoadError}</p>}
