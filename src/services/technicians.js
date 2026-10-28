@@ -35,6 +35,19 @@ export async function getActiveTechnicians({ forceRefresh = false } = {}) {
   return (await activeTechniciansPromise).map((item) => ({ ...item }));
 }
 
+export async function getInactiveTechnicians({ forceRefresh = false } = {}) {
+  const snapshot = await getDocs(collection(db, 'technicians'));
+  return snapshot.docs
+    .map((item) => ({ id: item.id, ...item.data() }))
+    .filter((technician) => technician.active === false)
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+}
+
+export async function reactivateTechnician(technicianId) {
+  await updateDoc(doc(db, 'technicians', technicianId), { active: true });
+  invalidateTechniciansCache();
+}
+
 export async function createTechnician(name, email, receiveRequestEmails = false) {
   const document = await addDoc(collection(db, 'technicians'), {
     name,
