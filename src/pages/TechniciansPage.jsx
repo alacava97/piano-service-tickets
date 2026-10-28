@@ -174,16 +174,6 @@ export default function TechniciansPage() {
       <section className="technician-section">
         <div className="technician-section-header">
           <h2>Technicians</h2>
-          <button
-            type="button"
-            className="inactive-technicians-toggle"
-            aria-expanded={showInactive}
-            onClick={toggleInactiveTechnicians}
-            disabled={loadingInactive}
-          >
-            <span>{loadingInactive ? 'Loading inactive technicians…' : showInactive ? 'Hide inactive technicians' : 'View inactive technicians'}</span>
-            {!loadingInactive && <span className="inactive-technicians-toggle-icon" aria-hidden="true">{showInactive ? '−' : '+'}</span>}
-          </button>
         </div>
         {loading && <p>Loading technicians...</p>}
         {error && <p className="error">{error}</p>}
@@ -267,6 +257,19 @@ export default function TechniciansPage() {
             ))}
           </div>
         )}
+
+        <div className="inactive-technicians-control">
+          <button
+            type="button"
+            className="inactive-technicians-toggle"
+            aria-expanded={showInactive}
+            onClick={toggleInactiveTechnicians}
+            disabled={loadingInactive}
+          >
+            <span>{loadingInactive ? 'Loading inactive technicians…' : showInactive ? 'Hide inactive technicians' : 'View inactive technicians'}</span>
+            {!loadingInactive && <span className="inactive-technicians-toggle-icon" aria-hidden="true">{showInactive ? '−' : '+'}</span>}
+          </button>
+        </div>
 
         {showInactive && (
           <div className="inactive-technicians-section">
