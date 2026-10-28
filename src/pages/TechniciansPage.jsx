@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react';
-import { createTechnician, deactivateTechnician, getActiveTechnicians, updateTechnician } from '../services/technicians';
+import { createTechnician, deactivateTechnician, getActiveTechnicians, getInactiveTechnicians, reactivateTechnician, updateTechnician } from '../services/technicians';
 
 export default function TechniciansPage() {
   const [technicians, setTechnicians] = useState([]);
+  const [inactiveTechnicians, setInactiveTechnicians] = useState([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [loadingInactive, setLoadingInactive] = useState(false);
+  const [reactivatingId, setReactivatingId] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', receiveRequestEmails: false });
@@ -17,6 +21,37 @@ export default function TechniciansPage() {
       .catch((requestError) => setError(requestError.message || 'Unable to load technicians.'))
       .finally(() => setLoading(false));
   }, []);
+
+  async function toggleInactiveTechnicians() {
+    const shouldShow = !showInactive;
+    setShowInactive(shouldShow);
+    if (!shouldShow) return;
+
+    setLoadingInactive(true);
+    setError('');
+    try {
+      setInactiveTechnicians(await getInactiveTechnicians());
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to load inactive technicians.');
+    } finally {
+      setLoadingInactive(false);
+    }
+  }
+
+  async function handleReactivateTechnician(technician) {
+    setError('');
+    setReactivatingId(technician.id);
+    try {
+      await reactivateTechnician(technician.id);
+      setInactiveTechnicians((current) => current.filter((item) => item.id !== technician.id));
+      setTechnicians((current) => [...current, { ...technician, active: true }]
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))));
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to reactivate the technician.');
+    } finally {
+      setReactivatingId('');
+    }
+  }
 
   function updateTechnicianField(event) {
     const { name, value, type, checked } = event.target;
@@ -137,7 +172,17 @@ export default function TechniciansPage() {
       </section>
 
       <section className="technician-section">
-        <h2>Technicians</h2>
+        <div className="technician-section-header">
+          <h2>Technicians</h2>
+          <button
+            type="button"
+            className="clear-request-button"
+            onClick={toggleInactiveTechnicians}
+            disabled={loadingInactive}
+          >
+            {loadingInactive ? 'Loading...' : showInactive ? 'Hide inactive technicians' : 'Show inactive technicians'}
+          </button>
+        </div>
         {loading && <p>Loading technicians...</p>}
         {error && <p className="error">{error}</p>}
         {!loading && !error && !technicians.length && <p>No active technicians.</p>}
@@ -218,6 +263,40 @@ export default function TechniciansPage() {
                 )}
               </article>
             ))}
+          </div>
+        )}
+
+        {showInactive && (
+          <div className="inactive-technicians-section">
+            <h3>Inactive Technicians</h3>
+            {loadingInactive && <p>Loading inactive technicians...</p>}
+            {!loadingInactive && inactiveTechnicians.length === 0 && (
+              <p>No inactive technicians found.</p>
+            )}
+            {!loadingInactive && inactiveTechnicians.length > 0 && (
+              <div className="technician-list">
+                {inactiveTechnicians.map((technician) => (
+                  <article className="technician-card" key={technician.id}>
+                    <div className="technician-card-main">
+                      <div className="technician-identity">
+                        <strong>{technician.name || 'Unnamed technician'}</strong>
+                        {technician.email && <a href={`mailto:${technician.email}`}>{technician.email}</a>}
+                      </div>
+                    </div>
+                    <div className="technician-actions">
+                      <button
+                        type="button"
+                        className="submit-button"
+                        onClick={() => handleReactivateTechnician(technician)}
+                        disabled={reactivatingId === technician.id}
+                      >
+                        {reactivatingId === technician.id ? 'Reactivating...' : 'Reactivate'}
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>
