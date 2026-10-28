@@ -176,11 +176,13 @@ export default function TechniciansPage() {
           <h2>Technicians</h2>
           <button
             type="button"
-            className="clear-request-button"
+            className="inactive-technicians-toggle"
+            aria-expanded={showInactive}
             onClick={toggleInactiveTechnicians}
             disabled={loadingInactive}
           >
-            {loadingInactive ? 'Loading...' : showInactive ? 'Hide inactive technicians' : 'Show inactive technicians'}
+            <span>{loadingInactive ? 'Loading inactive technicians…' : showInactive ? 'Hide inactive technicians' : 'View inactive technicians'}</span>
+            {!loadingInactive && <span className="inactive-technicians-toggle-icon" aria-hidden="true">{showInactive ? '−' : '+'}</span>}
           </button>
         </div>
         {loading && <p>Loading technicians...</p>}
