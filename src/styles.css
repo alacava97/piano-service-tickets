@@ -2914,3 +2914,93 @@ textarea:focus-visible {
   }
 }
 
+
+
+/* Inactive technicians: keep the secondary action quiet and aligned with the section title. */
+.technician-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.technician-section-header h2 {
+  margin: 0;
+}
+
+.inactive-technicians-toggle {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 1px solid var(--border-light, #dfe3e8);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft, #5f6b7a);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.inactive-technicians-toggle:hover:not(:disabled) {
+  border-color: var(--border, #cbd2da);
+  background: var(--surface-muted, #f7f8fa);
+  color: var(--text, #253044);
+}
+
+.inactive-technicians-toggle:focus-visible {
+  outline: 2px solid var(--primary, #245fc7);
+  outline-offset: 2px;
+}
+
+.inactive-technicians-toggle:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.inactive-technicians-toggle-icon {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: var(--surface-muted, #f1f3f5);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.inactive-technicians-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light, #e2e6eb);
+}
+
+.inactive-technicians-section h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .technician-section-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .inactive-technicians-toggle {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .inactive-technicians-section {
+    margin-top: 18px;
+    padding-top: 14px;
+  }
+}
