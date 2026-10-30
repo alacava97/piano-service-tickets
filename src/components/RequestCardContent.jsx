@@ -120,8 +120,15 @@ export default function RequestCardContent({ request, active, showOverview = fal
   });
   const totalHours = timeEntries.reduce((sum, entry) => sum + Number(entry.hours || 0), 0);
 
+  const requestType = request.serviceType === 'Other' && request.otherServiceType
+    ? request.otherServiceType
+    : request.serviceType || 'Service request';
+
   return (
     <div className="request-card-content">
+      <dl className="request-summary request-meta-summary">
+        <div><dt>Request type</dt><dd>{requestType}</dd></div>
+      </dl>
       {showOverview && (
         <dl className="request-history-details">
           <div><dt>Due date</dt><dd>{formatDate(request.dueDate)}</dd></div>
