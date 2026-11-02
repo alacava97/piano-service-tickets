@@ -8,7 +8,7 @@ export default function Navigation({ path, onNavigate }) {
 
   const email = auth.currentUser?.email?.trim().toLowerCase() || '';
   const canRefreshGazelle = auth.currentUser?.emailVerified &&
-    ['service@msteinert.com', 'alexl@msteinert.com'].includes(email);
+    ['service@msteinert.com'].includes(email);
 
   const links = [
     ['/active-requests', 'Service Requests'],
