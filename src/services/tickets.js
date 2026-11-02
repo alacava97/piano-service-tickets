@@ -192,13 +192,19 @@ export async function getOpenTicketsForPiano(pianoId) {
   return mapSnapshot(snapshot);
 }
 
-export async function addTicketUpdate(ticketId, { dueDate, note, submitterName }) {
-  await addDoc(collection(db, 'serviceRequests', ticketId, 'updates'), {
+export async function addTicketUpdate(ticketId, { dueDate, note, submitterName, submitterEmail }) {
+  const update = {
     dueDate,
     note,
     submitterName: submitterName?.trim() || '',
+    submitterEmail: submitterEmail?.trim() || '',
+    createdAt: new Date(),
+  };
+  const updateRef = await addDoc(collection(db, 'serviceRequests', ticketId, 'updates'), {
+    ...update,
     createdAt: serverTimestamp(),
   });
+  return { ...update, id: updateRef.id };
 }
 
 export async function createTickets({
