@@ -25,8 +25,26 @@ function formatDate(value) {
     : '—';
 }
 
+function getDefaultDueDate(dueDate, createdAt, defaultDueDays) {
+  if (dueDate) return dueDate;
+  const submitted = typeof createdAt?.toDate === 'function'
+    ? createdAt.toDate()
+    : createdAt instanceof Date
+      ? createdAt
+      : createdAt ? new Date(createdAt) : null;
+  if (!submitted || Number.isNaN(submitted.getTime())) return '';
+  const due = new Date(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
+  due.setDate(due.getDate() + Math.max(0, Number(defaultDueDays) || 0));
+  return [
+    due.getFullYear(),
+    String(due.getMonth() + 1).padStart(2, '0'),
+    String(due.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 function RequestCard({
   request,
+  defaultDueDays = 14,
   active,
   onExpandRequest,
   technicians,
@@ -111,6 +129,7 @@ function RequestCard({
           technicians={technicians}
           onUpdate={onUpdate}
           updating={updatingId === request.id}
+          defaultDueDays={defaultDueDays}
         />
       </div>
 
@@ -188,6 +207,7 @@ export default function RequestGroup({
   mixedStatus = false,
   collapseRequests = false,
   serviceTypeSettings = [],
+  defaultDueDays = 14,
   onExpandRequest,
 }) {
   const [expandedPianoId, setExpandedPianoId] = useState('');
@@ -205,8 +225,8 @@ export default function RequestGroup({
     });
 
     groups.forEach((items) => items.sort((a, b) => {
-      const dueDateA = String(a.effectiveDueDate || a.dueDate || '9999-12-31');
-      const dueDateB = String(b.effectiveDueDate || b.dueDate || '9999-12-31');
+      const dueDateA = String(a.effectiveDueDate || getDefaultDueDate(a.dueDate, a.createdAt, defaultDueDays) || '9999-12-31');
+      const dueDateB = String(b.effectiveDueDate || getDefaultDueDate(b.dueDate, b.createdAt, defaultDueDays) || '9999-12-31');
       const dueDateDifference = dueDateA.localeCompare(dueDateB);
       if (dueDateDifference) return dueDateDifference;
 
@@ -216,7 +236,7 @@ export default function RequestGroup({
     }));
 
     return groups;
-  }, [tickets, active]);
+  }, [tickets, active, defaultDueDays]);
 
   const pianoRows = useMemo(() => (
     Array.from(requestsByPiano.entries())
@@ -263,7 +283,7 @@ export default function RequestGroup({
                     </span>
                     <span className="request-collapsible-service">{requestType}</span>
                     <span className="request-collapsible-due-date">
-                      Due {formatDate(request.effectiveDueDate || request.dueDate)}
+                      Due {formatDate(request.effectiveDueDate || getDefaultDueDate(request.dueDate, request.createdAt, defaultDueDays))}
                     </span>
                   </span>
                   <span className="request-collapsible-toggle">
@@ -276,6 +296,7 @@ export default function RequestGroup({
                 <div className={collapseRequests ? 'request-collapsible-content' : undefined}>
                   <RequestCard
                     request={request}
+                    defaultDueDays={defaultDueDays}
                     onExpandRequest={onExpandRequest}
                     active={mixedStatus ? request.status === 'open' : active}
                     technicians={technicians}
@@ -346,6 +367,7 @@ export default function RequestGroup({
                   <article className="active-request-card" key={request.id}>
                     <RequestCard
                       request={request}
+                      defaultDueDays={defaultDueDays}
                       onExpandRequest={onExpandRequest}
                       active={active}
                       technicians={technicians}
