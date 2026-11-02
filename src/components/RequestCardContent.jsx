@@ -64,7 +64,24 @@ function formatDateInput(value) {
   ].join('-');
 }
 
-export default function RequestCardContent({ request, active, showOverview = false, technicians = [], onUpdate, updating = false }) {
+function getDefaultDueDate(dueDate, createdAt, defaultDueDays) {
+  if (dueDate) return dueDate;
+  const submitted = typeof createdAt?.toDate === 'function'
+    ? createdAt.toDate()
+    : createdAt instanceof Date
+      ? createdAt
+      : createdAt ? new Date(createdAt) : null;
+  if (!submitted || Number.isNaN(submitted.getTime())) return '';
+  const due = new Date(submitted.getFullYear(), submitted.getMonth(), submitted.getDate());
+  due.setDate(due.getDate() + Math.max(0, Number(defaultDueDays) || 0));
+  return [
+    due.getFullYear(),
+    String(due.getMonth() + 1).padStart(2, '0'),
+    String(due.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+export default function RequestCardContent({ request, active, showOverview = false, technicians = [], onUpdate, updating = false, defaultDueDays = 14 }) {
   const [copiedEntryId, setCopiedEntryId] = useState('');
   const [editingNoteId, setEditingNoteId] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
@@ -97,14 +114,14 @@ export default function RequestCardContent({ request, active, showOverview = fal
   const entries = [
     {
       id: 'original',
-      dueDate: request.dueDate,
+      dueDate: getDefaultDueDate(request.dueDate, request.createdAt, defaultDueDays),
       createdAt: request.createdAt,
       note: request.notes,
       submitterName: request.submitterName,
     },
     ...(request.updates || []).map((update) => ({
       id: update.id,
-      dueDate: update.dueDate,
+      dueDate: getDefaultDueDate(update.dueDate, update.createdAt, defaultDueDays),
       createdAt: update.createdAt,
       note: update.note,
       submitterName: update.submitterName,
@@ -131,7 +148,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
       </dl>
       {showOverview && (
         <dl className="request-history-details">
-          <div><dt>Due date</dt><dd>{formatDate(request.dueDate)}</dd></div>
+          <div><dt>Due date</dt><dd>{formatDate(getDefaultDueDate(request.dueDate, request.createdAt, defaultDueDays))}</dd></div>
           <div><dt>Priority</dt><dd>{request.priority ?? '—'}</dd></div>
           {request.clearedAt && <div><dt>Completed</dt><dd>{formatDate(request.clearedAt)}</dd></div>}
         </dl>
