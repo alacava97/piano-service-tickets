@@ -796,6 +796,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
                       pianos={pianos}
                       serviceTypeSettings={serviceTypeSettings}
                       tickets={group.items}
+                      defaultDueDays={defaultDueDays}
                       groupByPiano={false}
                       collapseRequests
                       active={group.key === 'active'}
