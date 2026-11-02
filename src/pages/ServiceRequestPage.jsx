@@ -137,7 +137,16 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     getOpenTicketsPage({ pageSize: 100, pianoIds })
       .then((page) => {
         if (!cancelled) {
-          setTickets(page.tickets);
+          // The initial read can finish after a request is submitted. Merge its
+          // snapshot with current state so it cannot erase a newly added request.
+          setTickets((current) => {
+            const merged = new Map(page.tickets.map((ticket) => [ticket.id, ticket]));
+            current.forEach((ticket) => {
+              if (!merged.has(ticket.id)) merged.set(ticket.id, ticket);
+              else merged.set(ticket.id, { ...merged.get(ticket.id), ...ticket });
+            });
+            return [...merged.values()];
+          });
           setActiveCursor(page.cursor);
           setHasMoreActive(page.hasMore);
         }
