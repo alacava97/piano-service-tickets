@@ -13,6 +13,7 @@ import {
   deleteTicket,
   getOpenTicketsPage,
   getCompletedTicketsPage,
+  getTicketHistory,
   logTicketTime,
   reopenTicket,
   updateTicket,
@@ -58,6 +59,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
   const [updatingId, setUpdatingId] = useState('');
   const [deletingId, setDeletingId] = useState('');
   const [loggingId, setLoggingId] = useState('');
+  const [historyLoadingIds, setHistoryLoadingIds] = useState(() => new Set());
 
   useEffect(() => {
     setSelectedPianoId(externalPiano?.id || pianoId);
@@ -149,6 +151,26 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
     return () => { cancelled = true; };
   }, [loading, requestPianoId, externalPiano?.gazelleId]);
+
+  async function expandRequest(requestId) {
+    const request = tickets.find((item) => item.id === requestId);
+    if (!request || request.historyLoaded || historyLoadingIds.has(requestId)) return;
+    setHistoryLoadingIds((current) => new Set(current).add(requestId));
+    try {
+      const history = await getTicketHistory(requestId);
+      setTickets((current) => current.map((item) => item.id === requestId
+        ? { ...item, ...history, historyLoaded: true }
+        : item));
+    } catch (historyError) {
+      setError(historyError.message || 'Unable to load request details.');
+    } finally {
+      setHistoryLoadingIds((current) => {
+        const next = new Set(current);
+        next.delete(requestId);
+        return next;
+      });
+    }
+  }
 
   async function loadMoreActive() {
     if (loadingMoreActive || !hasMoreActive || !requestPianoId) return;
@@ -479,6 +501,8 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
     const submitterName = authenticatedUser?.displayName?.trim() || authenticatedUser?.email?.trim() || '';
     const submitterEmail = authenticatedUser?.email?.trim() || '';
     const createdTicketsForNotification = [];
+    const submittedTickets = [];
+    const submittedUpdates = [];
     setError('');
     setSuccess('');
     setSubmitting(true);
@@ -489,11 +513,16 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           ? context.existingGeneratedTickets
           : [context.existingGeneratedTicket];
 
-        await Promise.all(matchingRequests.map((ticket) => addTicketUpdate(ticket.id, {
+        const addedUpdates = await Promise.all(matchingRequests.map((ticket) => addTicketUpdate(ticket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
           submitterName,
+          submitterEmail,
         })));
+        matchingRequests.forEach((ticket, index) => submittedUpdates.push({
+          ticketId: ticket.id,
+          update: addedUpdates[index],
+        }));
 
         // A trigger can contain several service types. Preserve existing active
         // requests by appending an update, while creating any triggered types
@@ -515,14 +544,18 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
             requestConfirmationEmail: form.requestConfirmationEmail,
             serviceTypeSettings,
           });
-          createdTicketsForNotification.push(...createdTickets.filter((item) => !item.mergedIntoExisting));
+          const newlyCreated = createdTickets.filter((item) => !item.mergedIntoExisting);
+          createdTicketsForNotification.push(...newlyCreated);
+          submittedTickets.push(...newlyCreated);
         }
       } else if (context.existingTicket) {
-        await addTicketUpdate(context.existingTicket.id, {
+        const addedUpdate = await addTicketUpdate(context.existingTicket.id, {
           dueDate: form.dueDate || '',
           note: form.notes.trim(),
           submitterName,
+          submitterEmail,
         });
+        submittedUpdates.push({ ticketId: context.existingTicket.id, update: addedUpdate });
       } else {
         const date = new Date();
         date.setDate(date.getDate() + context.defaultDueDays);
@@ -543,11 +576,34 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           requestConfirmationEmail: form.requestConfirmationEmail,
           serviceTypeSettings,
         });
-        createdTicketsForNotification.push(...createdTickets.filter((item) => !item.mergedIntoExisting));
+        const newlyCreated = createdTickets.filter((item) => !item.mergedIntoExisting);
+        createdTicketsForNotification.push(...newlyCreated);
+        submittedTickets.push(...newlyCreated);
       }
 
       // The database write above is the success point. Do not keep the form
       // spinning while a separate list refresh or email bridge is slow.
+      setTickets((current) => {
+        const next = new Map(current.map((ticket) => [ticket.id, ticket]));
+        submittedTickets.forEach((ticket) => next.set(ticket.id, {
+          ...ticket,
+          piano: pianos.find((piano) => piano.id === ticket.pianoId) || externalPiano || null,
+          createdAt: new Date(),
+          timeEntries: [],
+          updates: [],
+          historyLoaded: true,
+        }));
+        submittedUpdates.forEach(({ ticketId, update }) => {
+          const ticket = next.get(ticketId);
+          if (ticket) next.set(ticketId, {
+            ...ticket,
+            updates: [...(ticket.updates || []), update],
+            historyLoaded: true,
+          });
+        });
+        return [...next.values()];
+      });
+
       setShowForm(false);
       setSuccess(context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
@@ -731,8 +787,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
                       pianos={pianos}
                       serviceTypeSettings={serviceTypeSettings}
                       tickets={group.items}
-                      expandAllWithoutPianoHeader
+                      groupByPiano={false}
+                      collapseRequests
                       active={group.key === 'active'}
+                      onExpandRequest={expandRequest}
                       onClear={clearRequest}
                       clearingId={clearingId}
                       actionStage={requestActionStage}
