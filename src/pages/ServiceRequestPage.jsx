@@ -598,7 +598,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
           if (ticket) next.set(ticketId, {
             ...ticket,
             updates: [...(ticket.updates || []), update],
-            historyLoaded: true,
+            historyLoaded: false,
           });
         });
         return [...next.values()];
