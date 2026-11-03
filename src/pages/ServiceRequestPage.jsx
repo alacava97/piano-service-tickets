@@ -597,6 +597,18 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         submittedTickets.forEach((ticket) => next.set(ticket.id, {
           ...ticket,
           piano: pianos.find((piano) => piano.id === ticket.pianoId) || externalPiano || null,
+          // createTickets returns a compact identifier record; preserve the
+          // submitted form fields in local state so the new card can render
+          // its notes and due date before the next Firestore read.
+          notes: form.notes.trim(),
+          dueDate: form.dueDate || (() => {
+            const date = new Date();
+            date.setDate(date.getDate() + (Number(context.defaultDueDays) || 0));
+            return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+          })(),
+          priority: Number(form.priority),
+          submitterName,
+          submitterEmail,
           createdAt: new Date(),
           timeEntries: [],
           updates: [],
