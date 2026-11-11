@@ -11,6 +11,21 @@ function AuthenticatedApp() {
   const { path, navigate } = useNavigation();
   const { locations, setLocations, loading: locationsLoading } = useLocations();
 
+  useEffect(() => {
+    const closeMenusOnOutsidePointer = (event) => {
+      document.querySelectorAll('.request-actions-menu[open]').forEach((menu) => {
+        if (!menu.contains(event.target)) {
+          menu.open = false;
+        }
+      });
+    };
+
+    document.addEventListener('pointerdown', closeMenusOnOutsidePointer);
+    return () => {
+      document.removeEventListener('pointerdown', closeMenusOnOutsidePointer);
+    };
+  }, []);
+
   return (
     <>
       <Navigation path={path} onNavigate={navigate} />
