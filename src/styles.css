@@ -2901,8 +2901,8 @@ textarea:focus-visible {
 
 .request-entry-actions {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   margin: 0;
 }
 
