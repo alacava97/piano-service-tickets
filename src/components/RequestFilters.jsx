@@ -49,7 +49,9 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
   }, [location, make, model, team, serviceType, onChange]);
 
   return (
-    <div className="request-filters">
+    <details className="request-filters-dropdown">
+      <summary className="request-filters-summary">Filters</summary>
+      <div className="request-filters">
       <div className="request-filter-view-mode" role="group" aria-label="Service request view">
         <button type="button" className={viewMode === 'dueDate' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'dueDate'} onClick={() => onViewModeChange('dueDate')}>Sort by Due Date</button>
         <button type="button" className={viewMode === 'piano' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'piano'} onClick={() => onViewModeChange('piano')}>Group by Piano</button>
@@ -69,20 +71,6 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
       </div>
 
       <div className="form-field">
-        <label htmlFor="request-filter-service-type">Service Type</label>
-        <select
-          id="request-filter-service-type"
-          value={serviceType}
-          onChange={(event) => setServiceType(event.target.value)}
-        >
-          <option value="">All service types</option>
-          {serviceTypes.map((item) => (
-            <option key={item} value={item}>{item}</option>
-          ))}
-        </select>
-      </div>
-
-      <div className="form-field">
         <label htmlFor="request-filter-location">Location</label>
         <select
           id="request-filter-location"
@@ -91,6 +79,20 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
         >
           <option value="">All locations</option>
           {locations.map((item) => (
+            <option key={item} value={item}>{item}</option>
+          ))}
+        </select>
+      </div>
+
+      <div className="form-field">
+        <label htmlFor="request-filter-service-type">Service Type</label>
+        <select
+          id="request-filter-service-type"
+          value={serviceType}
+          onChange={(event) => setServiceType(event.target.value)}
+        >
+          <option value="">All service types</option>
+          {serviceTypes.map((item) => (
             <option key={item} value={item}>{item}</option>
           ))}
         </select>
@@ -123,6 +125,7 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
           ))}
         </select>
       </div>
-    </div>
+      </div>
+    </details>
   );
 }
