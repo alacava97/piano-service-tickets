@@ -274,10 +274,12 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         return true;
       })
       .sort((a, b) => {
-        // Keep active requests first; within each group, show the earliest due date,
-        // then the lowest numeric priority.
+        // Keep active requests first. Completed requests are newest-completed first.
         const activeOrder = Number(b.status === 'open') - Number(a.status === 'open');
         if (activeOrder) return activeOrder;
+        if (a.status !== 'open' && b.status !== 'open') {
+          return timestamp(b.clearedAt) - timestamp(a.clearedAt);
+        }
         const dueDateA = String(a.dueDate || '9999-12-31');
         const dueDateB = String(b.dueDate || '9999-12-31');
         const dueDateOrder = dueDateA.localeCompare(dueDateB);
