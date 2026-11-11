@@ -3357,3 +3357,37 @@ textarea:focus-visible {
 .active-request-piano:has(.request-actions-menu[open]) {
   overflow: visible;
 }
+
+
+/* Compact request-type heading in the expanded request details panel. */
+.request-card-content {
+  gap: 10px;
+}
+
+.request-card-content > .request-meta-summary:first-child {
+  min-height: 0;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0;
+  text-align: left;
+}
+
+.request-card-content > .request-meta-summary:first-child > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+}
+
+.request-card-content > .request-meta-summary:first-child dt,
+.request-card-content > .request-meta-summary:first-child dd {
+  margin: 0;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .request-card-content > .request-meta-summary:first-child {
+    min-height: 0;
+  }
+}
