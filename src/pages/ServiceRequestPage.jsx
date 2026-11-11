@@ -737,49 +737,54 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
 
           {(pianoId || externalPiano) && (
           <section className="service-history-filters" aria-labelledby="service-history-filters-heading">
-            <h3 id="service-history-filters-heading">Filters</h3>
-            <div className="history-filter-grid">
-              <div className="form-field">
-                <label htmlFor="history-status-filter">Request status</label>
-                <select id="history-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                  <option value="all">All requests</option>
-                  <option value="active">Active only</option>
-                  <option value="closed">Completed / closed only</option>
-                </select>
+            <details className="service-history-filters-dropdown">
+              <summary className="request-filters-summary" id="service-history-filters-heading">
+                <span>Filters</span>
+                <span className="service-history-filter-count">{[statusFilter !== 'all', serviceTypeFilter !== 'all', dateFrom, dateTo, completedFrom, completedThrough].filter(Boolean).length ? `${[statusFilter !== 'all', serviceTypeFilter !== 'all', dateFrom, dateTo, completedFrom, completedThrough].filter(Boolean).length} active` : 'All requests'}</span>
+              </summary>
+              <div className="history-filter-grid">
+                <div className="form-field">
+                  <label htmlFor="history-status-filter">Request status</label>
+                  <select id="history-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                    <option value="all">All requests</option>
+                    <option value="active">Active only</option>
+                    <option value="closed">Completed / closed only</option>
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="history-type-filter">Service type</label>
+                  <select id="history-type-filter" value={serviceTypeFilter} onChange={(event) => setServiceTypeFilter(event.target.value)}>
+                    <option value="all">All service types</option>
+                    {serviceTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
+                  </select>
+                </div>
+                <div className="form-field">
+                  <label htmlFor="history-date-from">Submitted from</label>
+                  <input id="history-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="history-date-to">Submitted through</label>
+                  <input id="history-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="history-completed-from">Completed from</label>
+                  <input id="history-completed-from" type="date" max={completedThrough || undefined} value={completedFrom} onChange={(event) => setCompletedFrom(event.target.value)} />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="history-completed-through">Completed through</label>
+                  <input id="history-completed-through" type="date" min={completedFrom || undefined} value={completedThrough} onChange={(event) => setCompletedThrough(event.target.value)} />
+                </div>
               </div>
-              <div className="form-field">
-                <label htmlFor="history-type-filter">Service type</label>
-                <select id="history-type-filter" value={serviceTypeFilter} onChange={(event) => setServiceTypeFilter(event.target.value)}>
-                  <option value="all">All service types</option>
-                  {serviceTypeOptions.map((type) => <option key={type} value={type}>{type}</option>)}
-                </select>
+              <div className="history-filter-summary">
+                <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} loaded requests</p>
+                <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed loaded</p>
               </div>
-              <div className="form-field">
-                <label htmlFor="history-date-from">Submitted from</label>
-                <input id="history-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(event) => setDateFrom(event.target.value)} />
-              </div>
-              <div className="form-field">
-                <label htmlFor="history-date-to">Submitted through</label>
-                <input id="history-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(event) => setDateTo(event.target.value)} />
-              </div>
-              <div className="form-field">
-                <label htmlFor="history-completed-from">Completed from</label>
-                <input id="history-completed-from" type="date" max={completedThrough || undefined} value={completedFrom} onChange={(event) => setCompletedFrom(event.target.value)} />
-              </div>
-              <div className="form-field">
-                <label htmlFor="history-completed-through">Completed through</label>
-                <input id="history-completed-through" type="date" min={completedFrom || undefined} value={completedThrough} onChange={(event) => setCompletedThrough(event.target.value)} />
-              </div>
-            </div>
-            <div className="history-filter-summary">
-              <p className="history-filter-count">Showing {filteredTickets.length} of {pianoTickets.length} loaded requests</p>
-              <p className="history-active-count">{openTickets.length} active · {pianoTickets.length - openTickets.length} completed loaded</p>
-            </div>
-            {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
-              <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
-                Clear filters
-              </button>
-            )}
+              {(statusFilter !== 'all' || serviceTypeFilter !== 'all' || dateFrom || dateTo || completedFrom || completedThrough) && (
+                <button type="button" className="clear-request-button" onClick={() => { setStatusFilter('all'); setServiceTypeFilter('all'); setDateFrom(''); setDateTo(''); setCompletedFrom(''); setCompletedThrough(''); }}>
+                  Clear filters
+                </button>
+              )}
+            </details>
           </section>
           )}
 
