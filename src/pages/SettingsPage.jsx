@@ -458,10 +458,22 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                     <span className="settings-help">{item.category || 'Other'}{item.isTuning ? ' · Tuning' : ''}{item.triggerMultiple ? ` · Creates: ${(item.triggers || []).join(', ')}` : ''}</span>
                   </div>
                   <div className="settings-item-actions">
-                    <button type="button" className="clear-request-button" onClick={() => { setEditingServiceType(isEditing ? null : index); setServiceTypeError(''); }}>
-                      {isEditing ? 'Cancel edit' : 'Edit'}
-                    </button>
-                    <button type="button" className="clear-request-button" onClick={() => removeServiceType(index)} aria-label={`Remove ${item.name}`} disabled={serviceTypeSaving}>{serviceTypeSaving ? 'Saving…' : 'Remove'}</button>
+                    <details className="request-actions-menu">
+                      <summary aria-label={`More actions for ${item.name}`} title="More actions">
+                        <span aria-hidden="true">⋮</span>
+                      </summary>
+                      <div className="request-actions-menu-items" role="group" aria-label="Service type actions">
+                        <button type="button" className="request-actions-menu-item" onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          setEditingServiceType(isEditing ? null : index);
+                          setServiceTypeError('');
+                        }}>{isEditing ? 'Cancel edit' : 'Edit'}</button>
+                        <button type="button" className="request-actions-menu-item request-actions-menu-item--danger" onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          removeServiceType(index);
+                        }} aria-label={`Remove ${item.name}`} disabled={serviceTypeSaving}>{serviceTypeSaving ? 'Saving…' : 'Remove'}</button>
+                      </div>
+                    </details>
                   </div>
                 </div>
                 {isEditing && (
@@ -632,32 +644,28 @@ export default function SettingsPage({ locations, setLocations, loading }) {
                 </div>
 
                 <div className="settings-item-actions">
-                  <button
-                    type="button"
-                    className="clear-request-button"
-                    onClick={() => startEdit(location)}
-                  >
-                    Edit
-                  </button>
-
-                  {location.active === false ? (
-                    <button
-                      type="button"
-                      className="clear-request-button"
-                      onClick={() => enableLocation(location)}
-                    >
-                      Enable
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="clear-request-button"
-                      onClick={() => deleteLocation(location)}
-                      disabled={deletingId === location.id}
-                    >
-                      {deletingId === location.id ? 'Checking...' : 'Delete'}
-                    </button>
-                  )}
+                  <details className="request-actions-menu">
+                    <summary aria-label={`More actions for ${location.name}`} title="More actions">
+                      <span aria-hidden="true">⋮</span>
+                    </summary>
+                    <div className="request-actions-menu-items" role="group" aria-label="Location actions">
+                      <button type="button" className="request-actions-menu-item" onClick={(event) => {
+                        event.currentTarget.closest('details').open = false;
+                        startEdit(location);
+                      }}>Edit</button>
+                      {location.active === false ? (
+                        <button type="button" className="request-actions-menu-item" onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          enableLocation(location);
+                        }}>Enable</button>
+                      ) : (
+                        <button type="button" className="request-actions-menu-item request-actions-menu-item--danger" onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          deleteLocation(location);
+                        }} disabled={deletingId === location.id}>{deletingId === location.id ? 'Checking...' : 'Delete'}</button>
+                      )}
+                    </div>
+                  </details>
                 </div>
               </div>
             ))}
