@@ -1627,7 +1627,7 @@ textarea:focus-visible {
 }
 .request-history-entry {
   position: relative;
-  padding: 52px 12px 12px;
+  padding: 12px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-small);
   background: var(--surface-muted);
@@ -1639,6 +1639,7 @@ textarea:focus-visible {
 
 .request-history-entry > strong {
   display: block;
+  padding-right: 48px;
   margin-bottom: 8px;
 }
 .request-history-entry .request-history-details {
