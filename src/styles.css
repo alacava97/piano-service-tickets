@@ -3185,3 +3185,103 @@ textarea:focus-visible {
   background: transparent;
   box-shadow: none;
 }
+
+
+/* Keep the three settings/technician ellipsis menus anchored to the
+   upper-right corner of each item, independent of desktop/mobile layout. */
+.technician-card {
+  position: relative;
+  padding-right: 68px;
+}
+
+.technician-card-main {
+  min-width: 0;
+}
+
+.technician-card > .technician-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: block;
+  width: auto;
+  margin: 0;
+  z-index: 6;
+}
+
+.technician-card-main .technician-email-opt-in {
+  margin-left: 0;
+}
+
+.settings-item {
+  position: relative;
+  padding-right: 68px;
+}
+
+.settings-item > .settings-item-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: block;
+  width: auto;
+  margin: 0;
+  z-index: 6;
+}
+
+.settings-item > .settings-item-actions .request-actions-menu {
+  margin: 0;
+}
+
+.settings-service-type-row {
+  position: relative;
+  padding-right: 56px;
+}
+
+.settings-service-type-row > .settings-service-type-summary {
+  min-width: 0;
+}
+
+.settings-service-type-row > .settings-service-type-summary > .settings-item-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: block;
+  width: auto;
+  margin: 0;
+  z-index: 6;
+}
+
+.settings-service-type-row > .settings-service-type-summary .settings-service-type-summary-text {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .technician-card {
+    padding-right: 62px;
+  }
+
+  .technician-card > .technician-actions {
+    top: 8px;
+    right: 8px;
+    width: auto;
+  }
+
+  .settings-item {
+    padding-right: 62px;
+  }
+
+  .settings-item > .settings-item-actions {
+    top: 8px;
+    right: 8px;
+    width: auto;
+  }
+
+  .settings-service-type-row {
+    padding-right: 54px;
+  }
+
+  .settings-service-type-row > .settings-service-type-summary > .settings-item-actions {
+    top: 8px;
+    right: 8px;
+    width: auto;
+  }
+}
