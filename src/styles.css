@@ -3176,16 +3176,6 @@ textarea:focus-visible {
 }
 
 
-/* Gazelle filters now use the shared collapsible request-filter layout. */
-.gazelle-piano-filters {
-  display: block;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
 
 /* Keep the three settings/technician ellipsis menus anchored to the
    upper-right corner of each item, independent of desktop/mobile layout. */
