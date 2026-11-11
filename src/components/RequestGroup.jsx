@@ -134,54 +134,64 @@ function RequestCard({
       </div>
 
       <div className="request-card-actions">
-        {active && (
-          <>
-            <button
-              type="button"
-              className="clear-request-button"
-              disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => onDelete(request.id)}
-            >
-              {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
-            </button>
-            <button
-              type="button"
-              className="clear-request-button"
-              disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => setEditingRequestId(request.id)}
-            >
-              Edit Request
-            </button>
-            <button
-              type="button"
-              className="clear-request-button"
-              disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-              onClick={() => { onExpandRequest?.(request.id); setClearingRequestId(request.id); }}
-            >
-              Clear Request
-            </button>
-          </>
-        )}
-
-        {active ? (
-          <button
-            type="button"
-            className="clear-request-button"
-            disabled={clearingId === request.id || loggingId === request.id}
-            onClick={() => setLoggingRequestId(request.id)}
-          >
-            Log Hours
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="clear-request-button"
-            disabled={updatingId === request.id}
-            onClick={() => onReopen(request.id)}
-          >
-            Reopen Request
-          </button>
-        )}
+        <details className="request-actions-menu">
+          <summary aria-label="More request actions" title="More actions">
+            <span aria-hidden="true">⋮</span>
+          </summary>
+          <div className="request-actions-menu-items" role="group" aria-label="Request actions">
+            {active && (
+              <>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="request-actions-menu-item request-actions-menu-item--danger"
+                  disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; onDelete(request.id); }}
+                >
+                  {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="request-actions-menu-item"
+                  disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; setEditingRequestId(request.id); }}
+                >
+                  Edit Request
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="request-actions-menu-item"
+                  disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; onExpandRequest?.(request.id); setClearingRequestId(request.id); }}
+                >
+                  Clear Request
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="request-actions-menu-item"
+                  disabled={clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; setLoggingRequestId(request.id); }}
+                >
+                  Log Hours
+                </button>
+              </>
+            )}
+            {!active && (
+              <button
+                type="button"
+                role="menuitem"
+                className="request-actions-menu-item"
+                disabled={updatingId === request.id}
+                onClick={(event) => { event.currentTarget.closest('details').open = false; onReopen(request.id); }}
+              >
+                Reopen Request
+              </button>
+            )}
+          </div>
+        </details>
       </div>
     </>
   );
