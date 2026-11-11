@@ -2134,50 +2134,6 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px rgb(16 24 40 / 8%);
 }
 
-.gazelle-piano-filters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 3%);
-}
-
-.gazelle-piano-filters label {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.gazelle-piano-filters label > span {
-  color: var(--text-soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.gazelle-piano-filters select {
-  width: 100%;
-  min-width: 0;
-  min-height: 42px;
-  padding: 9px 34px 9px 11px;
-  border: 1px solid var(--input-border);
-  border-radius: 6px;
-  background-color: var(--surface);
-  color: var(--text);
-}
-
-.gazelle-piano-filters select:hover {
-  border-color: #888;
-}@media (max-width: 760px) {
-  .gazelle-piano-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    padding: 14px;
-  }
-}
 
 @media (max-width: 480px) {
   .piano-record-actions {
@@ -2197,15 +2153,6 @@ textarea:focus-visible {
     flex: 1 1 auto;
   }
 
-  .gazelle-piano-filters {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding: 14px;
-  }
-
-  .gazelle-piano-filters select {
-    min-height: 44px;
-  }
 }
 
 /* Compact Gazelle piano panels: keep all six fields on one desktop row. */
