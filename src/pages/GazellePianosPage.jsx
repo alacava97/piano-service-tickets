@@ -258,29 +258,39 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
             aria-label="Search Gazelle pianos"
           />
         </div>
-        <div className="gazelle-piano-filters">
-          <label>
-            <span>Filter by location</span>
-            <select value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}>
-              <option value="">All locations</option>
-              {filterOptions.locations.map((location) => <option key={location} value={location}>{location}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Filter by make</span>
-            <select value={makeFilter} onChange={(event) => setMakeFilter(event.target.value)}>
-              <option value="">All makes</option>
-              {filterOptions.makes.map((make) => <option key={make} value={make}>{make}</option>)}
-            </select>
-          </label>
-          <label>
-            <span>Filter by model</span>
-            <select value={modelFilter} onChange={(event) => setModelFilter(event.target.value)}>
-              <option value="">All models</option>
-              {filterOptions.models.map((model) => <option key={model} value={model}>{model}</option>)}
-            </select>
-          </label>
-        </div>
+        <details className="request-filters-dropdown gazelle-piano-filters">
+          <summary className="request-filters-summary">Filters</summary>
+          <div className="request-filters">
+            <div className="form-field">
+              <label htmlFor="gazelle-location-filter">Location</label>
+              <select id="gazelle-location-filter" value={locationFilter} onChange={(event) => setLocationFilter(event.target.value)}>
+                <option value="">All locations</option>
+                {filterOptions.locations.map((location) => <option key={location} value={location}>{location}</option>)}
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="gazelle-make-filter">Make</label>
+              <select id="gazelle-make-filter" value={makeFilter} onChange={(event) => setMakeFilter(event.target.value)}>
+                <option value="">All makes</option>
+                {filterOptions.makes.map((make) => <option key={make} value={make}>{make}</option>)}
+              </select>
+            </div>
+            <div className="form-field">
+              <label htmlFor="gazelle-model-filter">Model</label>
+              <select id="gazelle-model-filter" value={modelFilter} onChange={(event) => setModelFilter(event.target.value)}>
+                <option value="">All models</option>
+                {filterOptions.models.map((model) => <option key={model} value={model}>{model}</option>)}
+              </select>
+            </div>
+            {(locationFilter || makeFilter || modelFilter) && (
+              <button type="button" className="clear-request-button" onClick={() => {
+                setLocationFilter('');
+                setMakeFilter('');
+                setModelFilter('');
+              }}>Clear filters</button>
+            )}
+          </div>
+        </details>
         <div className="gazelle-piano-sort" role="group" aria-label="Sort pianos">
           <span>Sort by</span>
           <button type="button" className={sortBy === 'nextServiceDue' ? 'active' : ''} aria-pressed={sortBy === 'nextServiceDue'} onClick={() => cycleSort('nextServiceDue')}>Next service due{sortBy === 'nextServiceDue' && sortDirection ? (sortDirection === 'asc' ? ' ↑' : ' ↓') : ''}</button>
