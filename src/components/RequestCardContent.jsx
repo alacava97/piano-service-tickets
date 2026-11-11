@@ -233,7 +233,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
               <div className="request-note-actions">
                 {removingNoteId === entry.id ? (
                   <>
-                    <span className="request-note-remove-confirm">Remove this note?</span>
+                    <span className="request-note-remove-confirm">Remove this entry?</span>
                     <button type="button" className="clear-request-button" disabled={updating}
                       onClick={async () => {
                         if (entry.id === 'original') {
@@ -249,12 +249,28 @@ export default function RequestCardContent({ request, active, showOverview = fal
                       onClick={() => setRemovingNoteId('')}>Cancel</button>
                   </>
                 ) : (
-                  <>
-                    <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
-                      onClick={() => { setEditingNoteId(entry.id); setNoteDraft(entry.note || ''); setDueDateDraft(formatDateInput(entry.dueDate)); setRemovingNoteId(''); }}>Edit entry</button>
-                    <button type="button" className="clear-request-button" disabled={updating || editingNoteId !== ''}
-                      onClick={() => setRemovingNoteId(entry.id)}>Remove entry</button>
-                  </>
+                  <details className="request-actions-menu request-entry-actions-menu">
+                    <summary aria-label="More entry actions" title="More actions">
+                      <span aria-hidden="true">⋮</span>
+                    </summary>
+                    <div className="request-actions-menu-items" role="group" aria-label="Entry actions">
+                      <button type="button" role="menuitem" className="request-actions-menu-item"
+                        disabled={updating || editingNoteId !== ''}
+                        onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          setEditingNoteId(entry.id);
+                          setNoteDraft(entry.note || '');
+                          setDueDateDraft(formatDateInput(entry.dueDate));
+                          setRemovingNoteId('');
+                        }}>Edit entry</button>
+                      <button type="button" role="menuitem" className="request-actions-menu-item request-actions-menu-item--danger"
+                        disabled={updating || editingNoteId !== ''}
+                        onClick={(event) => {
+                          event.currentTarget.closest('details').open = false;
+                          setRemovingNoteId(entry.id);
+                        }}>Remove entry</button>
+                    </div>
+                  </details>
                 )}
               </div>
             )}
