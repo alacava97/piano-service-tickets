@@ -1154,14 +1154,6 @@ textarea:focus-visible {
     margin-bottom: 20px;
   }
 
-  .request-card-actions {
-    width: 100%;
-  }
-
-  .request-card-actions .clear-request-button {
-    width: 100%;
-  }
-
   .request-edit-actions {
     flex-direction: column-reverse;
   }
@@ -1640,7 +1632,10 @@ textarea:focus-visible {
   background: var(--surface-muted);
 }
 .request-history-entry + .request-history-entry,
-.request-history-time-entry + 
+.request-history-time-entry + .request-history-time-entry {
+  margin-top: 8px;
+}
+
 .request-history-entry > strong {
   display: block;
   margin-bottom: 8px;
@@ -1835,11 +1830,6 @@ textarea:focus-visible {
     flex-direction: column;
   }
 
-  .request-collapsible-content .request-card-actions {
-    width: 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
 }
 
 /* Mobile layout safeguards: keep dense desktop grids usable on narrow screens. */
@@ -1914,10 +1904,6 @@ textarea:focus-visible {
   .request-collapsible-content {
     gap: 16px;
     padding: 12px;
-  }
-
-  .request-collapsible-content .request-card-actions {
-    flex-direction: column;
   }
 
   .piano-detail-actions {
@@ -3063,8 +3049,9 @@ textarea:focus-visible {
 }
 
 
-/* Compact vertical-ellipsis menu for individual service request actions. */
-.request-card-actions {
+/* Keep the ellipsis menu anchored to the request card, never the viewport. */
+.active-request-card > .request-card-actions,
+.request-collapsible-content > .request-card-actions {
   position: absolute;
   top: 12px;
   right: 12px;
@@ -3072,6 +3059,11 @@ textarea:focus-visible {
   width: auto;
   flex-direction: row;
   align-items: flex-start;
+}
+
+.request-collapsible-content {
+  position: relative;
+  min-width: 0;
 }
 
 .request-actions-menu {
@@ -3173,8 +3165,9 @@ textarea:focus-visible {
 }
 
 
-/* Let the request action popover extend beyond the collapsible card. */
+/* Let request menus escape the card boundary without clipping. */
 .request-collapsible-card {
+  position: relative;
   overflow: visible;
 }
 
