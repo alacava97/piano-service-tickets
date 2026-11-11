@@ -478,8 +478,9 @@ textarea:focus-visible {
 
 .active-request-card-main {
   min-width: 0;
-  flex: 1;
-  padding-right: 48px;
+  width: 100%;
+  flex: 1 1 auto;
+  padding: 42px 0 0;
 }
 
 .active-request-card-heading {
