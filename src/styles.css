@@ -3109,3 +3109,21 @@ textarea:focus-visible {
     min-width: 190px;
   }
 }
+
+
+/* Let the request action popover extend beyond the collapsible card. */
+.request-collapsible-card {
+  overflow: visible;
+}
+
+.request-collapsible-card > .request-collapsible-header {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.request-collapsible-card:not(:has(.request-collapsible-content)) > .request-collapsible-header {
+  border-radius: var(--radius);
+}
+
+.request-collapsible-content {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
