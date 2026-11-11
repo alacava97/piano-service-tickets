@@ -465,6 +465,7 @@ textarea:focus-visible {
 }
 
 .active-request-card {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -478,6 +479,7 @@ textarea:focus-visible {
 .active-request-card-main {
   min-width: 0;
   flex: 1;
+  padding-right: 48px;
 }
 
 .active-request-card-heading {
@@ -1586,7 +1588,8 @@ textarea:focus-visible {
   font-size: 15px;
 }
 .request-history-entry {
-  padding: 12px;
+  position: relative;
+  padding: 52px 12px 12px;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-small);
   background: var(--surface-muted);
@@ -2876,6 +2879,17 @@ textarea:focus-visible {
   }
 }
 
+.request-entry-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+}
+
+.request-entry-actions .request-entry-actions-menu {
+  position: relative;
+}
+
 .request-note-remove-confirm {
   align-self: center;
   color: var(--text-soft);
@@ -3008,7 +3022,10 @@ textarea:focus-visible {
 
 /* Compact vertical-ellipsis menu for individual service request actions. */
 .request-card-actions {
-  position: relative;
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 6;
   align-items: flex-end;
 }
 
