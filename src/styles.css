@@ -3194,3 +3194,14 @@ textarea:focus-visible {
 .request-collapsible-content {
   border-radius: 0 0 var(--radius) var(--radius);
 }
+
+
+/* Gazelle filters now use the shared collapsible request-filter layout. */
+.gazelle-piano-filters {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
