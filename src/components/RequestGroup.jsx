@@ -234,7 +234,23 @@ export default function RequestGroup({
       groups.get(request.pianoId).push(request);
     });
 
+    const timestamp = (value) => {
+      if (typeof value?.toDate === 'function') return value.toDate().getTime();
+      const parsed = value ? new Date(value).getTime() : 0;
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+
     groups.forEach((items) => items.sort((a, b) => {
+      // In mixed lists, keep active requests first and order completed requests
+      // by most recently completed. Completed-only lists use the same date order.
+      if (mixedStatus) {
+        const activeDifference = Number(b.status === 'open') - Number(a.status === 'open');
+        if (activeDifference) return activeDifference;
+      }
+      if (mixedStatus ? a.status !== 'open' && b.status !== 'open' : !active) {
+        return timestamp(b.clearedAt) - timestamp(a.clearedAt);
+      }
+
       const dueDateA = String(a.effectiveDueDate || getDefaultDueDate(a.dueDate, a.createdAt, defaultDueDays) || '9999-12-31');
       const dueDateB = String(b.effectiveDueDate || getDefaultDueDate(b.dueDate, b.createdAt, defaultDueDays) || '9999-12-31');
       const dueDateDifference = dueDateA.localeCompare(dueDateB);
