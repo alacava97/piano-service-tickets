@@ -49,14 +49,14 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
   }, [location, make, model, team, serviceType, onChange]);
 
   return (
-    <details className="request-filters-dropdown">
-      <summary className="request-filters-summary">Filters</summary>
-      <div className="request-filters">
+    <div className="request-filter-controls">
       <div className="request-filter-view-mode" role="group" aria-label="Service request view">
         <button type="button" className={viewMode === 'dueDate' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'dueDate'} onClick={() => onViewModeChange('dueDate')}>Sort by Due Date</button>
         <button type="button" className={viewMode === 'piano' ? 'request-filter-view-button is-active' : 'request-filter-view-button'} aria-pressed={viewMode === 'piano'} onClick={() => onViewModeChange('piano')}>Group by Piano</button>
       </div>
-      <div className="form-field">
+    <details className="request-filters-dropdown">
+      <summary className="request-filters-summary">Filters</summary>
+      <div className="request-filters">      <div className="form-field">
         <label htmlFor="request-filter-team">Team</label>
         <select
           id="request-filter-team"
@@ -127,5 +127,6 @@ export default function RequestFilters({ pianos, tickets = [], onChange, viewMod
       </div>
       </div>
     </details>
+    </div>
   );
 }
