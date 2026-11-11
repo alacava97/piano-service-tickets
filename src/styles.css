@@ -472,6 +472,82 @@ textarea:focus-visible {
   background: var(--surface);
 }
 
+/* Request detail panel: one consistent, shrink-safe layout for metadata,
+   request entries, note editing and time history. */
+.request-card-content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text);
+}
+.request-card-content > .request-meta-summary,
+.request-card-content > .request-history-details {
+  min-width: 0;
+  margin: 0;
+}
+.request-card-content .request-summary,
+.request-card-content .request-history-details {
+  gap: 8px 20px;
+}
+.request-card-content .request-summary > div,
+.request-card-content .request-history-details > div {
+  min-width: 0;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.request-card-content .request-history-entries,
+.request-card-content .request-history-time-logs {
+  min-width: 0;
+  margin: 0;
+}
+.request-card-content .request-history-entries h4,
+.request-card-content .request-history-time-logs h4 {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.request-card-content .request-history-entry {
+  min-width: 0;
+  padding: 12px;
+}
+.request-card-content .request-history-entry > p {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-soft);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.request-card-content .request-history-details {
+  margin: 0 0 8px;
+}
+.request-card-content .request-note-edit-form,
+.request-card-content .request-note-edit-form > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.request-card-content .request-note-edit-form input,
+.request-card-content .request-note-edit-form textarea {
+  width: 100%;
+}
+.request-card-content .request-history-time-logs {
+  padding-top: 14px;
+  border-top: 1px solid var(--border-light);
+}
+@media (max-width: 640px) {
+  .request-card-content {
+    gap: 12px;
+  }
+  .request-card-content .request-summary,
+  .request-card-content .request-history-details {
+    gap: 7px 12px;
+  }
+}
+
 .active-request-card-main {
   width: 100%;
   min-width: 0;
@@ -1427,40 +1503,79 @@ textarea:focus-visible {
   outline-offset: 3px;
 }
 
-/* Compact, clearly labeled piano-history filters and piano detail editing */
+/* Piano service-history filters use the same collapsed dropdown pattern as
+   the main request filters. Min-width and border-box rules prevent native
+   date controls from widening the panel on narrow screens. */
 .service-history-filters {
+  min-width: 0;
   margin: 16px 0 20px;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface-muted);
 }
-.service-history-filters h3 {
-  margin: 0 0 12px;
-  font-size: 16px;
+.service-history-filters-dropdown {
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.service-history-filters-dropdown > .request-filters-summary {
+  min-height: 46px;
+}
+.service-history-filter-count {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 .history-filter-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px 12px;
+  gap: 12px;
+  padding: 14px;
+  border-top: 1px solid var(--border-light);
 }
 .service-history-filters .form-field {
   min-width: 0;
-  margin-bottom: 0;
+  margin: 0;
 }
 .service-history-filters .form-field label {
-  margin-bottom: 4px;
+  display: block;
+  margin-bottom: 5px;
   font-size: 13px;
 }
 .service-history-filters .form-field input,
 .service-history-filters .form-field select {
-  min-height: 36px;
-  padding: 7px 9px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
 }
-.history-filter-count {
-  margin: 10px 0 0;
+.service-history-filters input[type="date"] {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.history-filter-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0 14px 12px;
+}
+.history-filter-summary .history-filter-count,
+.history-active-count {
+  margin: 0;
   color: var(--text-muted);
   font-size: 13px;
+}
+.service-history-filters-dropdown > .clear-request-button {
+  margin: 0 14px 14px;
 }
 .piano-detail-header {
   display: flex;
@@ -1482,7 +1597,15 @@ textarea:focus-visible {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .piano-detail-edit-form .form-field {
+  min-width: 0;
   margin-bottom: 12px;
+}
+.piano-detail-edit-form input,
+.piano-detail-edit-form select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 @media (max-width: 760px) {
   .history-filter-grid {
@@ -1495,7 +1618,7 @@ textarea:focus-visible {
 @media (max-width: 480px) {
   .history-filter-grid,
   .piano-detail-edit-form .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .piano-detail-actions {
     width: 100%;
