@@ -3275,3 +3275,24 @@ textarea:focus-visible {
     width: auto;
   }
 }
+
+/* Bring the entire owning card above its siblings while an action menu is open.
+   Raising only the menu cannot escape a lower stacking context on the card. */
+.request-actions-menu[open] {
+  z-index: 30;
+}
+
+.active-request-piano:has(.request-actions-menu[open]),
+.active-request-card:has(.request-actions-menu[open]),
+.request-collapsible-card:has(.request-actions-menu[open]),
+.request-collapsible-content:has(.request-actions-menu[open]),
+.technician-card:has(.request-actions-menu[open]),
+.settings-item:has(.request-actions-menu[open]),
+.settings-service-type-row:has(.request-actions-menu[open]) {
+  position: relative;
+  z-index: 20;
+}
+
+.active-request-piano:has(.request-actions-menu[open]) {
+  overflow: visible;
+}
