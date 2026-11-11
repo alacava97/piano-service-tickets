@@ -250,16 +250,21 @@ export default function TechniciansPage() {
                       )}
                     </div>
                     <div className="technician-actions">
-                      <button type="button" className="clear-request-button" onClick={() => startEditing(technician)}>
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="clear-request-button"
-                        onClick={() => handleDeactivateTechnician(technician.id)}
-                      >
-                        Deactivate
-                      </button>
+                      <details className="request-actions-menu">
+                        <summary aria-label={`More actions for ${technician.name}`} title="More actions">
+                          <span aria-hidden="true">⋮</span>
+                        </summary>
+                        <div className="request-actions-menu-items" role="group" aria-label="Technician actions">
+                          <button type="button" className="request-actions-menu-item" onClick={(event) => {
+                            event.currentTarget.closest('details').open = false;
+                            startEditing(technician);
+                          }}>Edit</button>
+                          <button type="button" className="request-actions-menu-item request-actions-menu-item--danger" onClick={(event) => {
+                            event.currentTarget.closest('details').open = false;
+                            handleDeactivateTechnician(technician.id);
+                          }}>Deactivate</button>
+                        </div>
+                      </details>
                     </div>
                   </>
                 )}
@@ -287,14 +292,22 @@ export default function TechniciansPage() {
                       </div>
                     </div>
                     <div className="technician-actions">
-                      <button
-                        type="button"
-                        className="submit-button"
-                        onClick={() => handleReactivateTechnician(technician)}
-                        disabled={reactivatingId === technician.id}
-                      >
-                        {reactivatingId === technician.id ? 'Reactivating...' : 'Reactivate'}
-                      </button>
+                      <details className="request-actions-menu">
+                        <summary aria-label={`More actions for ${technician.name || 'technician'}`} title="More actions">
+                          <span aria-hidden="true">⋮</span>
+                        </summary>
+                        <div className="request-actions-menu-items" role="group" aria-label="Technician actions">
+                          <button
+                            type="button"
+                            className="request-actions-menu-item"
+                            onClick={(event) => {
+                              event.currentTarget.closest('details').open = false;
+                              handleReactivateTechnician(technician);
+                            }}
+                            disabled={reactivatingId === technician.id}
+                          >{reactivatingId === technician.id ? 'Reactivating...' : 'Reactivate'}</button>
+                        </div>
+                      </details>
                     </div>
                   </article>
                 ))}
