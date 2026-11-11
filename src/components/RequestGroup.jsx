@@ -271,10 +271,17 @@ export default function RequestGroup({
         pianoId,
         requests: pianoRequests,
       }))
-      .sort((a, b) =>
-        String(a.piano?.referenceId || a.pianoId)
-          .localeCompare(String(b.piano?.referenceId || b.pianoId))
-      )
+      .sort((a, b) => {
+        // Put pianos with the most requests first; use the piano reference as
+        // a stable, natural-sort tie-breaker.
+        const requestCountDifference = b.requests.length - a.requests.length;
+        if (requestCountDifference) return requestCountDifference;
+        return String(a.piano?.referenceId || a.pianoId)
+          .localeCompare(String(b.piano?.referenceId || b.pianoId), undefined, {
+            numeric: true,
+            sensitivity: 'base',
+          });
+      })
   ), [requestsByPiano]);
 
   if (!groupByPiano) {
