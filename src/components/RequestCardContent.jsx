@@ -230,7 +230,7 @@ export default function RequestCardContent({ request, active, showOverview = fal
               </form>
             ) : <p>{entry.note || 'No notes provided.'}</p>}
             {onUpdate && (
-              <div className="request-note-actions">
+              <div className="request-note-actions request-entry-actions">
                 {removingNoteId === entry.id ? (
                   <>
                     <span className="request-note-remove-confirm">Remove this entry?</span>
