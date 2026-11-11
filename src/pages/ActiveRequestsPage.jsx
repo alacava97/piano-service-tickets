@@ -458,7 +458,7 @@ export default function ActiveRequestsPage() {
           <header className="request-history-group-header">
             <div>
               <h2>Completed requests</h2>
-              <p>Completed work, sorted by due date</p>
+              <p>Completed work, newest completed first</p>
             </div>
             <span className="request-history-group-count">{clearedTickets.length}</span>
           </header>
@@ -466,11 +466,13 @@ export default function ActiveRequestsPage() {
             <RequestGroup
               pianos={pianos}
               tickets={[...clearedTickets].sort((a, b) => {
-                const dueA = a.dueDate ? new Date(a.dueDate).getTime() : Number.NEGATIVE_INFINITY;
-                const dueB = b.dueDate ? new Date(b.dueDate).getTime() : Number.NEGATIVE_INFINITY;
-                const validA = Number.isFinite(dueA) ? dueA : Number.NEGATIVE_INFINITY;
-                const validB = Number.isFinite(dueB) ? dueB : Number.NEGATIVE_INFINITY;
-                if (validA !== validB) return validB - validA;
+                const completedTimestamp = (value) => {
+                  if (typeof value?.toDate === 'function') return value.toDate().getTime();
+                  const parsed = value ? new Date(value).getTime() : 0;
+                  return Number.isFinite(parsed) ? parsed : 0;
+                };
+                const completedDifference = completedTimestamp(b.clearedAt) - completedTimestamp(a.clearedAt);
+                if (completedDifference) return completedDifference;
 
                 const serialA = String(a.piano?.serialNumber ?? a.piano?.serial ?? '').trim();
                 const serialB = String(b.piano?.serialNumber ?? b.piano?.serial ?? '').trim();
