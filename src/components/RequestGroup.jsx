@@ -144,20 +144,11 @@ function RequestCard({
                 <button
                   type="button"
                   role="menuitem"
-                  className="request-actions-menu-item request-actions-menu-item--danger"
-                  disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id}
-                  onClick={(event) => { event.currentTarget.closest('details').open = false; onDelete(request.id); }}
-                >
-                  {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
                   className="request-actions-menu-item"
-                  disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
-                  onClick={(event) => { event.currentTarget.closest('details').open = false; setEditingRequestId(request.id); }}
+                  disabled={clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; setLoggingRequestId(request.id); }}
                 >
-                  Edit Request
+                  Log Hours
                 </button>
                 <button
                   type="button"
@@ -172,10 +163,19 @@ function RequestCard({
                   type="button"
                   role="menuitem"
                   className="request-actions-menu-item"
-                  disabled={clearingId === request.id || loggingId === request.id}
-                  onClick={(event) => { event.currentTarget.closest('details').open = false; setLoggingRequestId(request.id); }}
+                  disabled={updatingId === request.id || clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; setEditingRequestId(request.id); }}
                 >
-                  Log Hours
+                  Edit Request
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="request-actions-menu-item request-actions-menu-item--danger"
+                  disabled={deletingId === request.id || clearingId === request.id || loggingId === request.id}
+                  onClick={(event) => { event.currentTarget.closest('details').open = false; onDelete(request.id); }}
+                >
+                  {deletingId === request.id ? 'Deleting...' : 'Delete Request'}
                 </button>
               </>
             )}
