@@ -1710,11 +1710,7 @@ textarea:focus-visible {
 }
 .request-collapsible-content {
   position: relative;
-  display: flex;
   min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
   padding: 18px;
   border-top: 1px solid var(--border-light);
   background: var(--surface-muted);
@@ -1819,10 +1815,6 @@ textarea:focus-visible {
     font-size: 20px;
   }
 
-  .request-collapsible-content {
-    flex-direction: column;
-  }
-
 }
 
 /* Mobile layout safeguards: keep dense desktop grids usable on narrow screens. */
@@ -1893,7 +1885,6 @@ textarea:focus-visible {
   }
 
   .request-collapsible-content {
-    gap: 16px;
     padding: 12px;
   }
 
