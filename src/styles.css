@@ -641,24 +641,35 @@ textarea:focus-visible {
 
 /* Filters */
 
-.request-filters-dropdown {
+.request-filter-controls {
+  display: grid;
+  gap: 12px;
   margin-bottom: 28px;
+}
+
+.request-filters-dropdown {
+  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
-  box-shadow: 0 1px 3px rgb(16 24 40 / 4%);
 }
 
 .request-filters-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  padding: 12px 18px;
+  min-height: 46px;
+  padding: 11px 16px;
   color: var(--text);
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
+  transition: background-color 0.15s ease;
+}
+
+.request-filters-summary:hover {
+  background: var(--surface-muted);
 }
 
 .request-filters-summary::-webkit-details-marker {
@@ -667,8 +678,13 @@ textarea:focus-visible {
 
 .request-filters-summary::after {
   content: "＋";
-  color: var(--text-soft);
-  font-size: 18px;
+  color: var(--text-muted);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.request-filters-dropdown[open] .request-filters-summary {
+  border-bottom: 1px solid var(--border-light);
 }
 
 .request-filters-dropdown[open] .request-filters-summary::after {
@@ -680,7 +696,7 @@ textarea:focus-visible {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: end;
   gap: 14px;
-  padding: 0 18px 18px;
+  padding: 16px;
 }
 
 .request-filters .form-field {
@@ -1745,15 +1761,13 @@ textarea:focus-visible {
 
 /* View selector is integrated with the request filters. */
 .request-filter-view-mode {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
   min-width: 0;
   width: 100%;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border-light);
+  width: fit-content;
 }
 
 .request-filter-view-label {
