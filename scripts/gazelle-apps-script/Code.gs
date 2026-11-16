@@ -39,6 +39,7 @@ function doPost(e) {
     let result;
     if (action === 'authorize') result = beginAuthorization(token);
     else if (action === 'status') result = getConnectionStatus(token);
+    else if (action === 'setAuthMode') result = setGazelleAuthMode_(token, params.mode);
     else if (action === 'pianos') result = getPianos(token);
     else if (action === 'refreshPianos') result = refreshGazellePianos(token);
     else if (action === 'clients') result = getClients(token);
@@ -358,10 +359,13 @@ function doGet(e) {
  * Firebase user's ID token. State is one-time and expires after 10 minutes.
  */
 function beginAuthorization(firebaseIdToken) {
-  requireAllowedUser_(firebaseIdToken);
+  const appUser = requireAllowedUser_(firebaseIdToken);
+  if (appUser.email !== 'service@msteinert.com') {
+    throw new Error('Only service@msteinert.com can authorize the Gazelle integration.');
+  }
 
   const state = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
-  CacheService.getScriptCache().put('gazelle_oauth_state_' + state, '1', 600);
+  CacheService.getScriptCache().put('gazelle_oauth_state_' + state, appUser.email, 600);
 
   const props = PropertiesService.getScriptProperties();
   const clientId = requiredProperty_(props, 'GAZELLE_APPLICATION_ID');
@@ -1014,17 +1018,27 @@ function getClients(firebaseIdToken) {
 }
 
 function getConnectionStatus(firebaseIdToken) {
-  requireAllowedUser_(firebaseIdToken);
-  try {
-    getGazelleAccessToken_();
-    const props = PropertiesService.getScriptProperties();
-    return {
-      connected: true,
-      expiresAt: Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0') || null,
-    };
-  } catch (error) {
-    return { connected: false, message: String(error && error.message || error) };
-  }
+  const appUser = requireAllowedUser_(firebaseIdToken);
+  const props = PropertiesService.getScriptProperties();
+  const legacyAvailable = Boolean(props.getProperty('GAZELLE_API_KEY') ||
+    props.getProperty('GAZELLE_API_TOKEN') || props.getProperty('GAZELLE_API_SECRET'));
+  const oauthConnected = Boolean(
+    props.getProperty('GAZELLE_OAUTH_AUTHORIZED_BY') === 'service@msteinert.com' &&
+    props.getProperty('GAZELLE_REFRESH_TOKEN')
+  );
+  const configuredMode = String(props.getProperty('GAZELLE_AUTH_MODE') || 'auto').toLowerCase();
+  const activeMode = configuredMode === 'auto'
+    ? (legacyAvailable ? 'api_key' : (oauthConnected ? 'oauth' : 'unconfigured'))
+    : configuredMode;
+  return {
+    connected: activeMode === 'api_key' ? legacyAvailable : (activeMode === 'oauth' && oauthConnected),
+    activeMode: activeMode,
+    legacyAvailable: legacyAvailable,
+    oauthConnected: oauthConnected,
+    oauthExpiresAt: Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0') || null,
+    oauthAuthorizedBy: oauthConnected ? 'service@msteinert.com' : null,
+    signedInAs: appUser.email,
+  };
 }
 
 function handleOAuthCallback_(params) {
@@ -1040,8 +1054,9 @@ function handleOAuthCallback_(params) {
 
   const cache = CacheService.getScriptCache();
   const cacheKey = 'gazelle_oauth_state_' + state;
-  if (cache.get(cacheKey) !== '1') {
-    return callbackPage_(false, 'This authorization request expired or was already used. Return to the app and try again.');
+  const initiatingUser = cache.get(cacheKey);
+  if (initiatingUser !== 'service@msteinert.com') {
+    return callbackPage_(false, 'This authorization request was not initiated by service@msteinert.com, has expired, or was already used. Return to Kayla’s super secret page and try again.');
   }
   cache.remove(cacheKey);
 
@@ -1071,34 +1086,63 @@ function handleOAuthCallback_(params) {
     if (status < 200 || status >= 300 || !tokens.access_token) {
       throw new Error(tokens.error_description || tokens.error || 'Token exchange failed (HTTP ' + status + ').');
     }
+    if (!tokens.refresh_token) {
+      throw new Error('Gazelle did not return a refresh token. The existing authentication has been left unchanged; contact Gazelle before switching.');
+    }
 
     const expirySeconds = Math.max(60, Number(tokens.expires_in || 2592000));
     props.setProperties({
       GAZELLE_ACCESS_TOKEN: tokens.access_token,
       GAZELLE_ACCESS_TOKEN_EXPIRES_AT: String(Date.now() + expirySeconds * 1000),
+      GAZELLE_REFRESH_TOKEN: tokens.refresh_token,
+      GAZELLE_OAUTH_AUTHORIZED_BY: 'service@msteinert.com',
+      GAZELLE_OAUTH_CONNECTED_AT: new Date().toISOString(),
     }, false);
-    if (tokens.refresh_token) {
-      props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
-    }
 
-    return callbackPage_(true, 'Gazelle authorization succeeded. You can close this window.');
+    return callbackPage_(true, 'Gazelle OAuth2 authorization succeeded for the service integration. You can close this window.');
   } catch (error) {
     console.error('Gazelle OAuth token exchange failed: ' + String(error && error.message || error));
     return callbackPage_(false, 'Gazelle token exchange failed. Check the Script Properties and Gazelle app configuration, then try again.');
   }
 }
 
+/**
+ * Authentication selector. The default is deliberately non-disruptive:
+ * use the legacy API key when configured; otherwise use an existing OAuth
+ * connection. Set GAZELLE_AUTH_MODE to "api_key" or "oauth" to pin the mode.
+ * Both credentials are sent using the existing Bearer authorization header.
+ */
 function getGazelleAccessToken_() {
+  const props = PropertiesService.getScriptProperties();
+  const mode = String(props.getProperty('GAZELLE_AUTH_MODE') || 'auto').toLowerCase();
+  const legacyKey = props.getProperty('GAZELLE_API_KEY') ||
+    props.getProperty('GAZELLE_API_TOKEN') ||
+    props.getProperty('GAZELLE_API_SECRET');
+
+  if (mode === 'api_key') {
+    if (!legacyKey) throw new Error('Legacy Gazelle API-key authentication was selected, but GAZELLE_API_KEY is not configured.');
+    return legacyKey;
+  }
+  if (mode === 'oauth') return getGazelleOAuthAccessToken_();
+  if (mode !== 'auto') throw new Error('Invalid GAZELLE_AUTH_MODE. Use auto, api_key, or oauth.');
+
+  // Preserve the current API-key path until an administrator explicitly
+  // switches to OAuth2. If no legacy key is configured, an existing OAuth
+  // connection remains usable (important for already-migrated deployments).
+  if (legacyKey) return legacyKey;
+  return getGazelleOAuthAccessToken_();
+}
+
+/** Return or refresh the OAuth2 access token without changing the active mode. */
+function getGazelleOAuthAccessToken_() {
   const props = PropertiesService.getScriptProperties();
   const accessToken = props.getProperty('GAZELLE_ACCESS_TOKEN');
   const expiresAt = Number(props.getProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT') || '0');
-  if (accessToken && expiresAt > Date.now() + TOKEN_REFRESH_SKEW_MS) {
-    return accessToken;
-  }
+  if (accessToken && expiresAt > Date.now() + TOKEN_REFRESH_SKEW_MS) return accessToken;
 
   const refreshToken = props.getProperty('GAZELLE_REFRESH_TOKEN');
   if (!refreshToken) {
-    throw new Error('Gazelle is not connected or its access token expired. Select Connect to Gazelle first.');
+    throw new Error('Gazelle OAuth2 is not connected or its refresh token is missing. Authorize it from Kayla’s super secret page.');
   }
 
   const response = UrlFetchApp.fetch(GAZELLE_TOKEN_URL, {
@@ -1124,7 +1168,7 @@ function getGazelleAccessToken_() {
   if (status < 200 || status >= 300 || !tokens.access_token) {
     props.deleteProperty('GAZELLE_ACCESS_TOKEN');
     props.deleteProperty('GAZELLE_ACCESS_TOKEN_EXPIRES_AT');
-    throw new Error('Gazelle token refresh failed. Reconnect to Gazelle.');
+    throw new Error('Gazelle OAuth2 token refresh failed. Reauthorize from Kayla’s super secret page.');
   }
 
   const expirySeconds = Math.max(60, Number(tokens.expires_in || 2592000));
@@ -1132,10 +1176,36 @@ function getGazelleAccessToken_() {
     GAZELLE_ACCESS_TOKEN: tokens.access_token,
     GAZELLE_ACCESS_TOKEN_EXPIRES_AT: String(Date.now() + expirySeconds * 1000),
   }, false);
-  if (tokens.refresh_token) {
-    props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
-  }
+  if (tokens.refresh_token) props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
   return tokens.access_token;
+}
+
+/** Only the service account can change the active authentication mode. */
+function setGazelleAuthMode_(firebaseIdToken, requestedMode) {
+  const appUser = requireAllowedUser_(firebaseIdToken);
+  if (appUser.email !== 'service@msteinert.com') {
+    throw new Error('Only service@msteinert.com can change Gazelle authentication.');
+  }
+
+  const mode = String(requestedMode || '').toLowerCase();
+  const props = PropertiesService.getScriptProperties();
+  if (mode === 'oauth') {
+    if (props.getProperty('GAZELLE_OAUTH_AUTHORIZED_BY') !== 'service@msteinert.com' ||
+        !props.getProperty('GAZELLE_REFRESH_TOKEN')) {
+      throw new Error('Complete OAuth2 authorization as service@msteinert.com before switching authentication.');
+    }
+    getGazelleOAuthAccessToken_(); // Validate/refresh the OAuth credential before switching.
+  } else if (mode === 'api_key') {
+    const key = props.getProperty('GAZELLE_API_KEY') ||
+      props.getProperty('GAZELLE_API_TOKEN') ||
+      props.getProperty('GAZELLE_API_SECRET');
+    if (!key) throw new Error('No legacy Gazelle API key is configured.');
+  } else {
+    throw new Error('Choose either OAuth2 or API-key authentication.');
+  }
+
+  props.setProperty('GAZELLE_AUTH_MODE', mode);
+  return getConnectionStatus(firebaseIdToken);
 }
 
 /**
