@@ -15,10 +15,8 @@ export default function SecretGazelleRefreshPage() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [connection, setConnection] = useState(null);
-  const requestIdRef = useRef('');
   const pendingRef = useRef(new Map());
   const oauthPopupRef = useRef(null);
-  const bridgeFrameRef = useRef(null);
 
   const email = auth.currentUser?.email?.trim().toLowerCase() || '';
   const authorized = Boolean(auth.currentUser?.emailVerified && ALLOWED_EMAILS.has(email));
@@ -29,7 +27,6 @@ export default function SecretGazelleRefreshPage() {
     if (!user) throw new Error('Please sign in again before using Gazelle tools.');
     const idToken = await user.getIdToken();
     const requestId = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    requestIdRef.current = requestId;
 
     return new Promise((resolve, reject) => {
       const timeout = window.setTimeout(() => {
@@ -93,7 +90,9 @@ export default function SecretGazelleRefreshPage() {
         return;
       }
 
-      const fromBridge = typeof event.data?.type === 'string' &&
+      const trustedBridgeOrigin = event.origin === 'https://script.google.com' ||
+        event.origin.endsWith('.googleusercontent.com');
+      const fromBridge = trustedBridgeOrigin && typeof event.data?.type === 'string' &&
         event.data.type.startsWith('gazelle-bridge-');
       if (!fromBridge || !event.data.requestId) return;
       const pending = pendingRef.current.get(event.data.requestId);
@@ -260,7 +259,7 @@ export default function SecretGazelleRefreshPage() {
       {status && <p role="status">{status}</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <iframe ref={bridgeFrameRef} title="Gazelle response bridge" name="secretGazelleBridgeFrame" hidden />
+      <iframe title="Gazelle response bridge" name="secretGazelleBridgeFrame" hidden />
     </main>
   );
 }
