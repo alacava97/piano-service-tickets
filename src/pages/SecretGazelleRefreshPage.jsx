@@ -81,7 +81,7 @@ export default function SecretGazelleRefreshPage() {
         oauthPopupRef.current = null;
         setConnecting(false);
         if (event.data.success) {
-          setStatus('OAuth2 authorization completed. The existing authentication is still active until you explicitly switch.');
+          setStatus('OAuth2 consent completed. Confirm the Gazelle account shown during consent was service@msteinert.com. The existing authentication remains active until you explicitly switch.');
           setError('');
           loadConnectionStatus();
         } else {
@@ -209,7 +209,7 @@ export default function SecretGazelleRefreshPage() {
         </p>
         <p><strong>Active method:</strong> {activeModeLabel}</p>
         {connection?.oauthConnected
-          ? <p role="status">OAuth2 is authorized for the service integration.</p>
+          ? <p role="status">OAuth2 consent has been completed from the service account in the ticketing app. Confirm the Gazelle consent screen showed service@msteinert.com; the bridge cannot independently identify the Gazelle account from the token response.</p>
           : <p>OAuth2 has not yet been authorized for the service integration.</p>}
 
         {canManageOAuth ? (
