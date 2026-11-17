@@ -11,6 +11,7 @@ const SERVICE_EMAIL = 'service@msteinert.com';
 export default function SecretGazelleRefreshPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [testingOAuth, setTestingOAuth] = useState(false);
   const [switchingMode, setSwitchingMode] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -148,6 +149,22 @@ export default function SecretGazelleRefreshPage() {
     }
   }
 
+  async function testOAuthConnection() {
+    if (!canManageOAuth || testingOAuth) return;
+    setTestingOAuth(true);
+    setError('');
+    setStatus('');
+    try {
+      const result = await sendBridgeRequest('testOAuth');
+      if (!result.success) throw new Error('Gazelle did not confirm the OAuth2 test.');
+      setStatus(`OAuth2 test succeeded at ${new Date(result.testedAt || Date.now()).toLocaleString()}. The private GraphQL API responded successfully; active authentication has not changed.`);
+    } catch (requestError) {
+      setError(requestError.message || 'The Gazelle OAuth2 test failed.');
+    } finally {
+      setTestingOAuth(false);
+    }
+  }
+
   async function changeAuthenticationMode(mode) {
     if (!canManageOAuth || switchingMode) return;
     setSwitchingMode(mode);
@@ -223,6 +240,11 @@ export default function SecretGazelleRefreshPage() {
               <button type="button" onClick={connectGazelleOAuth} disabled={connecting}>
                 {connecting ? 'Waiting for Gazelle…' : 'Authorize Gazelle with service@msteinert.com'}
               </button>
+              {connection?.oauthConnected && (
+                <button type="button" className="secondary" onClick={testOAuthConnection} disabled={testingOAuth}>
+                  {testingOAuth ? 'Testing OAuth2…' : 'Test OAuth2 without switching'}
+                </button>
+              )}
               {connection?.oauthConnected && connection.activeMode !== 'oauth' && (
                 <button type="button" onClick={() => changeAuthenticationMode('oauth')} disabled={Boolean(switchingMode)}>
                   {switchingMode === 'oauth' ? 'Switching…' : 'Switch active authentication to OAuth2'}
