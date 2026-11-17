@@ -40,6 +40,7 @@ function doPost(e) {
     if (action === 'authorize') result = beginAuthorization(token);
     else if (action === 'status') result = getConnectionStatus(token);
     else if (action === 'setAuthMode') result = setGazelleAuthMode_(token, params.mode);
+    else if (action === 'testOAuth') result = testGazelleOAuth_(token);
     else if (action === 'pianos') result = getPianos(token);
     else if (action === 'refreshPianos') result = refreshGazellePianos(token);
     else if (action === 'clients') result = getClients(token);
@@ -1178,6 +1179,50 @@ function getGazelleOAuthAccessToken_() {
   }, false);
   if (tokens.refresh_token) props.setProperty('GAZELLE_REFRESH_TOKEN', tokens.refresh_token);
   return tokens.access_token;
+}
+
+/**
+ * Exercise the OAuth credential against the private GraphQL API without
+ * changing the active authentication mode or touching Firestore.
+ */
+function testGazelleOAuth_(firebaseIdToken) {
+  const appUser = requireAllowedUser_(firebaseIdToken);
+  if (appUser.email !== 'service@msteinert.com') {
+    throw new Error('Only service@msteinert.com can test the Gazelle OAuth2 connection.');
+  }
+
+  const accessToken = getGazelleOAuthAccessToken_();
+  const query = 'query GazelleOAuthSmokeTest { allClients(first: 1) { totalCount } }';
+  const response = UrlFetchApp.fetch(GAZELLE_GRAPHQL_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { Authorization: 'Bearer ' + accessToken },
+    payload: JSON.stringify({ query: query }),
+    muteHttpExceptions: true,
+  });
+  const status = response.getResponseCode();
+  let parsed;
+  try {
+    parsed = JSON.parse(response.getContentText());
+  } catch (error) {
+    throw new Error('Gazelle returned a non-JSON OAuth2 test response (HTTP ' + status + ').');
+  }
+  if (status < 200 || status >= 300) {
+    throw new Error('Gazelle rejected the OAuth2 test (HTTP ' + status + ').');
+  }
+  if (parsed.errors && parsed.errors.length) {
+    throw new Error('Gazelle OAuth2 test failed: ' +
+      parsed.errors.map(function (item) { return item.message; }).join('; '));
+  }
+  const connection = (parsed.data || parsed).allClients;
+  if (!connection) throw new Error('Gazelle did not return the expected private API test result.');
+
+  return {
+    success: true,
+    testedAt: new Date().toISOString(),
+    clientCount: Number(connection.totalCount || 0),
+    activeModeUnchanged: true,
+  };
 }
 
 /** Only the service account can change the active authentication mode. */
