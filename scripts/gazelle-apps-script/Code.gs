@@ -1023,7 +1023,7 @@ function getConnectionStatus(firebaseIdToken) {
   const legacyAvailable = Boolean(props.getProperty('GAZELLE_API_KEY') ||
     props.getProperty('GAZELLE_API_TOKEN') || props.getProperty('GAZELLE_API_SECRET'));
   const oauthConnected = Boolean(
-    props.getProperty('GAZELLE_OAUTH_AUTHORIZED_BY') === 'service@msteinert.com' &&
+    props.getProperty('GAZELLE_OAUTH_INITIATED_BY') === 'service@msteinert.com' &&
     props.getProperty('GAZELLE_REFRESH_TOKEN')
   );
   const configuredMode = String(props.getProperty('GAZELLE_AUTH_MODE') || 'auto').toLowerCase();
@@ -1095,7 +1095,7 @@ function handleOAuthCallback_(params) {
       GAZELLE_ACCESS_TOKEN: tokens.access_token,
       GAZELLE_ACCESS_TOKEN_EXPIRES_AT: String(Date.now() + expirySeconds * 1000),
       GAZELLE_REFRESH_TOKEN: tokens.refresh_token,
-      GAZELLE_OAUTH_AUTHORIZED_BY: 'service@msteinert.com',
+      GAZELLE_OAUTH_INITIATED_BY: 'service@msteinert.com',
       GAZELLE_OAUTH_CONNECTED_AT: new Date().toISOString(),
     }, false);
 
@@ -1190,7 +1190,7 @@ function setGazelleAuthMode_(firebaseIdToken, requestedMode) {
   const mode = String(requestedMode || '').toLowerCase();
   const props = PropertiesService.getScriptProperties();
   if (mode === 'oauth') {
-    if (props.getProperty('GAZELLE_OAUTH_AUTHORIZED_BY') !== 'service@msteinert.com' ||
+    if (props.getProperty('GAZELLE_OAUTH_INITIATED_BY') !== 'service@msteinert.com' ||
         !props.getProperty('GAZELLE_REFRESH_TOKEN')) {
       throw new Error('Complete OAuth2 authorization as service@msteinert.com before switching authentication.');
     }
