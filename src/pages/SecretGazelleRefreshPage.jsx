@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { auth } from '../firebase';
 import { APPS_SCRIPT_URL } from '../constants/appsScript';
 
@@ -6,67 +6,50 @@ const ALLOWED_EMAILS = new Set([
   'service@msteinert.com',
   'alexl@msteinert.com',
 ]);
+const SERVICE_EMAIL = 'service@msteinert.com';
 
 export default function SecretGazelleRefreshPage() {
   const [refreshing, setRefreshing] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [switchingMode, setSwitchingMode] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [connection, setConnection] = useState(null);
   const requestIdRef = useRef('');
+  const pendingRef = useRef(new Map());
+  const oauthPopupRef = useRef(null);
+  const bridgeFrameRef = useRef(null);
 
   const email = auth.currentUser?.email?.trim().toLowerCase() || '';
-  const authorized = auth.currentUser?.emailVerified && ALLOWED_EMAILS.has(email);
+  const authorized = Boolean(auth.currentUser?.emailVerified && ALLOWED_EMAILS.has(email));
+  const canManageOAuth = authorized && email === SERVICE_EMAIL;
 
-  useEffect(() => {
-    if (!authorized) return undefined;
+  const sendBridgeRequest = useCallback(async (action, extra = {}) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Please sign in again before using Gazelle tools.');
+    const idToken = await user.getIdToken();
+    const requestId = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    requestIdRef.current = requestId;
 
-    const handleMessage = (event) => {
-      const fromBridge = event.origin.endsWith('.googleusercontent.com') &&
-        typeof event.data?.type === 'string' &&
-        event.data.type.startsWith('gazelle-bridge-');
-      if (!fromBridge || event.data.requestId !== requestIdRef.current ||
-          event.data.action !== 'refreshPianos') return;
-
-      if (event.data.type === 'gazelle-bridge-error') {
-        setError(event.data.error || 'Gazelle refresh failed.');
-        setStatus('');
-        setRefreshing(false);
-        return;
-      }
-      if (event.data.type !== 'gazelle-bridge-result') return;
-
-      const result = event.data.result || {};
-      setStatus(result.success
-        ? `Refresh completed successfully. ${Number(result.count || 0).toLocaleString()} Gazelle piano records processed at ${new Date(result.refreshedAt || Date.now()).toLocaleString()}.`
-        : 'The refresh returned without a success confirmation.');
-      setError('');
-      setRefreshing(false);
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [authorized]);
-
-  async function refreshGazelleRecords() {
-    if (!authorized || refreshing) return;
-
-    setRefreshing(true);
-    setStatus('');
-    setError('');
-
-    try {
-      const user = auth.currentUser;
-      if (!user) throw new Error('Please sign in again before refreshing Gazelle records.');
-      const idToken = await user.getIdToken();
-      const requestId = window.crypto?.randomUUID?.() || String(Date.now());
-      requestIdRef.current = requestId;
+    return new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        pendingRef.current.delete(requestId);
+        reject(new Error('The Gazelle service did not respond. Keep this page open and try again.'));
+      }, 60000);
+      pendingRef.current.set(requestId, {
+        resolve: (value) => { window.clearTimeout(timeout); resolve(value); },
+        reject: (reason) => { window.clearTimeout(timeout); reject(reason); },
+        action,
+      });
 
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = APPS_SCRIPT_URL;
-      form.target = 'secretGazelleRefreshBridgeFrame';
+      form.target = 'secretGazelleBridgeFrame';
       form.hidden = true;
 
-      [['action', 'refreshPianos'], ['requestId', requestId], ['idToken', idToken]].forEach(([name, value]) => {
+      [['action', action], ['requestId', requestId], ['idToken', idToken],
+        ...Object.entries(extra).map(([key, value]) => [key, String(value)])].forEach(([name, value]) => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = name;
@@ -77,8 +60,125 @@ export default function SecretGazelleRefreshPage() {
       document.body.appendChild(form);
       form.submit();
       form.remove();
+    });
+  }, []);
+
+  const loadConnectionStatus = useCallback(async () => {
+    if (!canManageOAuth) return;
+    try {
+      const result = await sendBridgeRequest('status');
+      setConnection(result);
     } catch (requestError) {
-      setError(requestError.message || 'Unable to start the Gazelle refresh.');
+      setError(requestError.message || 'Unable to check the Gazelle connection.');
+    }
+  }, [canManageOAuth, sendBridgeRequest]);
+
+  useEffect(() => {
+    if (!authorized) return undefined;
+
+    const handleMessage = (event) => {
+      // The bridge response is correlated by a one-time request ID. The
+      // OAuth callback is accepted only from the popup opened by this page.
+      if (event.data?.type === 'gazelle-oauth-result' &&
+          event.source === oauthPopupRef.current) {
+        oauthPopupRef.current = null;
+        setConnecting(false);
+        if (event.data.success) {
+          setStatus('OAuth2 authorization completed. The existing authentication is still active until you explicitly switch.');
+          setError('');
+          loadConnectionStatus();
+        } else {
+          setError(event.data.message || 'Gazelle OAuth2 authorization was not completed.');
+        }
+        return;
+      }
+
+      const fromBridge = typeof event.data?.type === 'string' &&
+        event.data.type.startsWith('gazelle-bridge-');
+      if (!fromBridge || !event.data.requestId) return;
+      const pending = pendingRef.current.get(event.data.requestId);
+      if (!pending || pending.action !== event.data.action) return;
+      pendingRef.current.delete(event.data.requestId);
+
+      if (event.data.type === 'gazelle-bridge-error') {
+        pending.reject(new Error(event.data.error || 'Gazelle request failed.'));
+      } else if (event.data.type === 'gazelle-bridge-result') {
+        pending.resolve(event.data.result || {});
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => {
+      window.removeEventListener('message', handleMessage);
+      pendingRef.current.forEach((pending) => pending.reject(new Error('Page closed.')));
+      pendingRef.current.clear();
+    };
+  }, [authorized, loadConnectionStatus]);
+
+  useEffect(() => {
+    if (canManageOAuth) loadConnectionStatus();
+  }, [canManageOAuth, loadConnectionStatus]);
+
+  async function connectGazelleOAuth() {
+    if (!canManageOAuth || connecting) return;
+
+    // Open synchronously from the click so mobile Safari does not block the
+    // OAuth window while the Firebase token and bridge response are loading.
+    const popup = window.open('about:blank', 'gazelleOAuthAuthorization', 'popup,width=620,height=760');
+    if (!popup) {
+      setError('Your browser blocked the authorization window. Allow pop-ups for this site and try again.');
+      return;
+    }
+
+    oauthPopupRef.current = popup;
+    setConnecting(true);
+    setError('');
+    setStatus('Preparing Gazelle authorization…');
+
+    try {
+      const result = await sendBridgeRequest('authorize');
+      if (!result.authorizationUrl) throw new Error('The Gazelle service did not return an authorization URL.');
+      popup.location.href = result.authorizationUrl;
+      setStatus('Complete the Gazelle authorization in the new window. Make sure you are signed in to Gazelle as service@msteinert.com.');
+    } catch (requestError) {
+      popup.close();
+      oauthPopupRef.current = null;
+      setConnecting(false);
+      setStatus('');
+      setError(requestError.message || 'Unable to start Gazelle OAuth2 authorization.');
+    }
+  }
+
+  async function changeAuthenticationMode(mode) {
+    if (!canManageOAuth || switchingMode) return;
+    setSwitchingMode(mode);
+    setError('');
+    setStatus('');
+    try {
+      const result = await sendBridgeRequest('setAuthMode', { mode });
+      setConnection(result);
+      setStatus(mode === 'oauth'
+        ? 'Gazelle OAuth2 is now the active authentication method.'
+        : 'Legacy API-key authentication is now active.');
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to change Gazelle authentication.');
+    } finally {
+      setSwitchingMode('');
+    }
+  }
+
+  async function refreshGazelleRecords() {
+    if (!authorized || refreshing) return;
+    setRefreshing(true);
+    setStatus('');
+    setError('');
+    try {
+      const result = await sendBridgeRequest('refreshPianos');
+      if (!result.success) throw new Error('The refresh did not return a success confirmation.');
+      setStatus(`Refresh completed successfully. ${Number(result.count || 0).toLocaleString()} Gazelle piano records processed at ${new Date(result.refreshedAt || Date.now()).toLocaleString()}.`);
+    } catch (requestError) {
+      setError(requestError.message || 'Unable to refresh Gazelle records.');
+    } finally {
       setRefreshing(false);
     }
   }
@@ -87,14 +187,59 @@ export default function SecretGazelleRefreshPage() {
     return <main className="app"><h1>Access denied</h1><p>This page is only available to authorized service accounts.</p></main>;
   }
 
+  const activeModeLabel = connection?.activeMode === 'oauth'
+    ? 'OAuth2'
+    : connection?.activeMode === 'api_key'
+      ? 'API key'
+      : 'Not configured';
+
   return (
     <main className="app">
       <header className="page-header">
         <div>
           <h1>Kayla’s super secret page</h1>
-          <p>Restricted Gazelle maintenance tools.</p>
+          <p>Restricted Gazelle maintenance and integration tools.</p>
         </div>
       </header>
+
+      <section className="settings-section" aria-labelledby="gazelle-auth-heading">
+        <h2 id="gazelle-auth-heading">Gazelle authentication</h2>
+        <p>
+          OAuth2 is prepared as an alternative authentication method. The existing API-key
+          authentication remains active until you explicitly switch it here.
+        </p>
+        <p><strong>Active method:</strong> {activeModeLabel}</p>
+        {connection?.oauthConnected
+          ? <p role="status">OAuth2 is authorized for the service integration.</p>
+          : <p>OAuth2 has not yet been authorized for the service integration.</p>}
+
+        {canManageOAuth ? (
+          <>
+            <p>
+              Before connecting, open Gazelle in this browser and sign in as
+              <strong> {SERVICE_EMAIL}</strong>. The OAuth consent will use the Gazelle account
+              currently signed in there.
+            </p>
+            <div className="settings-actions">
+              <button type="button" onClick={connectGazelleOAuth} disabled={connecting}>
+                {connecting ? 'Waiting for Gazelle…' : 'Authorize Gazelle with service@msteinert.com'}
+              </button>
+              {connection?.oauthConnected && connection.activeMode !== 'oauth' && (
+                <button type="button" onClick={() => changeAuthenticationMode('oauth')} disabled={Boolean(switchingMode)}>
+                  {switchingMode === 'oauth' ? 'Switching…' : 'Switch active authentication to OAuth2'}
+                </button>
+              )}
+              {connection?.legacyAvailable && connection.activeMode === 'oauth' && (
+                <button type="button" className="secondary" onClick={() => changeAuthenticationMode('api_key')} disabled={Boolean(switchingMode)}>
+                  {switchingMode === 'api_key' ? 'Switching…' : 'Switch back to API-key authentication'}
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <p>OAuth authorization and authentication changes can only be performed while signed in as {SERVICE_EMAIL}.</p>
+        )}
+      </section>
 
       <section className="settings-section" aria-labelledby="gazelle-refresh-heading">
         <h2 id="gazelle-refresh-heading">Refresh Gazelle records</h2>
@@ -110,12 +255,12 @@ export default function SecretGazelleRefreshPage() {
         <button type="button" className="gazelle-refresh-button" onClick={refreshGazelleRecords} disabled={refreshing}>
           {refreshing ? 'Refreshing Gazelle records…' : 'Refresh Gazelle records'}
         </button>
-        {refreshing && <p role="status">Refresh started. This may take a few minutes. Keep this page open until it finishes.</p>}
-        {status && <p role="status">{status}</p>}
-        {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      <iframe title="Gazelle refresh response bridge" name="secretGazelleRefreshBridgeFrame" hidden />
+      {status && <p role="status">{status}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+
+      <iframe ref={bridgeFrameRef} title="Gazelle response bridge" name="secretGazelleBridgeFrame" hidden />
     </main>
   );
 }
