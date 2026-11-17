@@ -45,9 +45,10 @@ After updating `Code.gs`, redeploy the Apps Script web app as a **new version** 
 1. Deploy the updated React app through the existing GitHub Actions workflow and deploy the updated Apps Script `Code.gs` as a new version, keeping the same `/exec` URL.
 2. Sign in to the ticketing app as the verified `service@msteinert.com` account and open **Kayla’s super secret page**.
 3. In the same browser, sign in to Gazelle as `service@msteinert.com`, then select **Authorize Gazelle with service@msteinert.com**. Complete the Gazelle consent flow in the popup. The callback state is single-use and expires after ten minutes.
-4. Confirm the page reports OAuth2 as authorized. This does not change the active authentication method.
-5. Use the existing app functions (piano retrieval, client lookup, refresh, and service-history logging) while the legacy method remains active. After testing, select **Switch active authentication to OAuth2**. The page can switch back to API-key authentication if the legacy key is still configured.
-6. Do not revoke the old API key until OAuth2 has been used successfully for all required operations.
+4. Confirm the page reports OAuth2 consent completed. This does not change the active authentication method. Verify that Gazelle displayed `service@msteinert.com`; the bridge restricts who can initiate authorization but cannot independently identify the Gazelle account from the token response.
+5. Select **Test OAuth2 without switching**. This makes a one-record `allClients` GraphQL request directly to Gazelle, does not touch Firestore, and leaves the active authentication unchanged.
+6. After that succeeds, use the existing app functions (piano retrieval, client lookup, refresh, and service-history logging) during a planned test window. Then select **Switch active authentication to OAuth2**. The page can switch back to API-key authentication if the legacy key is still configured.
+7. Do not revoke the old API key until OAuth2 has been used successfully for all required operations.
 
 ## Test
 
