@@ -628,21 +628,53 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       });
 
       setShowForm(false);
-      setSuccess(context.triggerMultiple
+      const submissionMessage = context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
         : context.hasExistingRequest
           ? 'Information added to the existing service request' + (context.existingGeneratedTicket ? 's.' : '.')
-          : 'Service request submitted successfully.');
+          : 'Service request submitted successfully.';
 
-      // Use the newly created request objects for notifications instead of rereading the request list.
-      Promise.all(createdTicketsForNotification.map((createdTicket) =>
-        notifyServiceRequestActivity('created', {
-          ...createdTicket,
-          piano: pianos.find((piano) => piano.id === createdTicket.pianoId) || null,
-        }, technicians)
-      )).catch((notificationError) => {
-        console.warn('Service request saved, but a notification failed.', notificationError);
-      });
+      // Refresh preferences after the database write so newly changed opt-ins
+      // are honored and a failed/stale page-load lookup cannot silently suppress email.
+      if (!createdTicketsForNotification.length) {
+        setSuccess(submissionMessage + ' Email status: no new request was created, so no notification email was needed.');
+      } else {
+        setSubmissionStage('Checking technician email preferences…');
+        try {
+          const currentTechnicians = await getActiveTechnicians({ forceRefresh: true });
+          setTechnicians(currentTechnicians);
+          setSubmissionStage('Sending email notifications…');
+
+          const notificationResults = await Promise.all(createdTicketsForNotification.map((createdTicket) =>
+            notifyServiceRequestActivity('created', {
+              ...createdTicket,
+              piano: pianos.find((piano) => piano.id === createdTicket.pianoId) || externalPiano || null,
+            }, currentTechnicians)
+          ));
+
+          const sentCount = notificationResults.filter((result) => result?.sent).length;
+          const failedResults = notificationResults.filter((result) => !result?.sent);
+          const recipientCount = notificationResults.reduce((total, result) =>
+            total + (result?.sent ? Number(result.recipientCount || 0) : 0), 0);
+          const uniqueReasons = [...new Set(failedResults.map((result) =>
+            result?.reason || 'The email service did not confirm delivery.'
+          ))];
+
+          let emailStatus;
+          if (!failedResults.length) {
+            emailStatus = `Email status: sent successfully to ${recipientCount} technician recipient${recipientCount === 1 ? '' : 's'}.`;
+          } else if (!sentCount) {
+            emailStatus = 'Email status: not sent. ' + uniqueReasons.join(' ');
+          } else {
+            emailStatus = `Email status: ${sentCount} of ${createdTicketsForNotification.length} new request notification(s) sent (${recipientCount} recipient${recipientCount === 1 ? '' : 's'}). ` + uniqueReasons.join(' ');
+          }
+          setSuccess(submissionMessage + ' ' + emailStatus);
+        } catch (notificationError) {
+          console.error('Request saved, but technician preferences or email notification failed.', notificationError);
+          setSuccess(submissionMessage + ' Email status: not sent because technician email preferences could not be loaded or the notification process failed. ' +
+            (notificationError?.message || 'Please check the technician list and try again.'));
+        }
+      }
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
