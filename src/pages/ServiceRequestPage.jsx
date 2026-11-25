@@ -627,7 +627,6 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
         return [...next.values()];
       });
 
-      setShowForm(false);
       const submissionMessage = context.triggerMultiple
         ? 'Selected service requests created or updated successfully.'
         : context.hasExistingRequest
@@ -675,6 +674,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
             (notificationError?.message || 'Please check the technician list and try again.'));
         }
       }
+
+      // Keep the form and its submitting indicator visible until the request
+      // write and all notification work have completed.
+      setShowForm(false);
       return true;
     } catch (submitError) {
       setError(submitError.message || 'Unable to submit the service request.');
