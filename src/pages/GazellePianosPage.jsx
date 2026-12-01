@@ -129,7 +129,10 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     [locations],
   );
   const activeClientNames = useMemo(() => new Map(
-    activeLocations.map((location) => [String(location.gazelleClientId), location.gazelleClientName || location.name]),
+    activeLocations.map((location) => [String(location.gazelleClientId), {
+      clientName: location.gazelleClientName || location.name,
+      locationAlias: location.name,
+    }]),
   ), [activeLocations]);
 
   const [lastRefreshed, setLastRefreshed] = useState('');
@@ -156,12 +159,14 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
         setLastRefreshed(metadata?.lastSuccessfulRefresh || '');
         const activeRows = rows.filter(isActivePiano);
         const matching = activeRows.map((piano) => {
-          const clientName = activeClientNames.get(readClientId(piano));
-          return clientName ? normalizePiano(piano, clientName) : null;
+          const linkedLocation = activeClientNames.get(readClientId(piano));
+          return linkedLocation
+            ? { ...normalizePiano(piano, linkedLocation.clientName), locationAlias: linkedLocation.locationAlias }
+            : null;
         }).filter((piano) => piano && piano.id);
 
         setPianos([...new Map(matching.map((piano) => [piano.id, piano])).values()]
-          .sort((a, b) => a.clientName.localeCompare(b.clientName) ||
+          .sort((a, b) => a.locationAlias.localeCompare(b.locationAlias) ||
             a.make.localeCompare(b.make) || a.model.localeCompare(b.model) ||
             a.serialNumber.localeCompare(b.serialNumber)));
 
@@ -206,7 +211,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
   };
 
   const filterOptions = useMemo(() => ({
-    locations: [...new Set(pianos.map((piano) => piano.clientName).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
+    locations: [...new Set(pianos.map((piano) => piano.locationAlias).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     makes: [...new Set(pianos.map((piano) => piano.make).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     models: [...new Set(pianos.map((piano) => piano.model || piano.name).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
   }), [pianos]);
@@ -216,7 +221,7 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
     const results = pianos.filter((piano) => {
       const matchesSearch = !query || [piano.name, piano.make, piano.model, piano.serialNumber, piano.clientName]
         .some((value) => value.toLocaleLowerCase().includes(query));
-      const matchesLocation = !locationFilter || piano.clientName === locationFilter;
+      const matchesLocation = !locationFilter || piano.locationAlias === locationFilter;
       const matchesMake = !makeFilter || piano.make === makeFilter;
       const matchesModel = !modelFilter || (piano.model || piano.name) === modelFilter;
       return matchesSearch && matchesLocation && matchesMake && matchesModel;
