@@ -313,6 +313,7 @@ export default function RequestGroup({
                     <span className="request-collapsible-piano">
                       <span>{[piano?.make, piano?.model].filter(Boolean).join(' ') || 'Unknown piano'}</span>
                       <span className="request-collapsible-serial">{piano?.serialNumber || '—'}</span>
+                      {piano?.location && <span className="request-collapsible-location">{piano.location}</span>}
                     </span>
                     <span className="request-collapsible-service">{requestType}</span>
                     <span className="request-collapsible-due-date">
