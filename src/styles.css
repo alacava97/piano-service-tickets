@@ -3391,3 +3391,49 @@ textarea:focus-visible {
     min-height: 0;
   }
 }
+
+
+/* Transient floating error notifications; errors never take over page layout. */
+.error {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 1000;
+  width: min( min(420px, calc(100vw - 32px)), calc(100vw - 32px));
+  margin: 0;
+  padding: 13px 16px 13px 42px;
+  border: 1px solid #efb4ae;
+  border-radius: 10px;
+  background: #fff4f2;
+  color: #9f2118;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 14%);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  animation: error-notice-dismiss 5.5s ease forwards;
+}
+
+.error::before {
+  content: "!";
+  position: absolute;
+  left: 15px;
+  top: 12px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border-radius: 50%;
+  background: #b42318;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@keyframes error-notice-dismiss {
+  0%, 82% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(8px); visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error { animation-duration: 5.5s; }
+}
