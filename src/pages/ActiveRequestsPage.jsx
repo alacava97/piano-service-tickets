@@ -400,17 +400,17 @@ export default function ActiveRequestsPage() {
         </p>
       </header>
 
-      {!loading && !error && (
+      {!loading && (
         <RequestFilters pianos={pianos} tickets={tickets} onChange={setFilters} viewMode={viewMode} onViewModeChange={setViewMode} />
       )}
       {loading && <p>Loading service requests...</p>}
       {error && <p className="error">{error}</p>}
 
-      {!loading && !error && !activeTickets.length && !clearedTickets.length && (
+      {!loading && !activeTickets.length && !clearedTickets.length && (
         <p>No loaded requests match the selected filters. Use the buttons below to load more active or completed requests.</p>
       )}
 
-      {!loading && !error && viewMode === 'dueDate' && activeTickets.length > 0 && (
+      {!loading && viewMode === 'dueDate' && activeTickets.length > 0 && (
         <section className="request-history-group request-history-group--active">
           <header className="request-history-group-header">
             <div>
@@ -453,7 +453,7 @@ export default function ActiveRequestsPage() {
         </section>
       )}
 
-      {!loading && !error && viewMode === 'dueDate' && clearedTickets.length > 0 && (
+      {!loading && viewMode === 'dueDate' && clearedTickets.length > 0 && (
         <section className="request-history-group request-history-group--completed">
           <header className="request-history-group-header">
             <div>
@@ -498,7 +498,7 @@ export default function ActiveRequestsPage() {
         </section>
       )}
 
-      {!loading && !error && viewMode === 'piano' && activeTickets.length > 0 && (
+      {!loading && viewMode === 'piano' && activeTickets.length > 0 && (
         <section className="request-history-group request-history-group--active">
           <header className="request-history-group-header">
             <div>
@@ -529,7 +529,7 @@ export default function ActiveRequestsPage() {
         </section>
       )}
 
-      {!loading && !error && viewMode === 'piano' && clearedTickets.length > 0 && (
+      {!loading && viewMode === 'piano' && clearedTickets.length > 0 && (
         <section className="request-history-group request-history-group--completed">
           <header className="request-history-group-header">
             <div>
@@ -561,27 +561,27 @@ export default function ActiveRequestsPage() {
       )}
 
       {openLoadError && <p className="error">{openLoadError}</p>}
-      {!loading && !error && hasMoreOpen && (
+      {!loading && hasMoreOpen && (
         <div className="completed-requests-load-more active-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreOpen} disabled={loadingOpen}>
             {loadingOpen ? 'Loading active requests…' : 'Load more active requests'}
           </button>
         </div>
       )}
-      {!loading && !error && !hasMoreOpen && activeTickets.length > 0 && (
+      {!loading && !hasMoreOpen && activeTickets.length > 0 && (
         <p>All active requests have been loaded.</p>
       )}
 
       {completedLoadError && <p className="error">{completedLoadError}</p>}
 
-      {!loading && !error && hasMoreCompleted && (
+      {!loading && hasMoreCompleted && (
         <div className="completed-requests-load-more">
           <button type="button" className="clear-request-button" onClick={loadMoreCompleted} disabled={loadingCompleted}>
             {loadingCompleted ? 'Loading completed requests…' : 'Load completed requests'}
           </button>
         </div>
       )}
-      {!loading && !error && !hasMoreCompleted && clearedTickets.length > 0 && (
+      {!loading && !hasMoreCompleted && clearedTickets.length > 0 && (
         <p >All completed requests have been loaded.</p>
       )}
     </main>
