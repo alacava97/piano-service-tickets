@@ -309,10 +309,10 @@ export default function GazellePianosPage({ locations = [], locationsLoading = f
       )}
       {loading && !locationsLoading && <p>Loading cached Gazelle pianos...</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      {!loading && !error && activeClientNames.size > 0 && pianos.length === 0 && (
+      {!loading && activeClientNames.size > 0 && pianos.length === 0 && (
         <p>No Gazelle pianos were found for clients linked to active locations.</p>
       )}
-      {!loading && !error && pianos.length > 0 && filteredPianos.length === 0 && (
+      {!loading && pianos.length > 0 && filteredPianos.length === 0 && (
         <p>No pianos match the current search and filters.</p>
       )}
 
