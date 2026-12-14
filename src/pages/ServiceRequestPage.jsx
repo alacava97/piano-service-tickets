@@ -894,10 +894,10 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       {!ticketsLoading && requestPianoId && !hasMoreCompleted && pianoTickets.some((ticket) => ticket.status !== 'open') && (
         <p>All completed requests for this piano have been loaded.</p>
       )}
-      {!pianoId && !selectedPianoId && !loading && !error && (
+      {!pianoId && !selectedPianoId && !loading && (
         <p>Select a piano above to see its active requests and complete history.</p>
       )}
-      {(pianoId || externalPiano) && !loading && !selectedPiano && !error && (
+      {(pianoId || externalPiano) && !loading && !selectedPiano (
         <p>This piano record could not be found. Return to Piano Records and select another piano.</p>
       )}
     </main>
