@@ -897,7 +897,7 @@ export default function ServiceRequestPage({ pianoId = '', externalPiano = null,
       {!pianoId && !selectedPianoId && !loading && (
         <p>Select a piano above to see its active requests and complete history.</p>
       )}
-      {(pianoId || externalPiano) && !loading && !selectedPiano (
+      {(pianoId || externalPiano) && !loading && !selectedPiano && (
         <p>This piano record could not be found. Return to Piano Records and select another piano.</p>
       )}
     </main>
